@@ -229,11 +229,20 @@ Not this agent's. The silent replay after (4) and `pipeline_bench.sh`
 
 ## Suite
 
-`./scripts/run_tests.sh`, final tree:
+`./scripts/run_tests.sh` on the committed tree (c2459a2), exit 0:
 
 ```
-FINAL_SUITE_LINES
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+===== 8616 passed, 3 skipped, 62 xfailed, 6 warnings in 219.03s (0:03:39) ======
 ```
+
+A run with this report still untracked failed one test,
+`test_m34_work_db.py::test_criterion_2_every_difference_from_the_old_reader_has_a_class`
+(`{'GONE': ['items[M37].steps[M37-build.md]']}`). That test compares the
+working tree's files with an import at HEAD, so an uncommitted
+`docs/sprint/` file is a difference. It passes once the file is
+committed, as above. It isn't a regression, but it will catch any
+coordinator who runs the suite with a step file still uncommitted.
 
 ## Found in passing (not M37)
 
