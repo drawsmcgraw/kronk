@@ -102,8 +102,11 @@ Gotchas:
 - **Prompt cache.** As turns, a follow-up inside the same minute reuses the
   cached system text and tool definitions (cached about 4,160 of 4,230
   tokens, against about 1,976 with the old block, which sat before the tool
-  definitions). Across a minute both fall to about 893 tokens, because the
-  clock in `kronk_facts()` changes the system text.
+  definitions). Across a minute both fell to about 893 tokens, because the
+  clock in `kronk_facts()` changed the system text; since work item M37
+  the time is a message of its own just before the request, after these
+  turns, and the system text and tools stay cached across the minute too
+  (4,040 of 4,061 on dev).
 - **Single-sentence checks cannot see it.** Layer one of the voice corpus
   and the live battery are single-turn. Rows with a `history` field are
   checked live by `scripts/voice_replay.py --history`

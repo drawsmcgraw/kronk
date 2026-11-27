@@ -54,16 +54,38 @@ def _line(facts):
     return facts.splitlines()[1]
 
 
+def _house(instant, kronk_tz=None):
+    """The date line and the time message at one instant, joined into M35's
+    one line. Work item M37 split it: the date stays in kronk_facts(), the
+    time of day is time_message(), sent after the history. Each part is
+    checked for its own form, then they are joined as M35's line was, so
+    every case below keeps the expected text it was written with."""
+    facts = _facts(instant, kronk_tz)
+    date = _line(facts)
+    assert date.startswith("- Today is ") and date.endswith(".") and ";" not in date
+    assert "local time" not in facts
+    with patch.dict(os.environ, {}), patch.object(agents, "_utc_now", lambda: instant):
+        os.environ.pop("KRONK_TZ", None)
+        if kronk_tz is not None:
+            os.environ["KRONK_TZ"] = kronk_tz
+        msg = agents.time_message()
+    assert msg["role"] == "system"
+    text = msg["content"]
+    assert text.startswith("[The local time is ") and text.endswith(".]")
+    clock = text[len("[The local time is "):-len(".]")]
+    return f"{date[:-1]}; the local time is {clock}."
+
+
 # ── criterion 1 ───────────────────────────────────────────────────────────────
 
 def test_the_reported_evening_is_wednesday_in_est():
     """The incident: 03:20 UTC on the 26th is 10:20 PM on Wednesday the 25th."""
-    assert _line(_facts(_utc(2026, 11, 26, 3, 20))) == \
+    assert _house(_utc(2026, 11, 26, 3, 20)) == \
         "- Today is Wednesday, November 25, 2026; the local time is 10:20 PM EST."
 
 
 def test_a_summer_instant_is_edt():
-    assert _line(_facts(_utc(2026, 7, 4, 16, 30))) == \
+    assert _house(_utc(2026, 7, 4, 16, 30)) == \
         "- Today is Saturday, July 4, 2026; the local time is 12:30 PM EDT."
 
 
@@ -80,11 +102,11 @@ def test_a_summer_instant_is_edt():
      "- Today is Sunday, November 1, 2026; the local time is 1:00 AM EST."),
 ])
 def test_either_side_of_the_daylight_changes(instant, line):
-    assert _line(_facts(instant)) == line
+    assert _house(instant) == line
 
 
 def test_kronk_tz_names_another_zone():
-    assert _line(_facts(_utc(2026, 11, 26, 3, 20), "America/Denver")) == \
+    assert _house(_utc(2026, 11, 26, 3, 20), "America/Denver") == \
         "- Today is Wednesday, November 25, 2026; the local time is 8:20 PM MST."
 
 
@@ -109,7 +131,7 @@ EST_LINE = "- Today is Wednesday, November 25, 2026; the local time is 10:20 PM 
 def test_a_bad_kronk_tz_falls_back_with_one_warning(bad, caplog):
     caplog.set_level(logging.WARNING, logger="agents")
     for _ in range(3):
-        assert _line(_facts(_utc(2026, 11, 26, 3, 20), bad)) == EST_LINE
+        assert _house(_utc(2026, 11, 26, 3, 20), bad) == EST_LINE
     warnings = [r for r in caplog.records if r.name == "agents"]
     assert len(warnings) == 1, [r.getMessage() for r in warnings]
     assert warnings[0].levelno == logging.WARNING
@@ -119,7 +141,7 @@ def test_a_bad_kronk_tz_falls_back_with_one_warning(bad, caplog):
 
 def test_an_empty_kronk_tz_is_the_default_without_a_warning(caplog):
     caplog.set_level(logging.WARNING, logger="agents")
-    assert _line(_facts(_utc(2026, 11, 26, 3, 20), "")) == EST_LINE
+    assert _house(_utc(2026, 11, 26, 3, 20), "") == EST_LINE
     assert [r for r in caplog.records if r.name == "agents"] == []
 
 
@@ -132,7 +154,7 @@ def test_without_a_zone_database_the_line_says_utc(caplog):
     caplog.set_level(logging.WARNING, logger="agents")
     with patch.object(agents, "ZoneInfo", no_zones):
         for _ in range(2):
-            assert _line(_facts(_utc(2026, 11, 26, 3, 20))) == \
+            assert _house(_utc(2026, 11, 26, 3, 20)) == \
                 "- Today is Thursday, November 26, 2026; the local time is 3:20 AM UTC."
     errors = [r for r in caplog.records if r.name == "agents"]
     assert len(errors) == 1
@@ -146,7 +168,7 @@ def test_a_bad_kronk_tz_and_no_zone_database(caplog):
 
     caplog.set_level(logging.WARNING, logger="agents")
     with patch.object(agents, "ZoneInfo", no_zones):
-        assert _line(_facts(_utc(2026, 11, 26, 3, 20), "Nope/Zone")).endswith("3:20 AM UTC.")
+        assert _house(_utc(2026, 11, 26, 3, 20), "Nope/Zone").endswith("3:20 AM UTC.")
     levels = sorted(r.levelno for r in caplog.records if r.name == "agents")
     assert levels == [logging.WARNING, logging.ERROR]
 

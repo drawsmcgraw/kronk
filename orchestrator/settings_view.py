@@ -120,6 +120,10 @@ def code_text() -> list[dict]:
     out = [
         {"name": "Escalation guidance", "where": "orchestrator/agents.py ESCALATION_GUIDANCE",
          "text": agents.ESCALATION_GUIDANCE, "note": "Added to a pinned specialist's system text"},
+        {"name": "Time message", "where": "orchestrator/agents.py TIME_MESSAGE_TEXT",
+         "text": agents.TIME_MESSAGE_TEXT,
+         "note": "A system message of its own just before the request, every run; "
+                 "{clock} is the house's time of day, e.g. 4:02 PM EST"},
         {"name": "Tool rejected", "where": "orchestrator/agents.py TOOL_REJECTED_TEXT",
          "text": agents.TOOL_REJECTED_TEXT, "note": "Tool result when a model calls a tool it was not offered"},
         {"name": "Duplicate call", "where": "orchestrator/agents.py DUPLICATE_CALL_TEXT",
@@ -148,9 +152,11 @@ def code_text() -> list[dict]:
             ("Terminal speech", "orchestrator/agents.py _terminal_speech, _news_speech",
              "Maps a tool_service result line to what is spoken; a code path per result prefix"),
             ("Ambient facts", "orchestrator/agents.py kronk_facts",
-             "Date, time and location added to every system text, built per request"),
+             "Date and location added to every system text, built per request; "
+             "the time of day is the time message"),
             ("Weather context", "orchestrator/agents.py weather_context",
-             "The cached forecast added to the home agent's system text"),
+             "The cached forecast and its fetch time of day, added to the home "
+             "agent's and the coordinator's system text"),
             ("Pipeline blocks", "orchestrator/main.py _run_pipeline",
              "Shared state, attached files and the escalation note, built per request")):
         out.append({"name": name, "where": where, "text": None, "note": note})

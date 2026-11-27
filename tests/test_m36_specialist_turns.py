@@ -14,6 +14,7 @@ sessions.specialist_turns directly below.
 """
 import json
 import os
+import re
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -185,12 +186,23 @@ def _post(client, path, messages):
     return resp
 
 
+# Work item M37: the time message sits between the turns and the request.
+_TIME = re.compile(r"\[The local time is \d{1,2}:\d{2} [AP]M [A-Z]+\.\]")
+
+
+def _time_message(msgs):
+    """The time message, second to last (M37), after checking its form."""
+    t = msgs[-2]
+    assert t["role"] == "system" and _TIME.fullmatch(t["content"]), t
+    return t
+
+
 def _assert_specialist_messages(msgs, turns, request):
     assert msgs[0]["role"] == "system"
     assert "[Recent conversation context]" not in msgs[0]["content"]
     for t in turns:                                  # no turn copied into the system text
         assert t["content"] not in msgs[0]["content"]
-    assert msgs[1:] == turns + [u(request)]
+    assert msgs[1:] == turns + [_time_message(msgs), u(request)]
 
 
 @pytest.mark.parametrize("path", ["/api/chat", "/voice/api/chat", "/v1/chat/completions"])
@@ -233,7 +245,7 @@ def test_coordinator_path_unchanged(client, sent):
     _post(client, "/api/chat", h + [u("tell me a joke")])
     msgs = sent[-1]
     assert msgs[0]["role"] == "system"
-    assert msgs[1:] == h + [u("tell me a joke")]
+    assert msgs[1:] == h + [_time_message(msgs), u("tell me a joke")]
 
 
 def test_run_delegated_still_gets_no_turns(sent):
@@ -242,4 +254,5 @@ def test_run_delegated_still_gets_no_turns(sent):
     import asyncio
     with patch("agents.weather_context", new=AsyncMock(return_value=None)):
         asyncio.run(agents.run_delegated(agents.AGENTS["home"], "what is the weather", []))
-    assert [m["role"] for m in sent[0]] == ["system", "user"]
+    assert [m["role"] for m in sent[0]] == ["system", "system", "user"]
+    _time_message(sent[0])

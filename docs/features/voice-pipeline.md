@@ -69,6 +69,28 @@ Key design decisions (full rationale in the build journal):
   into every agent path — fixed the "what location?" reflex on bare weather
   queries. Its date and time are the house's zone (`KRONK_TZ`, default
   `America/New_York`), not the container's UTC clock (work item M35).
+- **The clock sits at the end of the prompt** (work item M37). The system
+  text carries the date only; the time of day is a system message of its
+  own, `[The local time is 4:02 PM EST.]` (`agents.TIME_MESSAGE_TEXT`,
+  shown on `/settings`), which `run_stream` inserts once after the history,
+  just before the request. Both come from one reading of the clock per run,
+  so a run at 23:59:59.9 cannot state Friday's date and Saturday's
+  12:00 AM. The weather block states its fetch time of day ("fetched at
+  3:49 PM EST") instead of its age in minutes. Nothing in a system text now
+  changes more often than the hourly forecast. A request with earlier turns
+  a minute after the last one reuses the cached system text and tool
+  definitions (home, Boston follow-up on dev: 4,040 of 4,061 cached, against
+  893 before). A request with no earlier turns does not yet: there the time
+  message directly follows the system message, and llama.cpp (b9611)
+  reused only up to the end of the system text, so the tool block is
+  evaluated again (home 1,811 of 4,012; coordinator 1,413 of 2,099;
+  `docs/sprint/M37-build.md`). A system message, not a line at
+  the head of the user's message: Talkie read a bracketed line there as
+  text to continue and answered the time 0 of 3; as its own message, 3 of
+  3 (`docs/sprint/M37-review.md`). The user message stays the request byte
+  for byte, so routing, the session store and the request event see what
+  was said; the generation span records the time message, as it records
+  everything the model was sent.
 
 ## The "ask Kronk to" lead-in (sprint M19)
 
@@ -399,6 +421,10 @@ single utterance, from the shell:
 
 ## Blog hooks
 
+- The minute that emptied the cache: a clock at token 893 of 4,000 made
+  every request a minute after the last one re-read the whole prompt.
+  Moving one line to the end, and saying "fetched at 3:49" instead of
+  "fetched 13 minutes ago", let it keep the rest.
 - A hundred tokens of names: biasing Whisper toward a household's
   stations and rooms, and why command verbs stay out of the prompt.
 - "Thank you." on silence: what a speech model says when nobody speaks,

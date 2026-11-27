@@ -187,11 +187,15 @@ same change so the next deploy keeps it.
   keeps its slot; two requests alternating rounds may each pay a prompt
   re-process. Measured in the two-client case, research's cache reuse did
   not drop.
-- **Two lines in the prompt change every minute**: the clock in
-  `agents.kronk_facts` and "fetched N minutes ago" in the weather block.
-  A request in a new minute re-processes the prompt from that line on
-  (often the whole prompt, see above). This predates M9 and dominates the
-  run-to-run cache variance.
+- **Two lines in the prompt changed every minute** until work item M37:
+  the clock in `agents.kronk_facts` and "fetched N minutes ago" in the
+  weather block. A request in a new minute re-processed the prompt from
+  that line on (often the whole prompt, see above). Now the time of day is
+  a system message just before the request and the weather block states
+  its fetch time of day, so the system text changes at most hourly
+  (`voice-pipeline.md`, "The clock sits at the end of the prompt"). A
+  request with no earlier turns still re-evaluates its tool block across a
+  minute (same section).
 - **Pinning a slot (`id_slot`) is possible but not done**: LiteLLM passes
   it through, but in one test a pinned request skipped the prompt-cache
   lookup and reported 0 cached tokens.

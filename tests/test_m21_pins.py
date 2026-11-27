@@ -38,6 +38,15 @@ from them as the old code built it, to the rendered text before hashing.
 So the pin still holds the whole system text, and proves the block's
 removal is the only change M36 makes to it.
 
+Work item M37 moved the time of day out of the system text: the date
+stays in kronk_facts(), the time is a system message of its own just
+before the request, and the weather block states its fetch time of day
+in place of its age in minutes. The fixtures are not regenerated. This
+test checks the time message is there, second to last, worded for the
+frozen instant, then puts the old clock clause and the old weather age
+back into the system text before hashing, so the pin still holds the
+whole text and proves those two clauses are the only change M37 makes.
+
 Retargeted in M21 step 2 (criterion 20). What these pins hold is the
 shipped defaults: the repo's config/ (tests/conftest.py points every test
 at it) and the loaders' built-in defaults, which must equal it
@@ -87,7 +96,7 @@ def _frozen_now():
     return _FROZEN
 
 
-_WEATHER = {"age_s": 600, "location": "Laurel, MD",
+_WEATHER = {"age_s": 600, "fetched_at": _FROZEN.timestamp() - 600, "location": "Laurel, MD",
             "summary": "Today: sunny, high 61F, low 40F. Tomorrow: rain, high 55F."}
 
 
@@ -173,13 +182,35 @@ def _all_agents():
     return list(agents.AGENTS.values()) + [agents.COORDINATOR]
 
 
+# The frozen instant as M37 states it, and as the text said it before M37.
+_TIME_MESSAGE = {"role": "system", "content": "[The local time is 9:05 AM EST.]"}
+_DATE_NOW = "- Today is Monday, November 16, 2026.\n"
+_DATE_BEFORE = "- Today is Monday, November 16, 2026; the local time is 9:05 AM EST.\n"
+_WX_NOW = "fetched at 8:55 AM EST — "
+_WX_BEFORE = "fetched 10 minutes ago — "
+
+
+def _pre_m37(call: dict) -> str:
+    """The system text with the pre-M37 clock clause and weather age put
+    back, after checking the time message is second to last (M37)."""
+    msgs = call["messages"]
+    assert msgs[-2] == _TIME_MESSAGE, "the time message goes just before the request (M37)"
+    assert msgs[-1]["role"] == "user"
+    text = msgs[0]["content"]
+    assert text.count(_DATE_NOW) == 1 and "local time" not in text
+    text = text.replace(_DATE_NOW, _DATE_BEFORE)
+    assert text.count(_WX_NOW) <= 1 and "minutes ago" not in text
+    return text.replace(_WX_NOW, _WX_BEFORE)
+
+
 def _with_old_context_block(call: dict, turns: list[dict]) -> str:
     """The system text with the pre-M36 context block put back, after
-    checking the turns came as chat messages between system and task."""
+    checking the turns came as chat messages between system and the time
+    message (M37) before the task."""
     msgs = call["messages"]
-    assert msgs[1:-1] == turns, "earlier turns must arrive as chat messages (M36)"
+    assert msgs[1:-2] == turns, "earlier turns must arrive as chat messages (M36)"
     lines = [f"{m['role'].upper()}: {m['content']}" for m in turns if m.get("content")]
-    return msgs[0]["content"] + "\n\n[Recent conversation context]\n" + "\n".join(lines)
+    return _pre_m37(call) + "\n\n[Recent conversation context]\n" + "\n".join(lines)
 
 
 async def _render_one(cap, agent, *, style, voice, stamp, escalation, extra, weather, context):
@@ -199,8 +230,8 @@ async def _render_one(cap, agent, *, style, voice, stamp, escalation, extra, wea
     call = cap.calls[n]
     if context:
         return _with_old_context_block(call, _CONTEXT), call["tools"]
-    assert call["messages"][1:-1] == []
-    return call["messages"][0]["content"], call["tools"]
+    assert call["messages"][1:-2] == []
+    return _pre_m37(call), call["tools"]
 
 
 async def _render_direct() -> tuple[dict, dict, dict]:
@@ -287,10 +318,12 @@ async def _render_pipeline(tmp_state: Path) -> dict:
         calls = await run(route, voice, stamp, local, script)
         out[f"pipeline|{name}|calls"] = len(calls)
         for i, c in enumerate(calls):
-            text = c["messages"][0]["content"]
             if route != "direct" and i == 0:
                 # The pinned specialist: before M36 its turns were embedded.
                 text = _with_old_context_block(c, _PIPELINE_HISTORY)
+            else:
+                assert c["messages"][1:-2] == _PIPELINE_HISTORY
+                text = _pre_m37(c)
             # Sprint M8: on the speech mount the coordinator's system text
             # gains one last block, the spoken-reply line (config/voice.yaml).
             # Everything before it must still match the pin, so the line is

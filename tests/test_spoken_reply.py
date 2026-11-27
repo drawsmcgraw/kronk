@@ -71,7 +71,7 @@ class Recorder:
 def _run(c, mount, text, script=None):
     rec = Recorder(script)
     with patch("agents.llm.stream", new=rec), \
-         patch("agents.kronk_facts", new=lambda: FACTS), \
+         patch("agents.kronk_facts", new=lambda *a: FACTS), \
          patch("tools.httpx.AsyncClient", new=FakeToolService(OK)):
         reply = send(c, mount, text, STAMP if mount in VOICE else None)
     return reply, rec

@@ -11,7 +11,7 @@ import re
 import time
 from contextlib import aclosing
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
@@ -45,9 +45,17 @@ async def weather_context() -> str | None:
         wx = resp.json()
         if wx.get("age_s", 1e9) > config_loader.current().tuning.weather_context.max_age_s:
             return None
-        age_min = wx["age_s"] // 60
+        # The fetch time of day, not the age: the age changed the system
+        # text every minute and cost the prompt cache (work item M37); the
+        # time of day changes only when the data does. The time now is in
+        # the time message (time_message), so the model has both.
+        fetched = wx.get("fetched_at")
+        if isinstance(fetched, (int, float)):
+            at = datetime.fromtimestamp(fetched, timezone.utc)
+        else:
+            at = _utc_now() - timedelta(seconds=wx["age_s"])
         return (
-            f"[Weather data for {wx['location']}, fetched {age_min} minutes ago — "
+            f"[Weather data for {wx['location']}, fetched at {_clock(at)} — "
             "answer weather questions directly from this data. Call get_weather only "
             "if the user asks about a DIFFERENT location, or about a date beyond "
             "what this data covers. If a requested date is beyond both, say so "
@@ -556,8 +564,9 @@ _tz_warned: set[str] = set()
 
 
 def _utc_now() -> datetime:
-    """The instant kronk_facts() states, as an aware UTC datetime. The one
-    seam for the clock: tests patch this, never the process TZ."""
+    """The instant kronk_facts() and time_message() state, as an aware UTC
+    datetime. The one seam for the clock: tests patch this, never the
+    process TZ. run_stream reads it once per run (work item M37)."""
     return datetime.now(timezone.utc)
 
 
@@ -586,23 +595,47 @@ def house_zone():
         return timezone.utc
 
 
-def kronk_facts() -> str:
+def _clock(instant: datetime) -> str:
+    """An instant as the house's time of day, "4:02 PM EST" (M35's form)."""
+    return instant.astimezone(house_zone()).strftime("%-I:%M %p %Z")
+
+
+# The time of day, as a message of its own just before the request (work
+# item M37). It was in kronk_facts(), at about token 900 of 4,000: a
+# request a minute after the last one changed the system text there and
+# re-evaluated the rest of it and every tool definition. After the history
+# only the request and this line are new. A system message, not a line at
+# the head of the user's message: Talkie read a bracketed line there as
+# text to continue (0 of 3 right, 3 of 3 as its own message; M37-review.md
+# point 1), and the user message stays the request byte for byte.
+TIME_MESSAGE_TEXT = "[The local time is {clock}.]"
+
+
+def time_message(instant: datetime | None = None) -> dict:
+    """The time message for one run, from the run's instant."""
+    return {"role": "system",
+            "content": TIME_MESSAGE_TEXT.format(clock=_clock(instant or _utc_now()))}
+
+
+def kronk_facts(instant: datetime | None = None) -> str:
     """Ambient facts every Kronk path should know — appended to system prompts.
 
     Single source of truth so a new fact (timezone, household names, …) is
     added once and reaches the router-bypass coordinator path AND every
-    specialist agent. Re-evaluated per request so the date/time stays live.
+    specialist agent. Re-evaluated per request so the date stays live.
+    The date only: the time of day is time_message(), after the history
+    (work item M37). instant: the run's one reading of _utc_now(), so the
+    date and the time come from the same instant at midnight.
     """
     location = os.getenv("LOCATION", "Laurel, MD")
     # Without this the model guesses the date from training data — observed
     # confidently claiming "next Tuesday" was in October (2026-06-12 incident).
     # The house's zone, not the container's (UTC): M35.
-    now = _utc_now().astimezone(house_zone())
+    now = (instant or _utc_now()).astimezone(house_zone())
     today = now.strftime("%A, %B %-d, %Y")
-    clock = now.strftime("%-I:%M %p %Z")
     return (
         "[Kronk ambient facts — assume these unless the user says otherwise]\n"
-        f"- Today is {today}; the local time is {clock}.\n"
+        f"- Today is {today}.\n"
         f"- Home location: {location}\n"
         "- Default to this location for weather, news, traffic, time-of-day, etc.\n"
         "  When a location-taking tool is available and the user did not specify "
@@ -652,7 +685,9 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
     history_messages: prior turns inserted as real chat messages, after the
     system text and before the task (the coordinator gets the whole window,
     a pinned specialist sessions.specialist_turns). The prompt prefix stays
-    append-only for llama.cpp cache reuse.
+    append-only for llama.cpp cache reuse. The time message (time_message)
+    goes after them, just before the task: the one part of the prompt that
+    changes each minute sits at its end (work item M37).
     context: must be empty. It once embedded turns in the system text as
     "[Recent conversation context]"; the 4B model did not use them there
     (work item M36), so turns have one form now, and a non-empty value
@@ -696,7 +731,10 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
     offered = {d["function"]["name"] for d in agent_tool_defs or []}
 
     system_prompt, max_rounds = prompt_and_rounds(agent)
-    system_content = system_prompt + "\n\n" + kronk_facts()
+    # One reading of the clock per run: the date in the system text and the
+    # time in the time message come from it (work item M37).
+    now = _utc_now()
+    system_content = system_prompt + "\n\n" + kronk_facts(now)
     if allow_escalation:
         system_content += "\n\n" + ESCALATION_GUIDANCE
     if system_extra:
@@ -709,6 +747,9 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
     messages: list[dict] = [{"role": "system", "content": system_content}]
     if history_messages:
         messages.extend(history_messages)
+    # Once, before the loop: later rounds append after the request, and the
+    # forced final round reuses this list, so it is never sent twice.
+    messages.append(time_message(now))
     messages.append({"role": "user", "content": task})
 
     seen_calls: set[str] = set()
