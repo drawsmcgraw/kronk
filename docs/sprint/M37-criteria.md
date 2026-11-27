@@ -84,4 +84,53 @@ design review, build, one test, a fresh narrow test after any fix.
 
 ## Rulings
 
-(none yet)
+- 2026-11-27, coordinator, on the design review (`M37-review.md`: build
+  with these changes). All taken; where the text above differs, this
+  holds.
+  - **The form** (review 1): the time is a message of its own,
+    `{"role": "system"}`, inserted once in `run_stream` just before the
+    request (after the history; before the loop, so the final no-tools
+    round does not get it twice). Wording: `[The local time is 4:02 PM
+    EST.]`, kept in `agents.py` beside `kronk_facts()` and shown on
+    `/settings` like the other loop texts. The user message stays the
+    request byte for byte. Both chat templates accept it; Talkie
+    answered the time 3 of 3 in this form and 0 of 3 at the head of the
+    user message.
+  - **The weather age** (review 2; this ruling overrides plumbing 3 and
+    "Out of scope: any other change to a prompt's text" for this one
+    clause): the weather block states when its data was fetched, as a
+    time of day in the house's zone ("fetched at 3:49 PM EST"), in place
+    of "fetched N minutes ago". The clause then changes only when the
+    data does (hourly), the block stays in the system text, and both its
+    callers (home in `run_stream`, the coordinator in `main.py`) are
+    unchanged. The tail carries the time alone.
+  - **One instant per run** (review 6): `_utc_now()` read once per run
+    and passed to the date in the system text and the time in the tail.
+  - **Criterion 1** as review 5 rewords it: the pipeline and agent spans,
+    the session store, the router's input and the `request` event hold
+    the request text; the generation span records what the model was
+    sent, the time message included. Unit cases added: the time message
+    second-to-last on the first round and still there on later rounds;
+    one instant gives both (a frozen 2026-11-28 04:59:59.9 UTC); Talkie's
+    run gets it. `tests/test_m21_pins.py`: as M36 did, the test puts the
+    frozen clock clause back before hashing and checks the time message
+    separately, so the fixtures stay byte for byte.
+  - **Criterion 2** as review 5 rewords it: the Boston follow-up with the
+    conversation resent through `/dev/api/chat`, ten pairs 65 s or more
+    apart; the second request's first round caches at least its prompt
+    tokens minus 60 (it cached 893); cached/prompt and first-round
+    seconds per pair, before and after; the count of `forcing full
+    prompt re-processing` lines in the llama-gemma4-e4b journal for the
+    window (a pair lost to it is named, not counted against the design;
+    its cause is not M37's); a pair across a dev weather refresh shown
+    and not counted. Plus the coordinator: "what time is it, Kronk" in
+    pairs a minute apart, the same bar.
+  - **Criterion 3** as review 5 rewords it: the house's hour and minute
+    within a minute of the wall clock, zone EST; "ask talkie what time
+    it is" five times through `/dev/api/chat`, the same bar; the date
+    proven only between 19:00 and midnight EST (M35's ruling), the unit
+    test of the midnight instant standing in outside it.
+  - **Criterion 7** adds the coordinator pair.
+  - Not M37, noted (review 6): the spoken-reply line sits before the
+    coordinator's tool definitions; Talkie's system text carries the
+    escalation guidance though it has no tools.
