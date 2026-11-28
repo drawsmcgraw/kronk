@@ -358,3 +358,15 @@ amend the scope and criteria above; where they differ, these win.
     the two things that block a rollback to item-M42 once they exist live,
     `prompts/music.md` and a `music:` line in `tuning.yaml`, and their undo
     (a revert commit in `kronk-config/prod`).
+
+## Rulings on the build (coordinator, 2026-11-28)
+
+`docs/sprint/M43-build.md`, "Not settled":
+
+- **Criterion 5's `auto` half** reads "auto returns no tool call" (it
+  returned empty content, finish `stop`). The check separates the two
+  choices; criterion 5 passes on the build's two calls.
+- **Round 1 at 1,260 input tokens and 240 output tokens** (reasoning under
+  `--reasoning-budget 256`) is measured, not graded; M44's to weigh.
+- **A spurious `pick` on round 1** is counted by the test agent across the
+  after-bench and its live tries; it is a blocker only if it happens.
