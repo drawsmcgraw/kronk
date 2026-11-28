@@ -165,6 +165,11 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **The music canary says why a provider is down** *(2026-11-28, work
+  item M39)* — the canary's log line and push carry Music Assistant's own
+  `last_error` (and the reload error) for each provider it finds down; the
+  cookie hint only when the error is about the cookie or login.
+  `docs/sprint/M39-promote.md`.
 - **The coordinator clears its session between work items**
   *(2026-11-27, work item M41)* — at an item's promotion the coordinator
   arms a one-shot user unit (`scripts/coord_handoff.py arm`) and ends its
