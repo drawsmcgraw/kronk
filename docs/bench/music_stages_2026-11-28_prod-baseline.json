@@ -5,8 +5,8 @@
   "tracer_service": "kronk-voice-tracer",
   "since": "2026-11-17",
   "until": "2026-11-28",
-  "generated": "2026-11-28T15:50:51+00:00",
-  "git_commit": "6cf45fa",
+  "generated": "2026-11-28T16:28:40+00:00",
+  "git_commit": "fb8b75b",
   "tempo": "http://localhost:3200",
   "voice_runs_by_tier": {
    "blueprint_then_kronk": 28,
@@ -25,7 +25,10 @@
    "percentiles are nearest-rank",
    "verdict source 'tracer' is measured live (M42 tracer); 'proxy_corrected_by' is the stand-in for runs recorded before it",
    "lock_wait is inside its LLM round, not added to it",
-   "MA searches are ma.command spans under music.resolve, music.pandora_station or music.genre_plan; the M11 shadow's are excluded"
+   "MA searches are ma.command spans under music.resolve, music.pandora_station or music.genre_plan; the M11 shadow's are excluded",
+   "verify contains play_call on the Kronk path (music.play_verified wraps the play_media call); verify_lag is verify end minus the call's end, the poll's own time. Do not add verify and play_call.",
+   "the blueprint's verify (bp.wait) reads 0 ms: music_assistant.play_media returns after the player has changed, so the blueprint's time is in play_call.",
+   "llm_<agent>_round_<n>: LLM calls by agent (the agent.* parent), so a coordinator call and a delegated agent's call are separate stages; llm_round_any is every LLM call."
   ]
  },
  "summary": {
@@ -93,7 +96,7 @@
     }
    },
    "no_playing_figure": {
-    "no_wait": 2
+    "no_wait:already_running": 2
    },
    "verdicts": {},
    "suspected_wrong_successes_track_album": 0,
@@ -125,8 +128,8 @@
      "p50": 0,
      "p90": 0
     },
-    "llm_round_1": {
-     "n": 31,
+    "llm_home_round_1": {
+     "n": 28,
      "p50": 4568,
      "p90": 5413
     },
@@ -159,6 +162,16 @@
      "n": 20,
      "p50": 1313,
      "p90": 5388
+    },
+    "verify_lag": {
+     "n": 20,
+     "p50": 1003,
+     "p90": 1004
+    },
+    "llm_coordinator_round_1": {
+     "n": 3,
+     "p50": 3191,
+     "p90": 6287
     },
     "tool.ask_home": {
      "n": 3,
@@ -254,10 +267,10 @@
      "p50": 0,
      "p90": 0
     },
-    "llm_round_1": {
-     "n": 8,
-     "p50": 4362,
-     "p90": 5297
+    "llm_coordinator_round_1": {
+     "n": 4,
+     "p50": 2401,
+     "p90": 4362
     },
     "llm_round_any": {
      "n": 8,
@@ -273,6 +286,11 @@
      "n": 4,
      "p50": 6781,
      "p90": 9143
+    },
+    "llm_home_round_1": {
+     "n": 4,
+     "p50": 4932,
+     "p90": 5297
     },
     "tool.play_music": {
      "n": 4,
@@ -298,6 +316,11 @@
      "n": 2,
      "p50": 737,
      "p90": 964
+    },
+    "verify_lag": {
+     "n": 2,
+     "p50": 1003,
+     "p90": 1004
     },
     "music.resolve": {
      "n": 2,
@@ -394,7 +417,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 358,
      "ms": 3825,
      "model": "gemma-4-e4b",
@@ -429,6 +452,11 @@
      "stage": "play_call",
      "start_ms": 4251,
      "ms": 4463
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 8714,
+     "ms": 1004
     }
    ],
    "media_type": "radio",
@@ -488,7 +516,7 @@
      "rule": "messy"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 383,
      "ms": 3191,
      "model": "gemma-4-e4b",
@@ -502,7 +530,7 @@
      "ms": 8099
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 3601,
      "ms": 5371,
      "model": "gemma-4-e4b",
@@ -537,6 +565,11 @@
      "stage": "play_call",
      "start_ms": 9036,
      "ms": 1641
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 10677,
+     "ms": 1003
     }
    ],
    "media_type": "radio",
@@ -596,7 +629,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 344,
      "ms": 5276,
      "model": "gemma-4-e4b",
@@ -634,6 +667,11 @@
      "stage": "play_call",
      "start_ms": 6616,
      "ms": 326
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 6942,
+     "ms": 1003
     }
    ],
    "media_type": "playlist",
@@ -848,7 +886,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 1506,
      "ms": 4232,
      "model": "gemma-4-e4b",
@@ -993,7 +1031,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 1192,
      "ms": 4285,
      "model": "gemma-4-e4b",
@@ -1063,7 +1101,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 366,
      "ms": 3095,
      "model": "gemma-4-e4b",
@@ -1266,7 +1304,7 @@
    "target": null,
    "speech_to_playing": {
     "ms": null,
-    "reason": "no_wait"
+    "reason": "no_wait:already_running"
    },
    "verdict": {
     "verdict": null,
@@ -1366,7 +1404,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 367,
      "ms": 5413,
      "model": "gemma-4-e4b",
@@ -1455,7 +1493,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 338,
      "ms": 4569,
      "model": "gemma-4-e4b",
@@ -1486,6 +1524,11 @@
      "stage": "play_call",
      "start_ms": 4962,
      "ms": 17190
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 22152,
+     "ms": 1004
     }
    ],
    "media_type": "genre",
@@ -1493,8 +1536,7 @@
    "speech_to_playing": {
     "ms": 23156,
     "source": "verifier",
-    "verifier_ms": 23156,
-    "suspect_same_item": true
+    "verifier_ms": 23156
    },
    "verdict": {
     "verdict": null,
@@ -1544,7 +1586,7 @@
      "rule": "messy"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 389,
      "ms": 2216,
      "model": "gemma-4-e4b",
@@ -1560,7 +1602,7 @@
      "ms": 6340
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 2625,
      "ms": 4950,
      "model": "gemma-4-e4b",
@@ -1591,6 +1633,11 @@
      "stage": "play_call",
      "start_ms": 7622,
      "ms": 323
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 7945,
+     "ms": 1004
     }
    ],
    "media_type": "genre",
@@ -1648,7 +1695,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 390,
      "ms": 4720,
      "model": "gemma-4-e4b",
@@ -1686,6 +1733,11 @@
      "stage": "play_call",
      "start_ms": 6106,
      "ms": 3371
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 9477,
+     "ms": 1002
     }
    ],
    "media_type": "track",
@@ -1793,7 +1845,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 354,
      "ms": 3101,
      "model": "gemma-4-e4b",
@@ -1837,6 +1889,11 @@
      "stage": "play_call",
      "start_ms": 4746,
      "ms": 5388
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 10134,
+     "ms": 1003
     }
    ],
    "media_type": "album",
@@ -1894,7 +1951,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 380,
      "ms": 3508,
      "model": "gemma-4-e4b",
@@ -1938,6 +1995,11 @@
      "stage": "play_call",
      "start_ms": 5071,
      "ms": 3017
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 8088,
+     "ms": 1002
     }
    ],
    "media_type": "track",
@@ -2002,7 +2064,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 1086,
      "ms": 5958,
      "model": "gemma-4-e4b",
@@ -2088,7 +2150,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 334,
      "ms": 2401,
      "model": "gemma-4-e4b",
@@ -2104,7 +2166,7 @@
      "ms": 9143
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 2771,
      "ms": 4932,
      "model": "gemma-4-e4b",
@@ -2141,6 +2203,11 @@
      "stage": "play_call",
      "start_ms": 9931,
      "ms": 964
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 10895,
+     "ms": 1003
     }
    ],
    "media_type": "radio",
@@ -2198,7 +2265,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 364,
      "ms": 3508,
      "model": "gemma-4-e4b",
@@ -2236,6 +2303,11 @@
      "stage": "play_call",
      "start_ms": 4970,
      "ms": 1313
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 6282,
+     "ms": 1003
     }
    ],
    "media_type": "genre",
@@ -2291,7 +2363,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 353,
      "ms": 2210,
      "model": "gemma-4-e4b",
@@ -2307,7 +2379,7 @@
      "ms": 6781
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 2585,
      "ms": 4907,
      "model": "gemma-4-e4b",
@@ -2393,7 +2465,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 364,
      "ms": 4362,
      "model": "gemma-4-e4b",
@@ -2409,7 +2481,7 @@
      "ms": 8139
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 4748,
      "ms": 5192,
      "model": "gemma-4-e4b",
@@ -2446,6 +2518,11 @@
      "stage": "play_call",
      "start_ms": 11129,
      "ms": 737
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 11865,
+     "ms": 1004
     }
    ],
    "media_type": "radio",
@@ -2503,7 +2580,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 374,
      "ms": 4498,
      "model": "gemma-4-e4b",
@@ -2547,6 +2624,11 @@
      "stage": "play_call",
      "start_ms": 6131,
      "ms": 6363
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 12494,
+     "ms": 1004
     }
    ],
    "media_type": "album",
@@ -2604,7 +2686,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 351,
      "ms": 4810,
      "model": "gemma-4-e4b",
@@ -2693,7 +2775,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 346,
      "ms": 4123,
      "model": "gemma-4-e4b",
@@ -2730,6 +2812,11 @@
      "stage": "play_call",
      "start_ms": 5978,
      "ms": 1506
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 7484,
+     "ms": 1004
     }
    ],
    "media_type": "radio",
@@ -2837,7 +2924,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 362,
      "ms": 4986,
      "model": "gemma-4-e4b",
@@ -2874,6 +2961,11 @@
      "stage": "play_call",
      "start_ms": 5938,
      "ms": 684
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 6622,
+     "ms": 1004
     }
    ],
    "media_type": "radio",
@@ -2938,7 +3030,7 @@
      "rule": "messy"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 19025,
      "ms": 6287,
      "model": "gemma-4-e4b",
@@ -2954,7 +3046,7 @@
      "ms": 11272
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 25333,
      "ms": 7970,
      "model": "gemma-4-e4b",
@@ -3037,7 +3129,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 364,
      "ms": 4568,
      "model": "gemma-4-e4b",
@@ -3074,6 +3166,11 @@
      "stage": "play_call",
      "start_ms": 6425,
      "ms": 832
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 7257,
+     "ms": 1004
     }
    ],
    "media_type": "radio",
@@ -3138,7 +3235,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 385,
      "ms": 4602,
      "model": "gemma-4-e4b",
@@ -3176,6 +3273,11 @@
      "stage": "play_call",
      "start_ms": 5024,
      "ms": 164
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 5188,
+     "ms": 1003
     }
    ],
    "media_type": "album",
@@ -3233,7 +3335,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 355,
      "ms": 4268,
      "model": "gemma-4-e4b",
@@ -3271,6 +3373,11 @@
      "stage": "play_call",
      "start_ms": 4683,
      "ms": 13
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 4695,
+     "ms": 0
     }
    ],
    "media_type": "track",
@@ -3327,7 +3434,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 336,
      "ms": 4094,
      "model": "gemma-4-e4b",
@@ -3371,6 +3478,11 @@
      "stage": "play_call",
      "start_ms": 4488,
      "ms": 2936
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 7424,
+     "ms": 0
     }
    ],
    "media_type": null,
@@ -3425,7 +3537,7 @@
      "rule": "messy"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 400,
      "ms": 3452,
      "model": "gemma-4-e4b",
@@ -3441,7 +3553,7 @@
      "ms": 5360
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 3863,
      "ms": 5297,
      "model": "gemma-4-e4b",
@@ -3524,7 +3636,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 360,
      "ms": 4612,
      "model": "gemma-4-e4b",
@@ -3568,6 +3680,11 @@
      "stage": "play_call",
      "start_ms": 5038,
      "ms": 324
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 5362,
+     "ms": 1003
     }
    ],
    "media_type": "playlist",
@@ -3675,7 +3792,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 376,
      "ms": 5314,
      "model": "gemma-4-e4b",
@@ -3713,6 +3830,11 @@
      "stage": "play_call",
      "start_ms": 5754,
      "ms": 47
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 5801,
+     "ms": 1004
     }
    ],
    "media_type": "album",
@@ -3777,7 +3899,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 753,
      "ms": 3771,
      "model": "gemma-4-e4b",
@@ -3872,7 +3994,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 710,
      "ms": 4744,
      "model": "gemma-4-e4b",
@@ -3915,6 +4037,11 @@
      "stage": "play_call",
      "start_ms": 6012,
      "ms": 1350
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 7362,
+     "ms": 1003
     }
    ],
    "media_type": "radio",
@@ -4072,7 +4199,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 366,
      "ms": 4533,
      "model": "gemma-4-e4b",
@@ -4116,6 +4243,11 @@
      "stage": "play_call",
      "start_ms": 5543,
      "ms": 50
+    },
+    {
+     "stage": "verify_lag",
+     "start_ms": 5593,
+     "ms": 1004
     }
    ],
    "media_type": "album",
@@ -4161,7 +4293,7 @@
    "target": null,
    "speech_to_playing": {
     "ms": null,
-    "reason": "no_wait"
+    "reason": "no_wait:already_running"
    },
    "verdict": {
     "verdict": null,

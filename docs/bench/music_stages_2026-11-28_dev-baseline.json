@@ -34,9 +34,16 @@
   "notes": [
    "offsets are from the start of the dev pipeline span",
    "no listen, transcribe, HA intent, play call, verify or playing: dry run",
-   "percentiles are nearest-rank"
+   "percentiles are nearest-rank",
+   "llm_<agent>_round_<n>: LLM calls by agent (the agent.* parent), so a coordinator call and a delegated agent's call are separate stages; llm_round_any is every LLM call."
   ],
-  "finished": "2026-11-28T16:05:30+00:00"
+  "finished": "2026-11-28T16:05:30+00:00",
+  "restaged": {
+   "at": "2026-11-28T16:28:54+00:00",
+   "git_commit": "fb8b75b",
+   "rows": 100,
+   "how": "stages recomputed from each saved row's trace_id in Tempo with the M42 fix 1 script (LLM rounds by agent, S3); no new request; every other stage, the verdicts, replies and latencies are the bench run's, unchanged (each row's stages equal the old ones but for the label)"
+  }
  },
  "runs": [
   {
@@ -65,7 +72,7 @@
      "rule": "messy"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 7,
      "ms": 2138,
      "model": "gemma-4-e4b",
@@ -90,7 +97,7 @@
      "ms": 5007
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 2166,
      "ms": 4844,
      "model": "gemma-4-e4b",
@@ -159,7 +166,7 @@
      "rule": "messy"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 9,
      "ms": 2869,
      "model": "gemma-4-e4b",
@@ -184,7 +191,7 @@
      "ms": 3445
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 2897,
      "ms": 3404,
      "model": "gemma-4-e4b",
@@ -240,7 +247,7 @@
      "rule": "messy"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 3538,
      "model": "gemma-4-e4b",
@@ -265,7 +272,7 @@
      "ms": 3822
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 3570,
      "ms": 3761,
      "model": "gemma-4-e4b",
@@ -333,7 +340,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 5372,
      "model": "gemma-4-e4b",
@@ -406,7 +413,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 12,
      "ms": 1270,
      "model": "gemma-4-e4b",
@@ -475,7 +482,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 15,
      "ms": 2851,
      "model": "gemma-4-e4b",
@@ -548,7 +555,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2665,
      "model": "gemma-4-e4b",
@@ -616,7 +623,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 2792,
      "model": "gemma-4-e4b",
@@ -685,7 +692,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 7,
      "ms": 3642,
      "model": "gemma-4-e4b",
@@ -710,7 +717,7 @@
      "ms": 3639
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 3670,
      "ms": 3594,
      "model": "gemma-4-e4b",
@@ -779,7 +786,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 7,
      "ms": 938,
      "model": "gemma-4-e4b",
@@ -804,7 +811,7 @@
      "ms": 3088
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 966,
      "ms": 3036,
      "model": "gemma-4-e4b",
@@ -872,7 +879,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2477,
      "model": "gemma-4-e4b",
@@ -940,7 +947,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2445,
      "model": "gemma-4-e4b",
@@ -1008,7 +1015,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 4960,
      "model": "gemma-4-e4b",
@@ -1076,7 +1083,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 15,
      "ms": 2619,
      "model": "gemma-4-e4b",
@@ -1131,7 +1138,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 1847,
      "model": "gemma-4-e4b",
@@ -1185,7 +1192,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 15,
      "ms": 1067,
      "model": "gemma-4-e4b",
@@ -1240,7 +1247,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 3052,
      "model": "gemma-4-e4b",
@@ -1315,7 +1322,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 16,
      "ms": 2723,
      "model": "gemma-4-e4b",
@@ -1385,7 +1392,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 2387,
      "model": "gemma-4-e4b",
@@ -1410,7 +1417,7 @@
      "ms": 4988
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 2417,
      "ms": 4860,
      "model": "gemma-4-e4b",
@@ -1478,7 +1485,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 1263,
      "model": "gemma-4-e4b",
@@ -1533,7 +1540,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 17,
      "ms": 3112,
      "model": "gemma-4-e4b",
@@ -1603,7 +1610,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 16,
      "ms": 5328,
      "model": "gemma-4-e4b",
@@ -1679,7 +1686,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 3022,
      "model": "gemma-4-e4b",
@@ -1704,7 +1711,7 @@
      "ms": 5145
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 3050,
      "ms": 4764,
      "model": "gemma-4-e4b",
@@ -1772,7 +1779,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 3084,
      "model": "gemma-4-e4b",
@@ -1822,7 +1829,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 3232,
      "model": "gemma-4-e4b",
@@ -1877,7 +1884,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 18,
      "ms": 1279,
      "model": "gemma-4-e4b",
@@ -1932,7 +1939,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2435,
      "model": "gemma-4-e4b",
@@ -2007,7 +2014,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 2539,
      "model": "gemma-4-e4b",
@@ -2081,7 +2088,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 1277,
      "model": "gemma-4-e4b",
@@ -2135,7 +2142,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 1244,
      "model": "gemma-4-e4b",
@@ -2189,7 +2196,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 4555,
      "model": "gemma-4-e4b",
@@ -2243,7 +2250,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 17,
      "ms": 2574,
      "model": "gemma-4-e4b",
@@ -2298,7 +2305,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 16,
      "ms": 2602,
      "model": "gemma-4-e4b",
@@ -2353,7 +2360,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 2525,
      "model": "gemma-4-e4b",
@@ -2429,7 +2436,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 1821,
      "model": "gemma-4-e4b",
@@ -2484,7 +2491,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 1610,
      "model": "gemma-4-e4b",
@@ -2558,7 +2565,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2516,
      "model": "gemma-4-e4b",
@@ -2613,7 +2620,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 2165,
      "model": "gemma-4-e4b",
@@ -2687,7 +2694,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 1745,
      "model": "gemma-4-e4b",
@@ -2755,7 +2762,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 298,
      "model": "gemma-4-e4b",
@@ -2830,7 +2837,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2766,
      "model": "gemma-4-e4b",
@@ -2899,7 +2906,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2877,
      "model": "gemma-4-e4b",
@@ -2954,7 +2961,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2813,
      "model": "gemma-4-e4b",
@@ -3009,7 +3016,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2556,
      "model": "gemma-4-e4b",
@@ -3078,7 +3085,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 283,
      "model": "gemma-4-e4b",
@@ -3133,7 +3140,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 2554,
      "model": "gemma-4-e4b",
@@ -3208,7 +3215,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 2754,
      "model": "gemma-4-e4b",
@@ -3263,7 +3270,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2444,
      "model": "gemma-4-e4b",
@@ -3318,7 +3325,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 1815,
      "model": "gemma-4-e4b",
@@ -3374,7 +3381,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 3568,
      "model": "gemma-4-e4b",
@@ -3399,7 +3406,7 @@
      "ms": 4447
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 3593,
      "ms": 4405,
      "model": "gemma-4-e4b",
@@ -3454,7 +3461,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 3845,
      "model": "gemma-4-e4b",
@@ -3509,7 +3516,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 1849,
      "model": "gemma-4-e4b",
@@ -3564,7 +3571,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 2906,
      "model": "gemma-4-e4b",
@@ -3619,7 +3626,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 15,
      "ms": 2531,
      "model": "gemma-4-e4b",
@@ -3674,7 +3681,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 1004,
      "model": "gemma-4-e4b",
@@ -3729,7 +3736,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 15,
      "ms": 299,
      "model": "gemma-4-e4b",
@@ -3785,7 +3792,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 2128,
      "model": "gemma-4-e4b",
@@ -3810,7 +3817,7 @@
      "ms": 4997
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 2159,
      "ms": 4961,
      "model": "gemma-4-e4b",
@@ -3865,7 +3872,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 340,
      "model": "gemma-4-e4b",
@@ -3921,7 +3928,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 913,
      "model": "gemma-4-e4b",
@@ -3946,7 +3953,7 @@
      "ms": 4126
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 941,
      "ms": 4089,
      "model": "gemma-4-e4b",
@@ -4001,7 +4008,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 2436,
      "model": "gemma-4-e4b",
@@ -4069,7 +4076,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 217,
      "model": "gemma-4-e4b",
@@ -4124,7 +4131,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 4437,
      "model": "gemma-4-e4b",
@@ -4179,7 +4186,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2395,
      "model": "gemma-4-e4b",
@@ -4232,7 +4239,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 3868,
      "model": "gemma-4-e4b",
@@ -4282,7 +4289,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 7,
      "ms": 1789,
      "model": "gemma-4-e4b",
@@ -4307,7 +4314,7 @@
      "ms": 4958
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 1818,
      "ms": 4919,
      "model": "gemma-4-e4b",
@@ -4360,7 +4367,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 2935,
      "model": "gemma-4-e4b",
@@ -4410,7 +4417,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 15,
      "ms": 3584,
      "model": "gemma-4-e4b",
@@ -4484,7 +4491,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 2594,
      "model": "gemma-4-e4b",
@@ -4509,7 +4516,7 @@
      "ms": 1315
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 2624,
      "ms": 1276,
      "model": "gemma-4-e4b",
@@ -4565,7 +4572,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 7,
      "ms": 1598,
      "model": "gemma-4-e4b",
@@ -4590,7 +4597,7 @@
      "ms": 4395
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 1627,
      "ms": 4356,
      "model": "gemma-4-e4b",
@@ -4645,7 +4652,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 9,
      "ms": 5418,
      "model": "gemma-4-e4b",
@@ -4670,7 +4677,7 @@
      "ms": 5109
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 5450,
      "ms": 5079,
      "model": "gemma-4-e4b",
@@ -4725,7 +4732,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 5054,
      "model": "gemma-4-e4b",
@@ -4801,7 +4808,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 1391,
      "model": "gemma-4-e4b",
@@ -4877,7 +4884,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 15,
      "ms": 2057,
      "model": "gemma-4-e4b",
@@ -4954,7 +4961,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 7,
      "ms": 1047,
      "model": "gemma-4-e4b",
@@ -4979,7 +4986,7 @@
      "ms": 1339
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 1089,
      "ms": 1310,
      "model": "gemma-4-e4b",
@@ -5032,7 +5039,7 @@
      "rule": "default"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 2183,
      "model": "gemma-4-e4b",
@@ -5082,7 +5089,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 4432,
      "model": "gemma-4-e4b",
@@ -5138,7 +5145,7 @@
      "rule": "lead_in"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 7,
      "ms": 1756,
      "model": "gemma-4-e4b",
@@ -5163,7 +5170,7 @@
      "ms": 1838
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 1800,
      "ms": 1789,
      "model": "gemma-4-e4b",
@@ -5232,7 +5239,7 @@
      "rule": "lead_in"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 2096,
      "model": "gemma-4-e4b",
@@ -5257,7 +5264,7 @@
      "ms": 4161
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 2127,
      "ms": 4097,
      "model": "gemma-4-e4b",
@@ -5325,7 +5332,7 @@
      "rule": "lead_in"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 2410,
      "model": "gemma-4-e4b",
@@ -5350,7 +5357,7 @@
      "ms": 2570
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 2441,
      "ms": 2527,
      "model": "gemma-4-e4b",
@@ -5405,7 +5412,7 @@
      "rule": "lead_in"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 7,
      "ms": 1230,
      "model": "gemma-4-e4b",
@@ -5430,7 +5437,7 @@
      "ms": 3292
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 1260,
      "ms": 3251,
      "model": "gemma-4-e4b",
@@ -5485,7 +5492,7 @@
      "rule": "lead_in"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 9,
      "ms": 1162,
      "model": "gemma-4-e4b",
@@ -5510,7 +5517,7 @@
      "ms": 4149
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 1208,
      "ms": 4095,
      "model": "gemma-4-e4b",
@@ -5566,7 +5573,7 @@
      "rule": "messy"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 8,
      "ms": 3610,
      "model": "gemma-4-e4b",
@@ -5591,7 +5598,7 @@
      "ms": 4233
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 3653,
      "ms": 4186,
      "model": "gemma-4-e4b",
@@ -5659,7 +5666,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 5428,
      "model": "gemma-4-e4b",
@@ -5714,7 +5721,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 15,
      "ms": 1753,
      "model": "gemma-4-e4b",
@@ -5769,7 +5776,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2559,
      "model": "gemma-4-e4b",
@@ -5824,7 +5831,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 3406,
      "model": "gemma-4-e4b",
@@ -5879,7 +5886,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 249,
      "model": "gemma-4-e4b",
@@ -5934,7 +5941,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 15,
      "ms": 3000,
      "model": "gemma-4-e4b",
@@ -5989,7 +5996,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 1385,
      "model": "gemma-4-e4b",
@@ -6064,7 +6071,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 2099,
      "model": "gemma-4-e4b",
@@ -6119,7 +6126,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 1843,
      "model": "gemma-4-e4b",
@@ -6173,7 +6180,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2374,
      "model": "gemma-4-e4b",
@@ -6228,7 +6235,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 16,
      "ms": 2450,
      "model": "gemma-4-e4b",
@@ -6283,7 +6290,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 15,
      "ms": 226,
      "model": "gemma-4-e4b",
@@ -6338,7 +6345,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 2071,
      "model": "gemma-4-e4b",
@@ -6393,7 +6400,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 15,
      "ms": 2613,
      "model": "gemma-4-e4b",
@@ -6469,7 +6476,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 14,
      "ms": 4035,
      "model": "gemma-4-e4b",
@@ -6523,7 +6530,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 19,
      "ms": 2426,
      "model": "gemma-4-e4b",
@@ -6591,7 +6598,7 @@
      "rule": "music"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 13,
      "ms": 1731,
      "model": "gemma-4-e4b",
@@ -6662,7 +6669,7 @@
      "rule": "messy"
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_coordinator_round_1",
      "start_ms": 7,
      "ms": 2139,
      "model": "gemma-4-e4b",
@@ -6687,7 +6694,7 @@
      "ms": 4915
     },
     {
-     "stage": "llm_round_1",
+     "stage": "llm_home_round_1",
      "start_ms": 2168,
      "ms": 4851,
      "model": "gemma-4-e4b",
@@ -6737,7 +6744,12 @@
     "p50": 0,
     "p90": 0
    },
-   "llm_round_1": {
+   "llm_coordinator_round_1": {
+    "n": 26,
+    "p50": 2183,
+    "p90": 3642
+   },
+   "llm_round_any": {
     "n": 122,
     "p50": 2539,
     "p90": 4764
@@ -6746,6 +6758,11 @@
     "n": 22,
     "p50": 4149,
     "p90": 5007
+   },
+   "llm_home_round_1": {
+    "n": 96,
+    "p50": 2556,
+    "p90": 4851
    },
    "tool.play_music": {
     "n": 95,
