@@ -157,6 +157,12 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **The clock leaves the system prompt** *(2026-11-27, work item M37)*
+  — the time of day is a message of its own just before the request,
+  and the weather block states the time its data was fetched, so a
+  request with history a minute after the last one reuses the cached
+  prompt (home: 4,035 of 4,056 tokens, was 893). A request with no
+  history keeps only part (decision #107). `docs/sprint/M37-promote.md`.
 - **The status probe asks no model for a completion** *(2026-11-27,
   work item M38)* — `/api/status` reads LiteLLM's liveliness and each
   model server's health from the host exporters' file instead of
