@@ -23,7 +23,7 @@ import trafilatura
 from bs4 import BeautifulSoup
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # Dual-compat: flat layout in the container (import x), package import in
 # tests (from . import x). The relative form also avoids the repo-root ops/
@@ -1303,6 +1303,17 @@ _PLAYERS_TEMPLATE = (
 _DEVICE_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 
 
+class MusicPick(BaseModel):
+    """One of the candidates an earlier /music answered `undecided` with
+    (work item M43): played by URI, resolve skipped, verify kept. The
+    orchestrator sends back what /music gave it, unchanged."""
+    uri: str
+    media_type: str
+    name: str | None = None
+    artist: str | None = None
+    providers: list[str] = []
+
+
 class MusicRequest(BaseModel):
     query: str
     media_type: str | None = None    # artist | album | track | playlist | radio
@@ -1313,6 +1324,14 @@ class MusicRequest(BaseModel):
     origin_area: str | None = None   # area of the satellite that heard the request
     origin_device: str | None = None  # HA device id of that satellite
     said: str | None = None          # the user's sentence, verbatim (orchestrator)
+    # Work item M43, both opt-in and set only by the music agent's play_music:
+    # `candidates` > 0 answers a search that found candidates but no winner
+    # with 200, status "undecided" and up to that many ranked candidates
+    # (those at or above resolver.hint_min_score), instead of the 502;
+    # `pick` plays one of them. /music/voice, direct dispatch and the M11
+    # shadow never set them, so they see the behaviour before M43.
+    candidates: int = Field(0, ge=0, le=10)
+    pick: MusicPick | None = None
 
 
 def _players_template(origin_device: str | None) -> str:
@@ -1564,7 +1583,9 @@ async def play_music(req: MusicRequest):
     """The live music path. With MUSIC_SHADOW on (sprint M11), the M11
     decision runs on the user's sentence after the live answer exists and
     only logs a comparison (music_shadow.py); the answer is the same."""
-    if not music_shadow.ENABLED:
+    # A pick is the second /music call of one utterance (M43): the shadow
+    # already recorded the first, so it records nothing here.
+    if not music_shadow.ENABLED or req.pick is not None:
         return await _play_music_live(req)
     sent: dict = {}
     token = _LIVE_SENT.set(sent)
@@ -1589,7 +1610,7 @@ async def _shadow_decide(sentence: str, origin_device: str | None, origin_area: 
 async def _play_music_live(req: MusicRequest):
     if not HA_TOKEN:
         raise HTTPException(status_code=500, detail="HA_TOKEN not configured")
-    if not req.query.strip():
+    if not req.query.strip() and req.pick is None:
         raise HTTPException(status_code=400, detail="query must not be empty")
 
     headers = {"Authorization": f"Bearer {HA_TOKEN}", "Content-Type": "application/json"}
@@ -1607,8 +1628,13 @@ async def _play_music_live(req: MusicRequest):
                 detail=_unavailable_sentence(targets, label, " — it may be powered off or asleep."),
             )
         entities = [t["entity_id"] for t in live]
-        logger.info("music request query=%r media_type=%r player=%r shuffle=%r -> %s",
-                    telemetry.text(req.query, 120), req.media_type, req.player, req.shuffle, entities)
+        logger.info("music request query=%r artist=%r media_type=%r player=%r shuffle=%r%s -> %s",
+                    telemetry.text(req.query, 120), telemetry.text(req.artist, 120), req.media_type,
+                    req.player, req.shuffle,
+                    f" pick={req.pick.media_type} {telemetry.text(req.pick.uri, 120)!r}" if req.pick else "",
+                    entities)
+        if req.pick is not None:
+            return await _play_pick(client, headers, entities, label, req)
 
         # A radio request names the Pandora station it will play, and whether
         # this play creates it; the play then goes by that station's URI so
@@ -1674,8 +1700,12 @@ async def _play_music_live(req: MusicRequest):
         is_radio = (media_type or "").lower() == "radio"
         resolved, best_guess = None, None
         if not nq.uri and (not is_radio or station is None):
-            resolved, best_guess = await _resolve_named(nq, media_type, also=[said_q] if said_q else [])
+            ranked: list = []
+            resolved, best_guess = await _resolve_named(nq, media_type, also=[said_q] if said_q else [],
+                                                        ranked=ranked)
             if best_guess and not resolved:
+                if req.candidates and (offer := _candidates(ranked, req.candidates)):
+                    return _undecided(label, offer)
                 raise HTTPException(status_code=502, detail=_not_found_sentence(nq, media_type, best_guess))
             if resolved and is_radio and "pandora" in resolved.providers:
                 station = {"name": resolved.name, "uri": resolved.uri, "created": False}
@@ -1688,6 +1718,42 @@ async def _play_music_live(req: MusicRequest):
                         telemetry.text(service_data["media_id"], 120), nq.provider)
         return await _play_named(client, headers, entities, label, service_data, bool(req.shuffle),
                                  resolved, station)
+
+
+def _candidates(ranked: list, limit: int) -> list[dict]:
+    """The ranked candidates worth offering (M43): at or above
+    resolver.hint_min_score, the floor of "The closest I found was …",
+    best first, at most `limit`."""
+    floor = music_resolve.policy().hint_min_score
+    return [{"name": c.name, "artist": c.artist, "media_type": c.media_type, "uri": c.uri,
+             "providers": sorted(c.providers), "score": round(c.score, 3)}
+            for c in ranked if c.score >= floor][:limit]
+
+
+def _undecided(label: str, offer: list[dict]) -> dict:
+    """A search that found candidates and no winner, asked for candidates
+    (M43): nothing is played; the music agent picks one, or says it could
+    not tell."""
+    with telemetry.span("music.undecided", **{"music.candidates_offered": len(offer)}):
+        pass
+    logger.info("music undecided: %d candidates offered: %s", len(offer),
+                "; ".join(f"{c['media_type']} {telemetry.text(c['name'], 80)!r} ({c['score']:.2f})" for c in offer))
+    return {"status": "undecided", "player": label, "candidates": offer}
+
+
+async def _play_pick(client: httpx.AsyncClient, headers: dict, entities: list[str], label: str,
+                     req: MusicRequest) -> dict:
+    """Play a candidate the music agent picked (M43): its URI and type, no
+    search, the same play, verify and dry run as a resolved item."""
+    pk = req.pick
+    if not pk.uri.strip() or pk.media_type not in RESOLVE_TYPES + ["radio"]:
+        raise HTTPException(status_code=400, detail="pick needs a URI and a known media type")
+    resolved = music_resolve.Candidate(uri=pk.uri, media_type=pk.media_type, name=pk.name or pk.uri,
+                                       artists=[pk.artist] if pk.artist else [], providers=set(pk.providers))
+    station = ({"name": resolved.name, "uri": resolved.uri, "created": False}
+               if pk.media_type == "radio" and "pandora" in resolved.providers else None)
+    return await _play_named(client, headers, entities, label, _named_play_data(pk.uri, pk.media_type),
+                             bool(req.shuffle), resolved, station)
 
 
 STRIPPED_SENTENCE = "I didn't catch what to play."
@@ -2280,12 +2346,16 @@ async def _library_items(media_type: str) -> dict | None:
 
 async def _resolve_named(nq: "music_resolve.Query", media_type: str | None,
                          also: list["music_resolve.Query"] | None = None,
+                         ranked: list | None = None,
                          ) -> tuple["music_resolve.Candidate | None", "music_resolve.Candidate | None"]:
     """(winner to play, best guess) — winner is None below resolver.play_min_score;
     both are None when MA can't be searched or found nothing, the cases the
-    caller plays the text literally."""
+    caller plays the text literally. `ranked`, when given, is filled with
+    every candidate scored, best first (M43's candidate answer)."""
     with telemetry.span("music.resolve", **{"music.media_type": media_type}) as sp:
-        winner, best, stage, n = await _resolve_named_inner(nq, media_type, also)
+        winner, best, stage, n, order = await _resolve_named_inner(nq, media_type, also)
+        if ranked is not None:
+            ranked.extend(order)
         sp.set(**{"music.stage": stage, "music.candidates": n,
                   "music.best_score": round(best.score, 3) if best else None,
                   "music.outcome": "winner" if winner else ("below_threshold" if best else "nothing")})
@@ -2298,13 +2368,13 @@ async def _resolve_named_inner(nq, media_type, also):
         library_scored=_LIBRARY_SCORED, all_types=RESOLVE_TYPES,
         search_limit=RESOLVE_SEARCH_LIMIT, artist_limit=RESOLVE_ARTIST_LIMIT)
     if not r.searched:
-        return None, None, 1, 0
+        return None, None, 1, 0, []
     best, winner = r.best, r.winner
     logger.info("music resolve %r [%s] stage %d, %d candidates -> %s",
                 telemetry.text(nq.text, 120), media_type, r.stage, r.n,
                 f"{best.media_type} {best.name!r} by {best.artist!r} {best.uri} ({best.score:.2f})"
                 + ("" if winner else " BELOW THRESHOLD") if best else "nothing")
-    return winner, best, r.stage, r.n
+    return winner, best, r.stage, r.n, r.ranked
 
 
 # ── M11: what the decision order may read, and its one model question ──────
