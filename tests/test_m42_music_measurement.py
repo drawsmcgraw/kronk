@@ -900,3 +900,36 @@ def test_n5_s2_summary_prints_wrong_successes_and_the_verify_note():
     md = ms.markdown(result)
     assert "Suspected wrong successes on track and album requests: 1." in md
     assert "verify contains play_call" in md and "verify_lag" in md and "0 ms" in md
+
+
+# ── M43 (ruling 9): bp_trigger and the planned/other hand-off split ────────────
+
+@pytest.mark.parametrize("trigger,spans,want", [
+    ("track", [], "planned"),
+    ("album", [{"name": "bp.handoff_kronk"}], "planned"),
+    ("album", [{"name": "ha.music_assistant.play_media"}, {"name": "bp.handoff_kronk"}], "other"),
+    ("playlist", [{"name": "ha.music_assistant.get_library"}], "other"),
+    ("playlist", [], "planned"),
+    ("catchall", [], "other"),
+    ("loose", [], "other"),
+    (None, [], "other"),
+])
+def test_handoff_kind(trigger, spans, want):
+    assert ms.handoff_kind(trigger, spans) == want
+
+
+def test_summary_splits_the_handoffs():
+    runs = [{"music_run": True, "path": "blueprint_then_kronk", "handoff": h, "stages": [{"stage": "x", "ms": m}],
+             "speech_to_playing": {"ms": None, "reason": "no_play_verified"}, "verdict": {}}
+            for h, m in (("planned", 1), ("planned", 2), ("other", 9))]
+    s = ms.summarize(runs)
+    assert s["blueprint_then_kronk"]["runs"] == 3
+    assert s["blueprint_then_kronk:planned"]["runs"] == 2 and s["blueprint_then_kronk:other"]["runs"] == 1
+    assert s["blueprint_then_kronk:other"]["stages"]["x"]["p50"] == 9
+
+
+def test_report_row_carries_the_blueprint_trigger(voice_payload, bp_payload, kronk_payload):
+    row = ms.measure_run(voice_payload, "kronk-orchestrator", fetch=_fetch(voice_payload, bp_payload, kronk_payload),
+                         handoff=_handoff(kronk_payload))
+    # The Modern Times baseline run went to Kronk through the catch-all (M42).
+    assert row["bp_trigger"] == "catchall" and row["handoff"] == "other"

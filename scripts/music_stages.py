@@ -52,7 +52,10 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "voice_tracer"))
+# Appended, not put first: voice_tracer/ holds a main.py, which at the front
+# of sys.path shadowed the orchestrator's `main` for every test imported
+# after this module (found in M43).
+sys.path.append(str(ROOT / "voice_tracer"))
 sys.path.insert(0, str(ROOT / "scripts"))
 import convert            # noqa: E402  the join, playing and verdict rules (shared with the tracer)
 import voice_replay as vr  # noqa: E402  the dev target, dry-run gate, player snapshot, request evidence
@@ -294,6 +297,10 @@ def measure_run(voice_payload: dict, service: str, fetch=tempo_trace, handoff=fi
             st.append(_stage(name.rsplit(".", 1)[1], s["start_s"], s["end_s"], ref))
     p = _pipeline_span(ks or [])
     bp_root = next((s for s in bp_spans or [] if s["name"] == "blueprint.run"), None)
+    if bp_root is not None:
+        row["bp_trigger"] = bp_root["attrs"].get("bp.trigger_id")
+    if handled == "blueprint_then_kronk":
+        row["handoff"] = handoff_kind(row.get("bp_trigger"), bp_spans or [])
     if handled == "blueprint" and bp_spans:
         if intent and bp_root:
             st.append(_stage("ha_intent_before_blueprint", intent["start_s"], bp_root["start_s"], ref))
@@ -354,6 +361,20 @@ def measure_run(voice_payload: dict, service: str, fetch=tempo_trace, handoff=fi
     return row
 
 
+# Blueprint change 16 (M43): trigger types the blueprint may hand straight to
+# Kronk (kronk_plans_types). A planned hand-off has one of these triggers and
+# neither a blueprint play_media nor change 13's playlist library lookup; any
+# other hand-off (loose, catch-all, a failed play, an unowned playlist) is
+# "other". They take different routes, so summarize reports them apart.
+PLANNABLE = ("album", "track", "artist", "radio", "playlist")
+
+
+def handoff_kind(trigger: str | None, bp_spans: list[dict]) -> str:
+    names = {s["name"] for s in bp_spans}
+    tried = names & {"ha.music_assistant.play_media", "ha.music_assistant.get_library"}
+    return "planned" if trigger in PLANNABLE and not tried else "other"
+
+
 def _utc(s: str) -> float:
     """YYYY-MM-DD (midnight UTC) or an ISO time (UTC when it names no zone)."""
     t = dt.datetime.fromisoformat(s + "T00:00:00" if len(s) == 10 else s)
@@ -387,10 +408,22 @@ STAGE_NOTES = [
 ]
 
 
+SUMMARY_BUCKETS = (
+    ("blueprint", lambda r: r.get("path") == "blueprint"),
+    ("blueprint_then_kronk", lambda r: r.get("path") == "blueprint_then_kronk"),
+    # M43: the hand-off split by planned (change 16) and other; see handoff_kind
+    ("blueprint_then_kronk:planned", lambda r: r.get("path") == "blueprint_then_kronk"
+     and r.get("handoff") == "planned"),
+    ("blueprint_then_kronk:other", lambda r: r.get("path") == "blueprint_then_kronk"
+     and r.get("handoff") != "planned"),
+    ("kronk", lambda r: r.get("path") == "kronk"),
+)
+
+
 def summarize(runs: list[dict]) -> dict:
     out: dict = {}
-    for path in ("blueprint", "blueprint_then_kronk", "kronk"):
-        rs = [r for r in runs if r.get("music_run") and r.get("path") == path]
+    for path, keep in SUMMARY_BUCKETS:
+        rs = [r for r in runs if r.get("music_run") and keep(r)]
         stages: dict[str, list] = {}
         llm: dict[str, list] = {"prompt_ms": [], "predicted_ms": [], "prompt_n": [], "cache_n": []}
         for r in rs:
