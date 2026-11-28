@@ -108,17 +108,35 @@ them with fixtures written from the tree before the move.
   takes its built-in default.
 - **Prompt files.** Each starts with a `<!-- … -->` header (what the
   prompt is for, which agent), which is stripped. The rest, minus leading
-  and trailing blank lines, is the prompt, byte for byte. Missing file,
-  missing header, empty prompt (also: only further `<!-- -->` comments
-  after the header), a control character other than newline and tab
-  (NUL, ESC, form feed, …) and a `.md` file in `prompts/` that names no
-  agent are errors. One placeholder exists: `{{max_rounds}}`, filled with
+  and trailing blank lines, is the prompt, byte for byte. A missing
+  header, an empty prompt (also: only further `<!-- -->` comments after
+  the header), a control character other than newline and tab (NUL, ESC,
+  form feed, …) and a `.md` file in `prompts/` that names no agent are
+  errors. A **missing file** is not (work item M43): the agent runs its
+  built-in default (`prompt_defaults.PROMPTS`), the load carries the
+  warning `config/prompts/<name>.md: file is missing; the built-in default
+  prompt is in effect`, and `Config.defaulted_prompts` names it, the way a
+  key the code adds takes its default. A deploy never writes a live file,
+  so a new agent's prompt is absent from `kronk-config/prod` until someone
+  saves it; before M43 that refused the deploy check, and a startup load
+  past it would have run every service on all the built-in defaults,
+  dropping every live edit. `scripts/config_check.py` and `deploy_tag.sh
+  plan` print the warning and refuse nothing. `/settings` shows the
+  prompt's source as "code default" with a "no file" badge, opens its
+  editor on the release's shipped file, header included
+  (`prompt_defaults.file_text`, pinned byte-equal to
+  `config/prompts/<name>.md` by a test: the image carries no `config/`),
+  and a save creates the file (absent on disk and an empty or absent base
+  is no conflict). Once saved, a rollback to a tag older than the agent is
+  refused by that tag's loader ("unknown prompt file"); revert the commit
+  in the live directory first. One placeholder exists: `{{max_rounds}}`, filled with
   the agent's round budget (the research prompt states its budget this
   way, so the prompt and the loop cannot disagree). Any other `{{name}}` is
   an error.
 - **Built-in defaults.** The pydantic `Field` defaults and
   `orchestrator/prompt_defaults.py` hold the values as they were before
-  the move. They are read only when `config/` fails validation at startup.
+  the move. They are read when `config/` fails validation at startup, and
+  for a prompt whose file is absent (M43).
   Editing a value means editing its file, never the defaults.
 - **Errors.** Every problem found, not just the first, with file and
   1-based line (`config/tuning.yaml:32: weather_context.max_age_s: Input
@@ -262,7 +280,8 @@ file, the digest differs or the commit fails, the previous bytes go back,
 the owner reloads, nothing is committed, and the page names the step. The
 other service failing its reload is a warning. Size limits: 64 KiB per
 file. Only the known file names can be written (no path from a request is
-ever joined); no file can be created, renamed or deleted.
+ever joined); no file can be renamed or deleted, and the only file a save
+creates is a known prompt that is absent (M43).
 
 **Guardrails before a save reaches the household.**
 - `music.yaml` and `lead_in.yaml`: the voice corpus's offline layer runs

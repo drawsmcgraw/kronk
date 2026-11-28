@@ -97,6 +97,22 @@ Measurement only: no request does anything different.
   `music.resolved_type`, `music.would_media_type`, `music.station` (text),
   `music.pick_kind`.
 
+Since M43 each row carries `bp_trigger` (the blueprint's trigger id) and,
+for a hand-off, `handoff`: `planned` when the trigger is one blueprint
+change 16 may hand straight to Kronk (`album`, `track`, `artist`, `radio`,
+`playlist`) and the blueprint neither played nor looked up a playlist,
+else `other` (loose, catch-all, a failed play, an unowned playlist). The
+summary reports `blueprint_then_kronk:planned` and
+`blueprint_then_kronk:other` beside the combined bucket, because the two
+take different routes (`music_stages.handoff_kind`). On the Kronk path the
+LLM stages are named by agent, so a bench after M43 shows
+`llm_music_round_1` where one before shows `llm_home_round_1`; no tool
+joins the two benches by row (join the JSON files on `id`).
+
+The M11 shadow writes one record per utterance: a music-agent turn that
+returns candidates and then picks makes two `/music` calls, and the pick
+(`MusicRequest.pick`) is not shadowed.
+
 A music run is a voice run in tier `blueprint` or `blueprint_then_kronk`,
 or a `kronk` run whose joined trace has `tool.play_music`. Playback control
 is out.
@@ -147,10 +163,18 @@ decode figures, the verdicts or the proxy, runs with no figure by reason.
 The dev bench, a quiet house only (about 103 rows at 6 to 8 s):
 
 ```bash
-python3 scripts/music_stages.py bench \
+python3 scripts/music_stages.py bench [--no-area-room "Basement Theater"] \
     --out docs/bench/music_stages_<date>_dev-baseline.json \
     --summary docs/bench/music_stages_<date>_dev-baseline.md
 ```
+
+`--no-area-room <room>` (M43) appends " in the <room>" to a row with no
+`origin.area` that names no player or room; unset, such a row goes bare
+(M42's behaviour; dev's default player, the office satellite, was
+unavailable for 51 of M42's 100 rows). M43's benches pass "Basement
+Theater", the HA area of `media_player.home_assistant_voice_0ab117`. The
+summary reports rows by their corpus origin area (`by_origin_area`), so
+office rows, which keep their area, are read apart.
 
 It posts each corpus row whose `expect.tool` is `play_music` to
 `/dev/voice/api/chat`, one at a time, as a stand-in for the blueprint

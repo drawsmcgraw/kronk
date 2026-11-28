@@ -10,10 +10,127 @@ Music Assistant on any mapped player. Two tiers, by design (Option C):
 | Tier | Path | Latency | Grammar |
 |---|---|---|---|
 | 1 | **Kronk fork** of the MA local-assist blueprint (`ha/blueprints/mass_assist_kronk.yaml`) | ~2 s | strict: needs a media-type keyword ("play the **artist** X [in Y]") |
-| 2 | Kronk `home` agent → `play_music` tool | ~15–25 s | fuzzy, anything |
+| 2 | Kronk `music` agent → `play_music` tool (the `home` agent before M43) | ~4–8 s | fuzzy, anything |
 
 Utterances the blueprint's grammar can't parse fall through HA's Assist
-pipeline to Kronk automatically — the user just waits longer.
+pipeline to Kronk automatically — the user just waits longer. Since work
+item M43 the blueprint can also hand chosen trigger types to Kronk
+outright (`kronk_plans_types`, below), and every play Kronk makes goes
+through one agent.
+
+## One music path: the music agent (work item M43, 2026-11-28)
+
+The blueprint's grammar split titles holding " on ", " in " or " using ":
+"Play the song Spirit on the Water by Bob Dylan." matched the track
+sentence as `media_name` "Spirit", `area_or_player_name` "Water by Bob
+Dylan", and Music Assistant played "12 Door of Holy Spirits.mp3"
+(`docs/incidents/INVESTIGATION_2026-11-28_spirit_on_the_water.md`). Drew:
+"the model should use tools to craft the request for the play". Plan:
+`docs/plans/MUSIC_ONE_PATH_PLAN.md`; criteria and rulings:
+`docs/sprint/M43-criteria.md`.
+
+**The agent.** `AGENTS["music"]` in `orchestrator/agents.py`: model
+`COORDINATOR_MODEL` (gemma-4-e4b), one tool, `play_music`, terminal.
+Prompt `config/prompts/music.md` (290 tokens; the same text in
+`prompt_defaults.PROMPTS["music"]`), round budget
+`tuning.yaml agent_loop.max_rounds.music`, 2. The `music`, `music_url` and
+`music_another` routing rules pin to it (`music_another` stays a direct
+call with no model); `playback`, `now_playing`, `rate` and `taste` stay on
+`home`, which no longer holds `play_music`. The coordinator reaches it as
+`ask_music` (a messy transcript). A pinned run gets the last two exchanges
+as chat turns, as home did (M36), so "play that album in the basement"
+still works.
+
+**The model's reading.** `play_music` takes `query` (the title or name,
+never the artist), `artist`, `media_type`, `player`, `kind`, `shuffle`,
+and `pick`. A trailing " by <artist>" equal to `artist` is cut from the
+query before `/music` sees it (`tools.strip_artist`); the artist reaches
+the resolver as `MusicRequest.artist`. `said` and the origin are sent as
+before. The M11 parser stays in shadow.
+
+**No model text is ever spoken.** Two `AgentConfig` fields, off on every
+other agent:
+- `tools_required`: every round is sent with `tool_choice: "required"`.
+  LiteLLM v1.88.1 passes it through; llama.cpp's Gemma 4 handler then
+  admits no reply without a tool call (checked live 2026-11-28: with the
+  music menu and "hello there", `required` returned a `play_music` call,
+  `auto` none; `docs/sprint/M43-build.md`).
+- `no_answer`: the agent's tokens are held, never streamed, and every
+  exit is a terminal `play_music` result, `escalate` (pinned runs), or a
+  code-written sentence. A round with no tool call, a repeated call or an
+  exhausted budget (no forced synthesis) ends on "I didn't catch what to
+  play." before any candidate list and on "I couldn't tell which one you
+  meant. The closest were A by X and B by Y." after one. Each such ending
+  emits `music_no_tool_call` with `cause` (`no_tool_call`,
+  `duplicate_call`, `budget_exhausted`) and the model's text
+  (`telemetry.text`), so it is told apart from tool_service's own "I
+  didn't catch what to play." refusal (M23).
+
+**Candidates.** When the search found candidates and none reaches
+`music.yaml resolver.play_min_score`, the first `play_music` call of a run
+gets back up to five numbered candidates (those at or above
+`hint_min_score`; below it, today's "I couldn't find …") and the turn goes
+back to the model for one more round instead of being spoken
+(`ToolResult.continue_turn`, the one place a terminal tool's result is
+not terminal). The model answers with `pick: <number>`; the handler maps
+it through the run's `tools.Turn` (made by `run_stream`, read only by
+`play_music`), so an item that was not offered cannot be named. A pick
+with no list, out of range, or a second undecided search in the same run
+ends on the "I couldn't tell" sentence. Two calls in one round follow the
+same rules in order. Everything that plays or fails stays terminal and
+verified.
+
+`/music` (`tool_service/main.py`): `candidates` (> 0, opt-in) answers an
+undecided search with 200, `status: "undecided"` and the list (name,
+artist, media type, URI, providers, score); `pick` (`uri`, `media_type`,
+name, artist, providers) plays that item with resolve skipped and verify
+and dry run kept. Only the music agent's `play_music` sets them;
+`/music/voice`, direct dispatch (`music_another`) and the M11 shadow see
+today's behaviour, and the shadow records nothing for a pick (one record
+per utterance). The request log line names the artist.
+
+**The blueprint input (change 16, version `20250404-kronk16`).**
+`kronk_plans_types`, a multi-select of `album`, `track`, `artist`,
+`radio`, `playlist`, default empty. A trigger whose id is in it goes
+straight to Kronk with `kronk_text`: no `play_media`, no playlist library
+lookup, the same `conversation.process` step a failed play used (the
+tracer's `handed_to_kronk` outcome and `music_stages.py`'s
+`blueprint_then_kronk` path read it; the report's
+`blueprint_then_kronk:planned` bucket separates these). Empty is the
+behaviour before change 16. `audiobook` is not offered (`play_music` has no
+audiobook type); "… using radio mode" has no tool argument, so `artist`
+and `radio` wait for the second rollout stage. Pause, skip, volume and
+HA's built-in intents are untouched. The same change fixes the hand-off
+text's rung 1: a named target counts only when it resolved to a player or
+a room, so the incident sentence from the kitchen reaches Kronk as "…by
+Bob Dylan. in the Kitchen" instead of bare.
+
+The input is read through a variable (`plans: !input kronk_plans_types`;
+`!input` cannot appear in a template). `default: []` is load-bearing: the
+automation's stored inputs lack the key, and HA fills it from the default
+(an input with none raises `MissingInput`).
+
+Install and set, no restart: `docker cp` the file into
+`homeassistant:/config/blueprints/automation/kronk/`, `automation.reload`,
+then set the input on `automation.kronk_music_assistant_voice_device_first`
+through HA's automation config API (the UI's own path). Rollout: `track`
+and `album` first (the types whose titles split); the rest once three real
+handed-off track or album runs read `played == asked` in
+`music_stages.py report` with none wrong.
+
+**Rollback.** Seconds: the input back to empty. Then, if needed, the old
+blueprint file. On the Kronk side, two things block a rollback to
+item-M42 once they exist in `kronk-config/prod`: `prompts/music.md` (an
+unknown prompt file to M42's loader) and a `music:` line under
+`tuning.yaml agent_loop.max_rounds` (an unknown key). Undo each with a
+revert commit in the live directory, then `deploy_tag.sh plan` again.
+While the file is absent the music agent runs its built-in default with a
+warning (`docs/features/config-directory.md`, "Prompt files").
+
+**Latency.** The music agent's round one is about 1,050 input tokens
+(1,260 on a pinned run, which adds `escalate` and its guidance) against
+home's 4,033. Measured per stage before and after in
+`docs/bench/music_stages_2026-11-28_m43-{pre,post}.md`.
 
 ## Tier 1 targeting: the device that asked (2026-09-04)
 
@@ -463,7 +580,8 @@ adding or moving a satellite.
 ## The terminal-tool mechanism (the interesting part)
 
 `play_music` is a **terminal tool** (`AgentConfig.terminal_tools` in
-`orchestrator/agents.py`): its result is converted to speech verbatim
+`orchestrator/agents.py`; since M43 on the music agent, with one exception:
+a candidate list, `ToolResult.continue_turn`): its result is converted to speech verbatim
 (`_terminal_speech`) and the agent turn ends immediately. This is a
 *structural* guardrail, added after prompt engineering failed three ways:
 gemma-4-e4b narrated fake tool scaffolding aloud, hallucinated "Jazz is now
@@ -623,7 +741,8 @@ thing obtainable while HA is the broker.
   Blueprint misses ("Start an orbital radio station on YouTube Music")
   used to land on the coordinator, which answered with invented refusals
   or copied failure text and no tool call. `_MUSIC_RE` in `routing.py`
-  pins request-verb-at-start music phrasings to the home agent; the play
+  pins request-verb-at-start music phrasings to the home agent (the music
+  agent since M43); the play
   tool's verbatim result is what gets spoken. Known miss: a STT-mangled
   verb ("like massive attack radio") still reaches the coordinator.
 
@@ -645,5 +764,13 @@ thing obtainable while HA is the broker.
 
 - Terminal tools: when prompt engineering loses to a 4B model, change the
   loop, not the prompt.
+- An agent that cannot speak (M43): `tool_choice: "required"` on every
+  round and code-written endings, so a false "Now playing" with no tool
+  call is not a prompt problem any more but an impossible state.
+- Picking by number, not URI: the 4B model copying `ytmusic://album/MPREb_…`
+  is the weakest step, so the list is numbered and an unoffered item cannot
+  be expressed at all.
+- A title that holds the word "on": why "Spirit on the Water" broke a
+  sentence grammar, and the one-line rung that sent it to the wrong room.
 - "HTTP 200 means nothing": verifying async playback actually started.
 - Two-tier voice design: strict-grammar fast path + LLM fuzzy fallback.

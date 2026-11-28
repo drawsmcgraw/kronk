@@ -241,7 +241,7 @@ unit in `systemd/` serves):
 
 | Model | systemd unit | Port | Model file | Context (slots) | Role |
 |---|---|---|---|---|---|
-| `gemma-4-e4b` | `llama-gemma4-e4b` | 11438 | `gemma-4-E4B-it-qat-UD-Q4_K_XL-202607.gguf` + MTP drafter | 32768 (4) | Coordinator + research/home/assistant/coding/devops agents |
+| `gemma-4-e4b` | `llama-gemma4-e4b` | 11438 | `gemma-4-E4B-it-qat-UD-Q4_K_XL-202607.gguf` + MTP drafter | 32768 (4) | Coordinator + research/home/music/assistant/coding/devops agents |
 | `talkie` | `llama-talkie` | 11441 | `talkie-1930-13b-it-Q8_0.gguf` (CPU only) | 2048 (1) | talkie agent, when asked for by name |
 
 Talkie runs on the CPU (`--device none -ngl 0`): about 7.5 tokens a second
@@ -267,7 +267,8 @@ their tools. Each agent's system prompt is `config/prompts/<name>.md`.
 |---|---|---|---|
 | coordinator | `gemma-4-e4b` | `ask_<agent>`, `news_brief` | Default lane: answers directly or delegates |
 | `research` | `gemma-4-e4b` | `web_search`, `fetch_url` | Live/current info — news, prices, recent releases |
-| `home` | `gemma-4-e4b` | `get_weather`, `shopping_list_*`, `query_hottub`, `solar_{status,detail,energy}`, `play_music`, `control_music`, `now_playing`, `rate_music`, `remember_music_preference`, `update_magicmirror` | Weather, shopping list, hot tub, solar, music, mirror updates |
+| `home` | `gemma-4-e4b` | `get_weather`, `shopping_list_*`, `query_hottub`, `solar_{status,detail,energy}`, `control_music`, `now_playing`, `rate_music`, `remember_music_preference`, `update_magicmirror` | Weather, shopping list, hot tub, solar, playback control (pause, skip, volume, what's playing, thumbs, taste), mirror updates |
+| `music` | `gemma-4-e4b` | `play_music` | Every play request, spoken or typed (work item M43): one terminal tool that searches, plays a strong match and verifies it, or returns numbered candidates for one more round. Every round must call a tool (`tool_choice: "required"`) and nothing the model writes is spoken; its endings are code-written ([`docs/features/voice-music-control.md`](docs/features/voice-music-control.md)) |
 | `assistant` | `gemma-4-e4b` | `get_kronk_context`, `generate_diagram` | Kronk's own architecture; Graphviz diagrams |
 | `coding` | `gemma-4-e4b` | `web_search`, `fetch_url` | Writing/debugging code |
 | `devops` | `gemma-4-e4b` | `remote_exec`, `http_check` | Server admin; read-only audited exec on managed hosts; reachability checks (`http_check`: one GET to any address the host can reach). No web tools (sprint M4): the coordinator gets documentation from `research` first |

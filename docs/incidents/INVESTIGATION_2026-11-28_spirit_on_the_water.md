@@ -49,6 +49,16 @@ Every play goes to the model: `docs/plans/MUSIC_ONE_PATH_PLAN.md`, work
 items M42–M44. The utterance joins `tests/voice_corpus.jsonl` in M43's
 build.
 
+Built in M43 (2026-11-28, `docs/sprint/M43-build.md`): the music agent
+reads the sentence and calls `play_music` with query "Spirit on the
+Water", artist "Bob Dylan"; blueprint change 16 hands track and album
+sentences to Kronk once `kronk_plans_types` is set at promotion, and its
+rung 1 now ignores a target that resolved to nothing, so the kitchen's
+hand-off ends "in the Kitchen". Corpus row
+`inc-1128-spirit-on-the-water-kitchen`. On dev the hand-off text dry-ran
+`library://track/4105`, "Spirit On The Water" by Bob Dylan, on the Kitchen
+speaker (trace `e98f8016c46acba2fd3c6a83c31bcb24`).
+
 ## What would have caught it sooner
 
 A played-vs-asked check on every play (M42), and corpus rows for titles

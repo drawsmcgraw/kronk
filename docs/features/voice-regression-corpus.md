@@ -37,7 +37,7 @@ rule needs the same failure captured several times (Drew's stopping rule,
 {"id": "plan-like-massive-attack-radio",
  "text": "Like massive attack radio",
  "origin": {"area": "Kitchen", "device": "kitchen_pe"},
- "expect": {"tier": "kronk", "route": "home", "rule": "music",
+ "expect": {"tier": "kronk", "route": "music", "rule": "music",
             "tool": "play_music", "kind": "named", "media_type": "radio",
             "name": "Massive Attack Radio", "provider": "pandora", "player": "origin"},
  "source": ["Kronk evaluation findings and implementation plan.md#M10",
@@ -54,7 +54,7 @@ rule needs the same failure captured several times (Drew's stopping rule,
 | `text` | As transcribed: case, punctuation and STT spacing kept (`" Stop!"` with its leading space is its own row). |
 | `origin.area` / `origin.device` | The satellite that heard it: `kitchen_pe` (Kitchen), `office_sat1` (Office), `basement_pe` (Basement Theater). `area: null` when not recorded; the replay then uses the office Satellite1. |
 | `expect.tier` | `ha_local` (HA answers before Kronk is asked) or `kronk`. With `ha_local`, `expect.ha` says how: `{"source": "trigger", "trigger": "radio"}` (the Kronk music blueprint; `trigger` is the blueprint trigger id, given only where it matters) or `{"source": "builtin", "intent": "HassMediaPause"}`. |
-| `expect.route`, `expect.rule` | Where `routing._classify_inner` should send the text if it reaches Kronk (spoken or typed). One of the 17 rules (`lead_in` since M19, `messy` since M14); the rule must belong to the route. Lead-in rows (tag `lead-in`) expect `direct/lead_in` and the tool the model should end up calling. |
+| `expect.route`, `expect.rule` | Where `routing._classify_inner` should send the text if it reaches Kronk (spoken or typed). One of the 17 rules (`lead_in` since M19, `messy` since M14); the rule must belong to the route (`music`, `music_url` and `music_another` route to the `music` agent since M43). Lead-in rows (tag `lead-in`) expect `direct/lead_in` and the tool the model should end up calling. |
 | `expect.tool` | The Kronk tool that should end up running: `play_music`, `control_music`, `now_playing`, `rate_music`, `news_brief`, `update_magicmirror`, `get_weather`, or `null` when no existing tool can do it (then the live replay checks that no music tool claims it). |
 | `history` | Optional (M36): the earlier turns of a follow-up, `[{"role": "user", "content": …}, {"role": "assistant", "content": …}, …]`, whole exchanges, oldest first. Layer one and routing ignore it. A row with a history must carry `needs-context` (the HA replay cannot hand HA a history and skips it); `--history` posts it. |
 | `expect.mention`, `expect.not_tools` | Read by `--history` only. `mention`: a word the tool call must carry (in tool_service's music request line or the tool route it served); without it `expect.name` is used. `not_tools`: tools that must not be called. A follow-up whose sentence names nothing keeps `expect.name: null`, so the single-sentence pins (the live `/music` pin, the parser) skip it. |
