@@ -153,6 +153,17 @@ warning (`docs/features/config-directory.md`, "Prompt files").
 home's 4,033. Measured per stage before and after in
 `docs/bench/music_stages_2026-11-28_m43-{pre,post}.md`.
 
+**Reasoning off: tried and reverted (M44 step 1, 2026-11-28).** M44 step 1
+sent the music agent's model calls with reasoning off
+(`chat_template_kwargs` `{"enable_thinking": false}`). The median music
+round 1 fell from 1,731 to 724 ms, but gemma-4-E4B on llama.cpp b9611
+still opened a thought on some calls and wrote the tool call as text, which
+the `tool_choice: "required"` grammar did not stop. On the bench, 16 of 103
+rows made no `play_music` call (3 before), 8 lost the query (1 before) and
+15 ran into the 25 s voice deadline (1 before). The change was reverted; a
+retry needs a new llama.cpp build. Figures and traces:
+`docs/sprint/M44-e2e.md`.
+
 ## Tier 1 targeting: the device that asked (2026-09-04)
 
 Plan: `../plans/VOICE_MUSIC_DEVICE_FIRST_PLAN.md`. Upstream's blueprint
