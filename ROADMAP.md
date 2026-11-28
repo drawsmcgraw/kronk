@@ -55,6 +55,14 @@ Conventions:
   plays a seed only on an explicit create. No new MA code; the song-title seed ranking
   goes upstream (`INVESTIGATION_2026-11-07_ma_pandora_and_ui.md`).
   *Why: four radio misfires in three weeks, two of them wrong successes.*
+- **One music path: the model plans every play** *(Drew, 2026-11-28)* —
+  every spoken play goes to a Kronk music agent that searches and plays
+  through tools; the HA blueprint only hands the sentence over. Measure
+  first (M42), then the path (M43), then speed by the measured breakdown
+  (M44). The M11 parser stays in shadow until it retires.
+  `docs/plans/MUSIC_ONE_PATH_PLAN.md`.
+  *Why: the blueprint's grammar keeps playing the wrong item and calling it
+  success ("Spirit on the Water", 2026-11-28).*
 - **Remove Ollama: the deletes** — the unit is stopped and the library
   directory renamed aside (Drew, 2026-11-24); dev Whisper and Talkie
   started clean without it. Left, with sudo: `/usr/share/ollama` (241 GB),
