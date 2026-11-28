@@ -226,7 +226,7 @@ def test_fork_catchall_trigger_hands_to_kronk():
 def test_fork_playlist_plays_library_uri_or_hands_to_kronk():
     actions = _fork()["actions"]
     lookup = next(a for a in actions if a.get("alias", "").startswith("Playlist"))
-    assert lookup["if"][0]["value_template"] == "{{ trigger_id == 'playlist' }}"
+    assert lookup["if"][0]["value_template"] == "{{ trigger_id == 'playlist' and trigger_id not in plans }}"
     call = lookup["then"][0]
     assert call["action"] == "music_assistant.get_library"
     assert call["continue_on_error"] is True          # a failed lookup goes to Kronk

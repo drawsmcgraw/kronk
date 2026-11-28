@@ -189,4 +189,4 @@ def test_blueprint_play_data_renders_with_enqueue_replace(playlist_uri):
 def test_blueprint_header_and_version_name_change_15():
     text = BLUEPRINT.read_text()
     assert "#  15. (2026-11-21) every play_media says `enqueue: replace`" in text
-    assert "version: 20250404-kronk15" in text
+    assert "version: 20250404-kronk16" in text

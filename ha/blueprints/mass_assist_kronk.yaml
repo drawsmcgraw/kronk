@@ -56,6 +56,19 @@
 #      queue: "play the song X" played X and then the old queue came back.
 #      Every other type already defaulted to replace, so only tracks change
 #      (INVESTIGATION_2026-11-21_cracker_radio.md, fix 1).
+#  16. (2026-11-28, work item M43) the input `kronk_plans_types`: a trigger
+#      type in it goes straight to Kronk with the hand-off text, no
+#      play_media and no playlist library lookup; Kronk's music agent reads
+#      the sentence and plays. Default empty, which is the behaviour before
+#      change 16. One entry per type, so one type rolls back alone (the
+#      input back to empty is the whole rollback). audiobook is not offered:
+#      Kronk's play_music has no audiobook type. Pause, skip, volume and
+#      HA's built-in intents are untouched. And the hand-off text's rung 1
+#      (the speaker named a target) holds only when that target resolved to
+#      a player or a room: the track sentence split "Spirit on the Water by
+#      Bob Dylan" as media_name "Spirit", area_or_player_name "Water by Bob
+#      Dylan", and the bare sentence then reached Kronk with no room
+#      (INVESTIGATION_2026-11-28_spirit_on_the_water.md).
 #
 # Resolution: named player → named room (group-preferred) → own device →
 # own device's room (group-preferred) → default.
@@ -158,6 +171,22 @@ blueprint:
 
     ```'
   input:
+    # KRONK change 16: trigger types whose plays Kronk plans (M43).
+    kronk_plans_types:
+      name: Trigger types Kronk plays
+      description: Play sentences of these types go straight to Kronk, whose music
+        agent reads the sentence and plays it, instead of this blueprint playing
+        them. Empty is the blueprint playing every type itself.
+      default: []
+      selector:
+        select:
+          multiple: true
+          options:
+          - album
+          - track
+          - artist
+          - radio
+          - playlist
     default_player_entity_id_input:
       name: Default Media Player
       selector:
@@ -315,10 +344,12 @@ triggers:
 actions:
 - alias: Define variables to be used in the automation
   variables:
-    version: 20250404-kronk15
+    version: 20250404-kronk16
     shuffle: '{{ ''shuffle'' in trigger.sentence | lower }}'
     default_player_entity_id: !input default_player_entity_id_input
     trigger_id: '{{ trigger.id }}'
+    # KRONK change 16. Read through a variable: !input cannot appear in a template.
+    plans: !input kronk_plans_types
     area_or_player_name: '{{ trigger.slots.area_or_player_name | default }}'
     assist_device_id: '{{ trigger.device_id }}'
     action_data:
@@ -384,7 +415,9 @@ actions:
 # satellite that heard it is when no room or player was named —
 # conversation.process can't carry the device id, so the target rides in
 # the words. KRONK change 14 (2026-11-21), the order:
-#   1. the target the speaker named (already in the sentence);
+#   1. the target the speaker named (already in the sentence), when it
+#      resolved to a player or a room (change 16: a title holding "on" or
+#      "in" fills area_or_player_name with the rest of the title);
 #   2. "in the <room>", only when the MA players in the satellite's room
 #      are exactly its own player: one player, and it is the own one;
 #   3. else "on the <own player's friendly name>";
@@ -412,7 +445,7 @@ actions:
       {%- set own = player_entity_id_by_assist_device | first | default(none) -%}
       {%- set room = area_name(assist_device_id) if assist_device_id else none -%}
       {%- set in_room = (area_entities(area_id(assist_device_id)) | select('in', ma_players) | list) if room else [] -%}
-      {%- if area_or_player_name -%}{{ trigger.sentence }}
+      {%- if area_or_player_name and (player_entity_id_by_player_name or player_entity_id_by_area_name) -%}{{ trigger.sentence }}
       {%- elif own and in_room == [own] -%}{{ trigger.sentence }} in the {{ room }}
       {%- elif own and state_attr(own, 'friendly_name') -%}{{ trigger.sentence }} on the {{ state_attr(own, 'friendly_name') }}
       {%- elif room and player_entity_id_by_assist_area -%}{{ trigger.sentence }} in the {{ room }}
@@ -425,7 +458,7 @@ actions:
 - alias: Playlist — the household's own by exact name, else Kronk
   if:
   - condition: template
-    value_template: "{{ trigger_id == 'playlist' }}"
+    value_template: "{{ trigger_id == 'playlist' and trigger_id not in plans }}"
   then:
   - action: music_assistant.get_library
     continue_on_error: true
@@ -448,10 +481,10 @@ actions:
   - variables:
       playlist_miss: '{{ not playlist_uri }}'
       action_data: '{{ dict(action_data, media_id=playlist_uri) if playlist_uri else action_data }}'
-- alias: Loose phrasing, catch-all or unowned playlist — Kronk picks
+- alias: Loose phrasing, catch-all, unowned playlist or a type Kronk plans — Kronk plays
   if:
   - condition: template
-    value_template: "{{ trigger_id in ['loose', 'catchall'] or playlist_miss }}"
+    value_template: "{{ trigger_id in ['loose', 'catchall'] or playlist_miss or trigger_id in plans }}"
   then:
   - action: conversation.process
     continue_on_error: true

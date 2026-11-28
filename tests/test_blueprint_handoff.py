@@ -82,15 +82,18 @@ def _registry(basement_ma_area=None, kitchen_other=False, office_group=False) ->
     return Registry(areas, dev, ent)
 
 
-def _handoff(reg: Registry, satellite: str, sentence: str, named: str | None = None) -> dict:
-    """The blueprint's variables up to kronk_text, for one request."""
+def _handoff(reg: Registry, satellite: str, sentence: str, named: str | None = None,
+             trigger_id: str = "album", inputs: dict | None = None) -> dict:
+    """The blueprint's variables up to kronk_text, for one request. Inputs
+    the call leaves out take the blueprint's defaults, as HA does."""
     env = hte.environment(reg)
     slots = {"media_name": "x"}
     if named:
         slots["area_or_player_name"] = named
-    trig = hte.Trigger(id="album", sentence=sentence, slots=slots, device_id=f"{satellite}-esp")
+    trig = hte.Trigger(id=trigger_id, sentence=sentence, slots=slots, device_id=f"{satellite}-esp")
     return hte.run_variables(env, hte.blueprint_variable_blocks(), {"trigger": trig},
-                             {"default_player_entity_id_input": DEFAULT}, stop_after="kronk_text")
+                             {"default_player_entity_id_input": DEFAULT, **(inputs or {})},
+                             stop_after="kronk_text")
 
 
 _SUFFIX = re.compile(r"^ (?:on|in) the (?P<target>.+)$")
@@ -183,6 +186,92 @@ def test_a_room_with_no_player_is_refused_with_the_cause():
                                "Rooms with a speaker: Kitchen, Office.")
 
 
-def test_blueprint_version_names_change_15():
+def test_blueprint_version_names_change_16():
     blocks = hte.blueprint_variable_blocks()
-    assert blocks[0]["version"] == "20250404-kronk15"
+    assert blocks[0]["version"] == "20250404-kronk16"
+
+
+# ── change 16 (work item M43): trigger types Kronk plans ────────────────────
+
+SPIRIT = "Play the song Spirit on the Water by Bob Dylan."   # the incident's transcription
+PLANS_OPTIONS = ["album", "track", "artist", "radio", "playlist"]
+
+
+def test_incident_sentence_from_the_kitchen_hands_off_with_its_room():
+    """Rung 1 holds only for a target that resolved. The track sentence fills
+    area_or_player_name with "Water by Bob Dylan." (a wildcard after "on
+    [the]"), which names no player or room, so the kitchen satellite's room
+    is written (INVESTIGATION_2026-11-28_spirit_on_the_water.md)."""
+    v = _handoff(_registry("basement_theater"), "kitchen_pe", SPIRIT, named="Water by Bob Dylan.",
+                 trigger_id="track")
+    assert v["player_entity_id_by_player_name"] == [] and v["player_entity_id_by_area_name"] == []
+    assert v["kronk_text"] == f"{SPIRIT} in the Kitchen"
+    assert _kronk_resolves(_registry("basement_theater"), SPIRIT, v["kronk_text"], None) == [KITCHEN_MA]
+
+
+def test_a_named_target_that_resolves_still_goes_bare():
+    v = _handoff(_registry(None), "kitchen_pe", "Play the song Spirit on the Water by Bob Dylan in the office",
+                 named="office", trigger_id="track")
+    assert v["kronk_text"] == "Play the song Spirit on the Water by Bob Dylan in the office"
+
+
+def test_plans_input_defaults_to_empty_and_offers_no_audiobook():
+    """The automation in HA stores no kronk_plans_types: the default is what
+    lets it load (HA raises MissingInput for an input with none), and empty
+    is the blueprint's behaviour before change 16."""
+    spec = hte.blueprint()["blueprint"]["input"]["kronk_plans_types"]
+    assert "default" in spec and spec["default"] == []
+    assert hte.input_defaults()["kronk_plans_types"] == []
+    assert spec["selector"]["select"]["multiple"] is True
+    assert spec["selector"]["select"]["options"] == PLANS_OPTIONS
+    blocks = hte.blueprint_variable_blocks()
+    assert isinstance(blocks[0]["plans"], hte.Input) and blocks[0]["plans"].name == "kronk_plans_types"
+
+
+def _branches(trigger_id: str, plans: list | None, playlist_miss: bool = False) -> tuple[bool, bool]:
+    """(the playlist library lookup runs, the request goes to Kronk before
+    any play_media), as the blueprint's two `if` templates decide them."""
+    inputs = {} if plans is None else {"kronk_plans_types": plans}
+    v = _handoff(_registry("basement_theater"), "kitchen_pe", GRIT, trigger_id=trigger_id, inputs=inputs)
+    env = hte.environment(_registry("basement_theater"))
+    lookup = hte.render(env, hte.action_condition("Playlist"), v)
+    v["playlist_miss"] = playlist_miss
+    to_kronk = hte.render(env, hte.action_condition("Loose phrasing"), v)
+    return lookup, to_kronk
+
+
+@pytest.mark.parametrize("trigger_id", PLANS_OPTIONS + ["audiobook"])
+def test_default_inputs_keep_every_play_on_the_blueprint(trigger_id):
+    assert _branches(trigger_id, None) == (trigger_id == "playlist", False)
+    assert _branches(trigger_id, []) == (trigger_id == "playlist", False)
+
+
+@pytest.mark.parametrize("trigger_id", PLANS_OPTIONS)
+def test_a_planned_type_goes_straight_to_kronk(trigger_id):
+    assert _branches(trigger_id, [trigger_id]) == (False, True)
+
+
+@pytest.mark.parametrize("trigger_id", PLANS_OPTIONS + ["audiobook"])
+def test_a_type_not_planned_stays_on_the_blueprint(trigger_id):
+    others = [t for t in PLANS_OPTIONS if t != trigger_id]
+    assert _branches(trigger_id, others) == (trigger_id == "playlist", False)
+
+
+@pytest.mark.parametrize("trigger_id", ["loose", "catchall"])
+def test_loose_and_catchall_hand_off_whatever_the_input(trigger_id):
+    assert _branches(trigger_id, [])[1] is True
+    assert _branches(trigger_id, PLANS_OPTIONS)[1] is True
+
+
+def test_unowned_playlist_still_hands_off_when_not_planned():
+    assert _branches("playlist", ["track"], playlist_miss=True) == (True, True)
+
+
+def test_planned_type_hands_off_with_the_same_text():
+    """A planned track is handed the text a failed track play was: the same
+    conversation.process step and kronk_text (the tracer's handed_to_kronk
+    keys on any conversation call)."""
+    v = _handoff(_registry("basement_theater"), "kitchen_pe", SPIRIT, named="Water by Bob Dylan.",
+                 trigger_id="track", inputs={"kronk_plans_types": ["track", "album"]})
+    assert v["plans"] == ["track", "album"]
+    assert v["kronk_text"] == f"{SPIRIT} in the Kitchen"

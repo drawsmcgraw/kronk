@@ -211,18 +211,50 @@ class Trigger(dict):
             raise AttributeError(k)
 
 
+def input_defaults(bp: dict | None = None) -> dict:
+    """Every blueprint input that has a `default`, by name, sections
+    included: what HA fills in for an input the automation does not set
+    (BlueprintInputs.inputs_with_default; `default` present, not truthy)."""
+    bp = bp or blueprint()
+    out: dict = {}
+
+    def walk(inputs: dict):
+        for name, spec in (inputs or {}).items():
+            if not isinstance(spec, dict):
+                continue
+            if "input" in spec:                     # a section
+                walk(spec["input"])
+            elif "default" in spec:
+                out[name] = spec["default"]
+    walk(bp["blueprint"]["input"])
+    return out
+
+
 def run_variables(env, blocks: list[dict], ctx: dict, inputs: dict, stop_after: str) -> dict:
     """Render the blueprint's variables in file order, as HA does (each value
     sees the ones before it), until `stop_after` is set. A `!input` value is
-    taken from `inputs`; a mapping value (action_data) is skipped: nothing
-    kronk_text reads depends on it."""
+    taken from `inputs`, else from the input's default (as HA does); a
+    mapping value (action_data) is skipped: nothing kronk_text reads depends
+    on it."""
     ctx = dict(ctx)
+    defaults = input_defaults()
     for block in blocks:
         for name, value in block.items():
             if isinstance(value, Input):
-                ctx[name] = inputs[value.name]
+                ctx[name] = inputs[value.name] if value.name in inputs else defaults[value.name]
             elif isinstance(value, str):
                 ctx[name] = render(env, value, ctx)
             if name == stop_after:
                 return ctx
     raise KeyError(stop_after)
+
+
+def action_condition(alias_start: str, bp: dict | None = None) -> str:
+    """The value_template of the `if` of the top-level action whose alias
+    starts with `alias_start` (M43: the playlist lookup and the hand-off)."""
+    bp = bp or blueprint()
+    for a in bp["actions"]:
+        if isinstance(a, dict) and str(a.get("alias", "")).startswith(alias_start):
+            (cond,) = a["if"]
+            return cond["value_template"]
+    raise KeyError(alias_start)
