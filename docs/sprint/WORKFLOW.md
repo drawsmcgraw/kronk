@@ -84,7 +84,8 @@ One agent runs at a time. They share one working tree.
    separable parts is split into steps, each with its own criteria, build
    and test (M21 step 1 and step 2 were run this way). Agents ask Drew nothing; a
    question goes in the report and the agent stops.
-5. **Test.** A test agent in a new workspace. Its brief gives it the
+5. **Test.** A test agent in a new workspace (tier 1: only when the
+   table below calls for one). Its brief gives it the
    criteria and the build report, not the coordinator's opinion of the
    build. It tests on the dev pair and by reading production; it writes
    `docs/sprint/<item>-e2e.md` with a verdict per criterion and commits it.
@@ -114,15 +115,19 @@ One agent runs at a time. They share one working tree.
 
 ## How much testing an item gets (Drew, 2026-11-24)
 
-The suite (`./scripts/run_tests.sh`, about two minutes) runs on every
-change, by every agent, in every tier. What is sized to the item is the
-work around it. The coordinator names the tier in the criteria file, by
+The suite (`./scripts/run_tests.sh`, about four minutes) runs on every
+code change: the build or fix agent that changes code runs it before it
+commits (CLAUDE.md, "Definition of done"), and the coordinator runs it
+once on the tree it tags. Test and review agents change no code and do
+not run it; the coordinator's run before the tag stands for them. While
+they work, agents run the tests that touch their change. What is sized
+to the item is the work around it (and "Measure once", below). The coordinator names the tier in the criteria file, by
 the widest thing the item touches.
 
 | Tier | What it is | Review | Test | After a fix round |
 |---|---|---|---|---|
-| 1 | Tooling, docs, a config or model swap; nothing a request to production runs through | none | one test agent | no second test agent: the coordinator reads the fix's diff against the ruling and the suite's result, and says so in the promotions entry |
-| 2 | A page or a feature on production that is not in tier 3 | when step 3 calls it large | one test agent | a fresh narrow test only if the first test found a blocker; otherwise as tier 1 |
+| 1 | Tooling, docs, a config or model swap; nothing a request to production runs through | none | none by default: the build's own live check of the item's premise and the suite are the test; a test agent only when the build reports something it could not settle | the coordinator reads the fix's diff against the ruling and the suite's result, and says so in the promotion's checks |
+| 2 | A page or a feature on production that is not in tier 3 | when step 3 calls it large | one test agent | as tier 1; a fresh narrow test only when the fix reaches beyond its findings (a new path, another file's behaviour) |
 | 3 | The pipeline, routing, the shims, the agent loop, voice, or anything that moves, migrates or deletes stored data | always | a test agent | always a fresh test agent, narrow: the diff, the criteria it touches, the suite |
 
 In tier 1 and 2 the coordinator grades a test's findings itself; the
@@ -188,6 +193,41 @@ chat ("play that album") that no test had ever tried. The first fix
 round of each step did find things that happen; the later ones mostly
 did not. The escape watch above is the check on this rule too: a fault
 after promotion that a dropped round would have caught is an escape.
+
+### Measure once (Drew, 2026-11-27)
+
+Drew, after a night of items: "Most of your time creating new features
+is in testing. Why?", and on the coordinator's answer, "Update the
+workflow testing rules". These hold in every tier, with the two
+sections above.
+
+1. **One agent measures live.** The build agent makes the change, runs
+   the tests that touch it and the suite, and checks on dev only what
+   it cannot build without (the premise of the item, as M41's first
+   criterion was). The live counts on dev are the test agent's alone.
+   In tier 1, where no test agent runs by default, the build's check
+   and the suite are the test. At promotion the coordinator repeats one
+   sample on production, not the set.
+2. **Small counts.** A criterion asks for three tries, not ten, unless
+   what it measures is a rate (a model's error rate, a cache hit
+   rate), and then it says why the number. A soak is minutes, not tens
+   of minutes; an outage of an hour or a run of a day only when the
+   criterion is about that duration.
+3. **Wall-clock waits are named in the criteria file** with their
+   cost (ten pairs a minute apart is twelve minutes), so the
+   coordinator sees what it is ordering.
+4. **A review measures only what decides the design.** Figures the
+   build or the test will produce again are left to them.
+
+Why: in the night of 2026-11-26 and 27 a test agent took about as long
+as the build it tested (M32 steps 2 and 3: 89 minutes of tests against
+88 of builds and fixes; M38 18 against 20), and the coordinator's own
+checks came on top. The same cache figures of M37 were measured by the
+review, the build, the test and at promotion; the suite ran more than
+thirty times, about four minutes each; criteria asked for ten of ten
+where three would have shown the same. The first full test of each M32
+step found faults that happen; M38's test and the narrow retests found
+none.
 
 `/work` (work item M27, `docs/features/work-page.md`) shows this workflow's
 state, read every minute from the step files in `docs/sprint/`, the

@@ -35,7 +35,8 @@ llama.cpp models, all on one machine (AMD Ryzen AI 375, Radeon 8060S iGPU,
    for an agent to build or investigate. For a work item you are the
    coordinator: from the item's criteria file to its recorded promotion you
    write no code into the repo (fixes are a fix agent's); the suite runs on
-   every change in every tier, and escapes are counted; tests go at
+   every code change and once before the tag, live counts are measured
+   once (WORKFLOW.md, "Measure once"), and escapes are counted; tests go at
    ordinary use first, a blocker is something that happens in live data or
    ordinary use, and there is one fix round by default, a third needs a
    reason stated to the operator (WORKFLOW.md, "What a test is for, and
