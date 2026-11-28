@@ -157,6 +157,14 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **The coordinator clears its session between work items**
+  *(2026-11-27, work item M41)* — at an item's promotion the coordinator
+  arms a one-shot user unit (`scripts/coord_handoff.py arm`) and ends its
+  turn; the unit waits for an idle pane with an empty input line, types
+  `/clear` through herdr, and sends the resume prompt, so every item
+  starts in a fresh session read from the work-state database. Off by
+  default (`work.py handoff on|off`). `docs/features/coordinator-handoff.md`.
+  `docs/sprint/M41-promote.md`.
 - **The clock leaves the system prompt** *(2026-11-27, work item M37)*
   — the time of day is a message of its own just before the request,
   and the weather block states the time its data was fetched, so a
