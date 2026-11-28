@@ -850,12 +850,6 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
     max_tokens = (config_loader.current().voice.max_reply_tokens.for_agent(agent.name)
                   if origin.voice.get() else None)
     cap = {"max_tokens": max_tokens} if max_tokens is not None else {}
-    # Reasoning on or off for this agent's model calls (M44 step 1, tuning
-    # agent_loop.thinking), read once so every call of the run agrees across
-    # a mid-run reload. Passed only when off, so a call with it on is
-    # unchanged.
-    thinking = config_loader.current().tuning.agent_loop.thinking.for_agent(agent.name)
-    think = {} if thinking else {"thinking": False}
 
     # Parent: the current span (an ask_* tool span when delegated, the
     # pipeline root otherwise) so a delegation nests under its ask_* call.
@@ -876,13 +870,13 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
             t_llm = time.monotonic()
             gen = agent_span.child_generation(
                 f"llm.{agent.model}", model=agent.model, input=messages,
-                metadata={"round": round_idx + 1, "thinking": thinking},
+                metadata={"round": round_idx + 1},
             )
 
             try:
                 with gen.current():   # the LLM HTTP call hangs under this round
                     async with aclosing(llm.stream(messages, agent.model, agent_tool_defs,
-                                                   **cap, **choice, **think)) as chunks:
+                                                   **cap, **choice)) as chunks:
                         async for chunk in chunks:
                             if "token" in chunk:
                                 gen.first_token()
@@ -1152,13 +1146,11 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
         last_timings = None
         gen = agent_span.child_generation(
             f"llm.{agent.model}", model=agent.model, input=messages,
-            metadata={"round": max_rounds + 1, "phase": "synthesis_forced",
-                      "thinking": thinking},
+            metadata={"round": max_rounds + 1, "phase": "synthesis_forced"},
         )
         try:
             with gen.current():
-                async with aclosing(llm.stream(messages, agent.model, tools=None,
-                                               **think)) as chunks:
+                async with aclosing(llm.stream(messages, agent.model, tools=None)) as chunks:
                     async for chunk in chunks:
                         if "token" in chunk:
                             gen.first_token()

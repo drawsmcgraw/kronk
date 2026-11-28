@@ -153,45 +153,6 @@ warning (`docs/features/config-directory.md`, "Prompt files").
 home's 4,033. Measured per stage before and after in
 `docs/bench/music_stages_2026-11-28_m43-{pre,post}.md`.
 
-**Reasoning off (work item M44 step 1, 2026-11-28).** The music agent's
-model calls are sent with `chat_template_kwargs: {"enable_thinking":
-false}`, set per agent in `tuning.yaml agent_loop.thinking` (`default:
-true`, `music: false`; the built-in default is the same, so a live
-directory without the block runs it). `run_stream` reads the value once
-per run by agent name and passes `thinking=False` to every `llm.stream`
-call of that run (each round and, for an agent that has one, the forced
-call); an agent left at true sends a body byte for byte as before. Each
-LLM span carries `kronk.thinking`. The switch is the one tool_service's
-decision call already sends (`music.yaml decision.model.thinking`).
-Coordinator → `ask_music` gets it on the inner calls only; home's
-`play_music` keeps reasoning.
-
-Why: in `music_stages_2026-11-28_m43-post3`, the music agent's round 1
-was the largest Kronk-side slice (p50 1,731 / p90 2,653 ms), almost all
-generation (`output_tokens` p50 186), and most of that reasoning: one
-`play_music` call is about 30 tokens. The same request straight to
-LiteLLM, temperature 0, `tool_choice: "required"`: 1.84 s and 261 output
-tokens with reasoning, 0.31 s and 29 without, the same call both times
-(`docs/sprint/M44-criteria.md`). The build's dev check (one typed play,
-"play the song Spirit on the Water by Bob Dylan in the kitchen", dry run,
-trace `aaf3cb90627947f7be3f4fb4474bb936`): music round 1 `kronk.thinking`
-false, 31 output tokens, `llama.predicted_ms` 181, span 994 ms with a cold
-1,299-token prompt; the play was the asked track on the Kitchen speaker.
-A home request in the same session (trace
-`eda63f04113b31eaacbde3159fcc1468`) carried `kronk.thinking` true, 144
-and 93 output tokens. The after-bench figures are the M44 test report's
-(`docs/bench/music_stages_<date>_m44-s1-post.md`).
-
-Measured on `gemma-4-e4b` only. The schema accepts `talkie: false`, but
-nobody has checked Talkie's chat template with the kwarg.
-
-Rollback, no deploy: add `thinking:` with `music: true` under
-`agent_loop` in the live `tuning.yaml` (on production a `/settings` save
-or a commit in `kronk-config/prod`, Drew's or the coordinator's), then
-`scripts/config_reload.sh prod`. Once a `thinking:` block exists in
-`kronk-config/prod`, a rollback to item-M43 or older is refused by that
-tag's loader (unknown key); revert the commit in the live directory first.
-
 ## Tier 1 targeting: the device that asked (2026-09-04)
 
 Plan: `../plans/VOICE_MUSIC_DEVICE_FIRST_PLAN.md`. Upstream's blueprint

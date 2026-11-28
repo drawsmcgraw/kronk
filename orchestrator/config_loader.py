@@ -164,32 +164,8 @@ class MaxRounds(_Strict):
         return self.default if value is None else value
 
 
-class Thinking(_Strict):
-    """Whether an agent's model calls reason before answering (M44 step 1).
-    false sends chat_template_kwargs {"enable_thinking": false} with every
-    model call of that agent's run; true sends nothing extra. Same names as
-    MaxRounds (tests/test_config_loader.py checks them); an agent left at
-    None uses `default`."""
-    default: bool = True
-    coordinator: bool | None = None
-    research: bool | None = None
-    home: bool | None = None
-    assistant: bool | None = None
-    coding: bool | None = None
-    talkie: bool | None = None
-    devops: bool | None = None
-    # One play_music call needs no reasoning: 0.31 s and 29 output tokens
-    # against 1.84 s and 261, the same call (M44 step 1).
-    music: bool | None = False
-
-    def for_agent(self, name: str) -> bool:
-        value = getattr(self, name, None) if name in type(self).model_fields else None
-        return self.default if value is None else value
-
-
 class AgentLoop(_Strict):
     max_rounds: MaxRounds = Field(default_factory=MaxRounds)
-    thinking: Thinking = Field(default_factory=Thinking)
     repeat_tool_nudge_at: int = Field(3, ge=2, le=20)
 
 

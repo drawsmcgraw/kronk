@@ -21,7 +21,6 @@ async def stream(
     tools: list[dict] | None = None,
     max_tokens: int | None = None,
     tool_choice: str = "auto",
-    thinking: bool = True,
 ) -> AsyncIterator[dict]:
     """Streaming chat completion, holding the model server's lock for the
     whole generation (sprint M9 step 2; model_lock). Yields what
@@ -30,15 +29,10 @@ async def stream(
     max_tokens caps the generation (M24: config/voice.yaml
     max_reply_tokens); None sends no cap. tool_choice is sent with tools:
     "auto" everywhere but an agent with tools_required ("required", M43:
-    llama.cpp's grammar then admits no reply without a tool call).
-    thinking=False sends chat_template_kwargs {"enable_thinking": false}
-    (M44 step 1, tuning agent_loop.thinking); True sends nothing extra, so
-    the request body is what it was before the switch."""
+    llama.cpp's grammar then admits no reply without a tool call)."""
     cap = {"max_tokens": max_tokens} if max_tokens is not None else {}
     if tool_choice != "auto":
         cap["tool_choice"] = tool_choice
-    if not thinking:
-        cap["thinking"] = False
     if model_lock.mode() == "pipeline":
         async for chunk in _stream_body(messages, model, tools, **cap):
             yield chunk
@@ -55,7 +49,6 @@ async def _stream_body(
     tools: list[dict] | None = None,
     max_tokens: int | None = None,
     tool_choice: str = "auto",
-    thinking: bool = True,
 ) -> AsyncIterator[dict]:
     """Streaming chat completion.
 
@@ -89,10 +82,6 @@ async def _stream_body(
         payload["tool_choice"] = tool_choice
     if max_tokens is not None:
         payload["max_tokens"] = max_tokens
-    if not thinking:
-        # The chat template's reasoning switch, passed through LiteLLM to
-        # llama.cpp (as tool_service's decision call sends it).
-        payload["chat_template_kwargs"] = {"enable_thinking": False}
 
     # index -> {"id": str|None, "function": {"name": str, "arguments": str}}
     tool_acc: dict[int, dict] = {}
