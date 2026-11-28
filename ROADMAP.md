@@ -60,7 +60,8 @@ Conventions:
   through tools; the HA blueprint only hands the sentence over. Measure
   first (M42, shipped 2026-11-28: `docs/features/music-measurement.md`,
   baselines in `docs/bench/music_stages_2026-11-28_*`), then the path
-  (M43), then speed by the measured breakdown (M44). The M11 parser stays in shadow until it retires.
+  (M43, shipped 2026-11-28 for track and album; the other blueprint types
+  follow as a second stage), then speed by the measured breakdown (M44). The M11 parser stays in shadow until it retires.
   `docs/plans/MUSIC_ONE_PATH_PLAN.md`.
   *Why: the blueprint's grammar keeps playing the wrong item and calling it
   success ("Spirit on the Water", 2026-11-28).*
@@ -154,6 +155,14 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **One music path: a music agent plans every play** *(2026-11-28, work
+  item M43)* — a `music` agent (short prompt, `play_music` only, every
+  round a forced tool call, code-written answers) takes every play the
+  routing table catches; a search that cannot decide offers numbered
+  candidates with a way to say none; the HA blueprint hands track and
+  album sentences to Kronk behind its `kronk_plans_types` input, so
+  "Spirit on the Water" no longer splits into a title and a room.
+  `docs/features/voice-music-control.md`. `docs/sprint/M43-promote.md`.
 - **Music requests measured per stage** *(2026-11-28, work item M42)* —
   every spoken music request gets one per-stage record from end of speech
   to the player playing, on the blueprint and the Kronk path: llama.cpp's
