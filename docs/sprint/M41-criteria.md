@@ -108,4 +108,7 @@ diff.
 
 ## Rulings
 
-(none yet)
+- 2026-11-27, coordinator, on `M41-build.md`'s decisions: all stand.
+  Decision 3 (`arm` refuses while an item is under way) is taken: the
+  handoff belongs after `work.py promote`, and a multi-step item hands
+  off only at its last step.
