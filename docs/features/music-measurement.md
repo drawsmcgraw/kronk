@@ -48,9 +48,24 @@ Measurement only: no request does anything different.
     1 s after the call. Always recorded as
     `music.verifier_speech_to_playing_ms` beside the player-state figure;
     the pair is the verifier's lag per run.
-  A run with no figure says why in `music.no_playing`
-  (`no_play_verified`, `same_item`, `not_started:<outcome>`,
-  `wait_not_completed`, `no_kronk_trace`, `no_listen_end`).
+  A run with no figure says why in `music.no_playing` (the report's
+  `reason`):
+  - `no_play_verified`: the Kronk trace has no `music.play_verified`
+    (nothing was played, or the resolver found nothing).
+  - `same_item`: the verify was accepted at the deadline on the item
+    already playing.
+  - `not_started:<outcome>`: the verify ended without a start
+    (`not_started:resolve_miss`, `not_started:timeout`, …).
+  - `wait_not_completed`: the blueprint's `bp.wait` timed out.
+  - `no_wait`: the blueprint run has no `bp.wait` step.
+  - `no_wait:already_running`: the blueprint run was refused at once
+    because the automation was already running (`bp.script_execution`
+    `failed_single`), so it never played or waited.
+  - `no_blueprint_run`: the blueprint trace has no `blueprint.run`.
+  - `no_kronk_trace`: a Kronk-path run whose Kronk trace was not found.
+  - `no_listen_end`: no `voice.stt.listen`, so no end of speech.
+  - `unknown` (report only): none of the above applied; not seen in the
+    data.
   `music.player_state` reads `not_covered` or `never_playing` when the
   player-state figure is missing.
 - **Played against asked**, `music.verdict` on `voice.run`, chosen by the
@@ -98,12 +113,13 @@ the duration (ms):
 | `blueprint_attempt` | `blueprint.run` start → `bp.handoff_kronk` (album and radio hand-offs, where the blueprint played first) |
 | `ha_intent_before_handoff` / `ha_intent_before_kronk` | intent start → Kronk's `pipeline.*` start, less `blueprint_attempt` |
 | `routing` | `routing.decide` |
-| `llm_round_N` | `llm.*`, with tokens, llama.cpp's figures and `lock_wait_ms` (inside the round, not added) |
+| `llm_<agent>_round_N` | `llm.*` by agent (its `agent.*` parent: `llm_coordinator_round_1` and the delegated `llm_home_round_1` are separate), with tokens, llama.cpp's figures and `lock_wait_ms` (inside the round, not added); `llm_round_any` is every call |
 | `tool.<name>` | the orchestrator's tool spans |
 | `music.genre_plan`, `music.resolve`, `music.pandora_station` | tool service |
 | `ma_searches` | first to last `ma.command` under those three (count, longest); the M11 shadow's after the reply are excluded |
 | `play_call` | `ha.call_service` `play_media` (Kronk) or `ha.music_assistant.play_media` (blueprint) |
-| `verify` | `music.play_verified` or `bp.wait` |
+| `verify` | `music.play_verified` (contains `play_call`: do not add the two) or `bp.wait` (0 ms: `music_assistant.play_media` returns after the player has changed, so the blueprint's time is in `play_call`) |
+| `verify_lag` | verify end minus the `play_media` call's end (Kronk path): the poll's own time |
 
 Then end of speech to `playing` with its source, and the verdict. A Kronk
 root's end is never a stage end (a joined root ran 607 s while its
@@ -158,7 +174,9 @@ history.
 
 On the Music dashboard (`telemetry/grafana/build_dashboards.py`),
 production services only: end of speech to `playing` p50 / p90 by path,
-llama.cpp prompt ms and decode ms p50 / p90, played against asked over
+llama.cpp prompt ms and decode ms p50 / p90 (`llama.prompt_ms` and
+`llama.predicted_ms` are written as integer ms: Tempo 3.1.1's
+`quantile_over_time` returns no series for a float attribute), played against asked over
 time, and music runs with no playing figure by reason.
 
 ## Limits
@@ -172,12 +190,16 @@ time, and music runs with no playing figure by reason.
   it; `state_changed` does not carry it reliably). A same item restarted
   reads as no change.
 - The verdict compares words, not identity: a title made of common words
-  that happen to be in the sentence passes.
+  that happen to be in the sentence passes, and a misspelled transcript
+  fails a right pick: "destiny waving" against the album "Destiny Waiving"
+  reads `none`, a suspected wrong success that isn't.
 - The bench's Tempo gate lags: a production trace is searchable 30 to 90 s
   after it ends, so the gate cannot see a request that started in the last
   minute; the overlap flag after the run catches it.
 - Pre-M42 runs: a same-item verify reads `started` at the timeout; the
-  report flags any verify that ran to 8 s (`suspect_same_item`).
+  report flags a verify that ended 8 s or more after its `play_media` call
+  returned (`suspect_same_item`). The deadline starts there, so a slow
+  call alone is not flagged.
 
 ## Blog hooks
 

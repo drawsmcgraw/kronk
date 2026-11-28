@@ -662,6 +662,16 @@ def _num(v):
     return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
+# Written as integer ms: Tempo 3.1.1's quantile_over_time returns no series
+# for a float attribute (M42 fix 1, B1). llama.cpp stays the source.
+_INT_MS = ("prompt_ms", "predicted_ms")
+
+
+def _timing_attr(k: str, v):
+    v = _num(v)
+    return round(v) if v is not None and k in _INT_MS else v
+
+
 def _counts(timings: dict | None) -> dict:
     """Token counts for a generation, from llama.cpp's `timings`: input =
     prompt_n + cache_n (llama.cpp's n_prompt_tokens, what usage.prompt_tokens
@@ -678,7 +688,7 @@ def _end_generation(gen, timings: dict | None, **end_kw) -> dict:
     kronk.timings_missing when the stream carried none. Returns the counts."""
     counts = _counts(timings)
     if timings:
-        gen.set(**{attr: _num(timings.get(k)) for k, attr in TIMINGS_ATTRS.items()})
+        gen.set(**{attr: _timing_attr(k, timings.get(k)) for k, attr in TIMINGS_ATTRS.items()})
     else:
         gen.set(**{"kronk.timings_missing": True})
     gen.end(usage=counts if timings else None, **end_kw)

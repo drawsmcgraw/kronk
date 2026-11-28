@@ -131,10 +131,17 @@ LLM_FIGURES = ("llama.prompt_n", "llama.prompt_ms", "llama.cache_n", "llama.pred
                "llama.predicted_ms", "llama.draft_n", "llama.draft_n_accepted")
 
 
+def _agent_of(span: dict, by_id: dict) -> str:
+    """The agent an LLM call belongs to: its nearest agent.* ancestor."""
+    return next((n.split(".", 1)[1] for n in _ancestors(span, by_id) if n.startswith("agent.")), "unknown")
+
+
 def kronk_stages(ks: list[dict], ref: float) -> list[dict]:
-    """Routing, each LLM round (with llama.cpp's figures and its lock wait
-    inside it), each tool, the tool service's music steps, MA searches, the
-    play call and the verify, from one Kronk trace."""
+    """Routing, each LLM round by agent (llm_<agent>_round_<n>, with
+    llama.cpp's figures and its lock wait inside it), each tool, the tool
+    service's music steps, MA searches, the play call, the verify (which
+    contains the play call) and the verify lag (verify end minus the call's
+    end), from one Kronk trace."""
     by_id = {s["span_id"]: s for s in ks if s.get("span_id")}
     out: list[dict] = []
     shadow = lambda s: s["name"] in SHADOW or any(a in SHADOW for a in _ancestors(s, by_id))  # noqa: E731
@@ -145,7 +152,8 @@ def kronk_stages(ks: list[dict], ref: float) -> list[dict]:
         elif n.startswith("llm."):
             lock = next((c for c in ks if c.get("parent_id") == s["span_id"] and c["name"] == "lock.wait"), None)
             figs = {k.split(".", 1)[1]: a.get(k) for k in LLM_FIGURES if a.get(k) is not None}
-            out.append(_stage(f"llm_round_{a.get('kronk.round', '?')}", s["start_s"], s["end_s"], ref,
+            out.append(_stage(f"llm_{_agent_of(s, by_id)}_round_{a.get('kronk.round', '?')}",
+                              s["start_s"], s["end_s"], ref,
                               model=a.get("gen_ai.request.model"), phase=a.get("kronk.phase"),
                               input_tokens=a.get("gen_ai.usage.input_tokens"),
                               cached_tokens=a.get("kronk.cached_tokens"),
@@ -173,6 +181,8 @@ def kronk_stages(ks: list[dict], ref: float) -> list[dict]:
                 out.append(_stage("play_call", call["start_s"], call["end_s"], ref))
             out.append(_stage("verify", s["start_s"], s["end_s"], ref, outcome=s["attrs"].get("music.outcome"),
                               target=s["attrs"].get("music.entity")))
+            if call:      # the poll's own time, after the call returned (M42 fix 1, S2)
+                out.append(_stage("verify_lag", call["end_s"], s["end_s"], ref))
     return sorted(out, key=lambda x: x["start_ms"])
 
 
@@ -362,6 +372,20 @@ def voice_traces(tracer_service: str, since: float, until: float, step_s: int = 
     return sorted(((tid, t0) for tid, t0 in found.items() if since <= t0 < until), key=lambda x: x[1])
 
 
+def _is_llm_round(stage: str) -> bool:
+    return stage.startswith("llm_") and "_round_" in stage
+
+
+STAGE_NOTES = [
+    "verify contains play_call on the Kronk path (music.play_verified wraps the play_media call); "
+    "verify_lag is verify end minus the call's end, the poll's own time. Do not add verify and play_call.",
+    "the blueprint's verify (bp.wait) reads 0 ms: music_assistant.play_media returns after the player "
+    "has changed, so the blueprint's time is in play_call.",
+    "llm_<agent>_round_<n>: LLM calls by agent (the agent.* parent), so a coordinator call and a "
+    "delegated agent's call are separate stages; llm_round_any is every LLM call.",
+]
+
+
 def summarize(runs: list[dict]) -> dict:
     out: dict = {}
     for path in ("blueprint", "blueprint_then_kronk", "kronk"):
@@ -371,7 +395,7 @@ def summarize(runs: list[dict]) -> dict:
         for r in rs:
             for s in r.get("stages") or []:
                 stages.setdefault(s["stage"], []).append(s["ms"])
-                if s["stage"].startswith("llm_round_"):
+                if _is_llm_round(s["stage"]):
                     stages.setdefault("llm_round_any", []).append(s["ms"])
                     for k in llm:
                         if (s.get("timings") or {}).get(k) is not None:
@@ -448,7 +472,7 @@ def report(args) -> int:
                            "'proxy_corrected_by' is the stand-in for runs recorded before it",
                            "lock_wait is inside its LLM round, not added to it",
                            "MA searches are ma.command spans under music.resolve, music.pandora_station "
-                           "or music.genre_plan; the M11 shadow's are excluded"]},
+                           "or music.genre_plan; the M11 shadow's are excluded", *STAGE_NOTES]},
         "summary": summarize(runs),
         "runs": music,
         "not_music": [{"run_id": r.get("run_id"), "path": r.get("path"), "start": r.get("start")}
@@ -600,7 +624,7 @@ def bench(args) -> int:
                        "stand_in": BENCH_STAND_IN,
                        "notes": ["offsets are from the start of the dev pipeline span",
                                  "no listen, transcribe, HA intent, play call, verify or playing: dry run",
-                                 "percentiles are nearest-rank"]},
+                                 "percentiles are nearest-rank", STAGE_NOTES[2]]},
              "runs": []}
     print(f"music_stages bench: {target['kronk_url']}/voice/api/chat, dry run on, {len(rows)} rows "
           f"({len(skipped)} skipped)")
@@ -672,6 +696,8 @@ def bench_summary(runs: list[dict]) -> dict:
     for r in runs:
         for s in r.get("stages") or []:
             stages.setdefault(s["stage"], []).append(s["ms"])
+            if _is_llm_round(s["stage"]):
+                stages.setdefault("llm_round_any", []).append(s["ms"])
             for k in llm:
                 if (s.get("timings") or {}).get(k) is not None:
                     llm[k].append(s["timings"][k])
@@ -698,6 +724,7 @@ def markdown(result: dict) -> str:
     if m["mode"] == "report":
         lines += [f"Voice runs by tier: {json.dumps(m['voice_runs_by_tier'])}. "
                   f"Music runs by path: {json.dumps(m['music_runs_by_path'])}.", ""]
+        lines += [f"- {n}" for n in STAGE_NOTES] + [""]
         for path, s in result["summary"].items():
             lines += [f"## {path} ({s['runs']} runs)", "", "| stage | n | p50 | p90 |", "|---|---|---|---|"]
             for k, d in s["stages"].items():
@@ -709,10 +736,12 @@ def markdown(result: dict) -> str:
                     lines.append(f"| llama.cpp {k} | {d['n']} | {d['p50']} | {d['p90']} |")
             lines += ["", f"No playing figure: {json.dumps(s['no_playing_figure'])}. "
                       f"Verdicts (tracer): {json.dumps(s['verdicts'])}. "
+                      f"Suspected wrong successes on track and album requests: "
+                      f"{s['suspected_wrong_successes_track_album']}. "
                       f"Proxy (corrected among music runs): {json.dumps(s['verdict_proxy (corrected runs among music runs)'])}.", ""]
     else:
         s = result["summary"]
-        lines += [m["stand_in"], "", f"Rows {s['rows']}, skipped {len(m['skipped'])}, overlapped production "
+        lines += [m["stand_in"], "", *[f"- {n}" for n in m.get("notes", [])], "", f"Rows {s['rows']}, skipped {len(m['skipped'])}, overlapped production "
                   f"{s['overlapped_production']}.", "", "| stage | n | p50 | p90 |", "|---|---|---|---|"]
         for k, d in s["stages"].items():
             lines.append(f"| {k} | {d['n']} | {d['p50']} | {d['p90']} |")

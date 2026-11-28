@@ -77,7 +77,8 @@ async def test_generation_span_carries_the_cache_split():
     assert gen.attributes["gen_ai.usage.input_tokens"] == 2016          # prompt_n + cache_n
     assert gen.attributes["kronk.cached_tokens"] == 2001
     assert gen.attributes["gen_ai.usage.output_tokens"] == 40
-    assert {k: gen.attributes[f"llama.{k}"] for k in timings} == timings
+    # prompt_ms / predicted_ms go on as integer ms (M42 fix 1, B1)
+    assert {k: gen.attributes[f"llama.{k}"] for k in timings} == {**timings, "prompt_ms": 32, "predicted_ms": 610}
     assert "kronk.timings_missing" not in gen.attributes
 
 

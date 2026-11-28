@@ -629,9 +629,10 @@ def test_report_row_for_modern_times_matches_the_baseline(voice_payload, bp_payl
     assert row["join"] == {"rule": "handoff", "matches": 1, "trace_ids": [KRONK_TID], "holds": True,
                            "check": "containment"}
     st = {s["stage"]: s for s in row["stages"]}
-    assert st["llm_round_1"]["ms"] == 4533 and st["llm_round_1"]["input_tokens"] == 4033
-    assert st["llm_round_1"]["lock_wait_ms"] == 0
+    assert st["llm_home_round_1"]["ms"] == 4533 and st["llm_home_round_1"]["input_tokens"] == 4033
+    assert st["llm_home_round_1"]["lock_wait_ms"] == 0
     assert st["music.resolve"]["ms"] == 591 and st["verify"]["ms"] == 1055
+    assert st["verify_lag"]["ms"] == 1004                              # verify end minus play_media end
     assert st["ma_searches"]["n"] == 8
     assert st["listen"]["start_ms"] == -st["listen"]["ms"]            # offsets from end of speech
     assert st["ha_intent_before_handoff"]["ms"] == 12 and "blueprint_attempt" not in st
@@ -744,3 +745,132 @@ def test_bench_verdict_reads_the_dry_run_span():
     assert ms.bench_verdict("x", [])["reason"] == "no music.dry_run span (no play_music call)"
     refused = [{"name": "tool.play_music", "attrs": {}}, {"name": "POST /music", "attrs": {"http.status_code": 503}}]
     assert ms.bench_verdict("x", refused)["reason"] == "no music.dry_run span (POST /music answered 503)"
+
+
+# ── M42 fix round 1 (M42-e2e.md B1, S1, S2, S3, N2, N5) ─────────────────────
+
+def test_b1_llama_ms_figures_are_ints_on_the_span():
+    """B1: Tempo 3.1.1's quantile_over_time returns no series for a float
+    attribute; the two ms figures go on the span as integer ms."""
+    import agents
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+    import telemetry
+    exp = InMemorySpanExporter()
+    telemetry.enable_for_tests(exp)
+    try:
+        root = telemetry.start_pipeline("pipeline.test", "q")
+        gen = root.child_generation("llm.gemma-4-e4b", model="gemma-4-e4b")
+        agents._end_generation(gen, TIMINGS)
+        telemetry.end_pipeline(root)
+    finally:
+        telemetry.ENABLED = False
+    a = next(s for s in exp.get_finished_spans() if s.name.startswith("llm.")).attributes
+    assert (a["llama.prompt_ms"], a["llama.predicted_ms"]) == (18, 61)
+    assert type(a["llama.prompt_ms"]) is int and type(a["llama.predicted_ms"]) is int
+    assert all(type(a[f"llama.{k}"]) is int for k in ("prompt_n", "cache_n", "predicted_n", "draft_n"))
+
+
+# Attributes written as ints (B1 test above; music.speech_to_playing_ms is round()ed
+# in voice_tracer.main.music_figures and checked below).
+INT_ATTRS = {"span.llama.prompt_ms", "span.llama.predicted_ms", "span.music.speech_to_playing_ms"}
+
+
+def test_b1_music_panels_quantile_only_ints_or_duration():
+    """B1: every quantile_over_time on the Music dashboard reads duration
+    or an int attribute; float attributes only under avg/max/min."""
+    import re
+    d = json.loads((REPO / "telemetry/grafana/dashboards/music.json").read_text())
+    queries = [t["query"] for p in d["panels"] for t in p.get("targets", [])]
+    args = [m.group(1).strip() for q in queries for m in re.finditer(r"quantile_over_time\(([^,]+),", q)]
+    assert "span.llama.prompt_ms" in args and "span.llama.predicted_ms" in args
+    assert [a for a in args if a != "duration" and a not in INT_ATTRS] == []
+    stages = json.loads((REPO / "telemetry/grafana/dashboards/stages.json").read_text())
+    tps = [t["query"] for p in stages["panels"] for t in p.get("targets", []) if "tokens_per_sec" in t["query"]]
+    assert tps and all("avg_over_time(span.kronk.tokens_per_sec)" in q for q in tps)   # float: avg works
+
+
+def test_b1_speech_to_playing_figure_is_an_int(voice_payload, kronk_payload):
+    ks = convert.flat_spans(_with_entity(kronk_payload))
+    a = vt.music_figures(convert.flat_spans(voice_payload), None, ks, "blueprint_then_kronk", [], None, MODERN)
+    assert type(a["music.speech_to_playing_ms"]) is int
+
+
+def _slow_call_verify(kronk_payload, call_ms, lag_ms):
+    """The Modern Times trace with its play_media call stretched to call_ms
+    and the verify ending lag_ms after the call returns."""
+    ks = convert.flat_spans(_with_entity(kronk_payload))
+    pv = next(s for s in ks if s["name"] == "music.play_verified")
+    call = next(s for s in ks if s.get("parent_id") == pv["span_id"] and s["name"] == "ha.call_service")
+    call["end_s"] = call["start_s"] + call_ms / 1000
+    pv["end_s"] = call["end_s"] + lag_ms / 1000
+    return ks
+
+
+def test_s1_a_slow_play_call_is_not_a_same_item_suspect(kronk_payload):
+    """S1: 01M7XBQSXA4V (play_media 17,190 ms, verify ended ~1,004 ms after
+    the call) was flagged by span length. The deadline starts at the call's end."""
+    m = convert.kronk_music(_slow_call_verify(kronk_payload, 17190, 1004), 8)
+    assert m["outcome"] == "started" and "suspect_same_item" not in m
+    m = convert.kronk_music(_slow_call_verify(kronk_payload, 50, 8000), 8)
+    assert m["suspect_same_item"] is True
+
+
+def test_s2_verify_lag_is_verify_end_minus_call_end(kronk_payload):
+    ks = _slow_call_verify(kronk_payload, 17190, 1004)
+    st = {s["stage"]: s for s in ms.kronk_stages(ks, ks[0]["start_s"])}
+    assert st["play_call"]["ms"] == 17190 and st["verify_lag"]["ms"] == 1004
+    assert st["verify"]["ms"] >= st["play_call"]["ms"] + st["verify_lag"]["ms"]
+
+
+def _nested_trace():
+    """coordinator -> ask_home -> home agent -> play_music, as the hand-off
+    traces of 2026-11-28 are shaped (M42-e2e.md S3)."""
+    def sp(sid, name, parent, t0, t1, **attrs):
+        return {"span_id": sid, "name": name, "parent_id": parent, "start_s": t0, "end_s": t1, "attrs": attrs}
+    return [sp("p", "pipeline.voice", None, 0, 10),
+            sp("ac", "agent.coordinator", "p", 0.1, 10),
+            sp("l1", "llm.gemma-4-e4b", "ac", 0.1, 2.3, **{"kronk.round": 1, "kronk.phase": "plan_1"}),
+            sp("ta", "tool.ask_home", "ac", 2.4, 9.5),
+            sp("ah", "agent.home", "ta", 2.4, 9.5),
+            sp("l2", "llm.gemma-4-e4b", "ah", 2.4, 7.4, **{"kronk.round": 1, "kronk.phase": "plan_1"}),
+            sp("tp", "tool.play_music", "ah", 7.5, 9.4)]
+
+
+def test_s3_llm_rounds_are_labelled_by_agent():
+    st = ms.kronk_stages(_nested_trace(), 0)
+    llm = {s["stage"]: s["ms"] for s in st if s["stage"].startswith("llm_")}
+    assert llm == {"llm_coordinator_round_1": 2200, "llm_home_round_1": 5000}
+    runs = [{"music_run": True, "path": "blueprint_then_kronk", "stages": st,
+             "speech_to_playing": {"ms": None, "reason": "no_play_verified"}, "verdict": {}}]
+    s = ms.summarize(runs)["blueprint_then_kronk"]["stages"]
+    assert s["llm_coordinator_round_1"]["n"] == 1 and s["llm_home_round_1"]["n"] == 1
+    assert s["llm_round_any"]["n"] == 2
+    assert ms.bench_summary([{"stages": st, "verdict": {}}])["stages"]["llm_round_any"]["n"] == 2
+
+
+def test_n2_a_blueprint_that_was_already_running_says_so():
+    """N2: 01M8H2BW / e8d7fa22: blueprint.run 0.1 ms, script_execution
+    failed_single, no bp.wait."""
+    bp = [{"name": "blueprint.run", "span_id": "run", "parent_id": None, "start_s": 0, "end_s": 0.0001,
+           "attrs": {"bp.script_execution": "failed_single", "bp.target": KITCHEN}}]
+    assert convert.blueprint_music(bp)["reason"] == "no_wait:already_running"
+    bp[0]["attrs"]["bp.script_execution"] = "finished"
+    assert convert.blueprint_music(bp)["reason"] == "no_wait"
+
+
+def test_n2_the_doc_lists_every_no_playing_reason():
+    doc = (REPO / "docs/features/music-measurement.md").read_text()
+    for reason in ("no_play_verified", "same_item", "not_started:", "wait_not_completed", "no_wait",
+                   "no_wait:already_running", "no_blueprint_run", "no_kronk_trace", "no_listen_end"):
+        assert f"`{reason}" in doc, reason
+
+
+def test_n5_s2_summary_prints_wrong_successes_and_the_verify_note():
+    runs = [{"music_run": True, "path": "blueprint", "media_type": "track",
+             "stages": [{"stage": "verify", "ms": 0}], "speech_to_playing": {"ms": 900, "source": "bp_wait"},
+             "verdict": {"verdict": "none", "source": "tracer"}}]
+    result = {"meta": {"mode": "report", "since": "a", "until": "b", "git_commit": "x",
+                       "voice_runs_by_tier": {}, "music_runs_by_path": {}}, "summary": ms.summarize(runs)}
+    md = ms.markdown(result)
+    assert "Suspected wrong successes on track and album requests: 1." in md
+    assert "verify contains play_call" in md and "verify_lag" in md and "0 ms" in md

@@ -662,7 +662,10 @@ def kronk_music(spans: list[dict], verify_timeout_s: float | None = None) -> dic
     target music.play_verified names, the play call's start, the verifier's
     end and outcome, or why there is none. verify_timeout_s: flags a
     `started` that ran to the deadline on runs recorded before
-    music.outcome same_item existed."""
+    music.outcome same_item existed. The verify deadline starts when the
+    play_media call returns, so the flag compares verify end with the
+    call's end, not the span's length (a slow call is not a same-item
+    verify; M42 fix 1, S1)."""
     out: dict = {"path": "kronk"}
     genre = any(s["name"] == "music.genre_plan" and s["attrs"].get("music.outcome") == "picks" for s in spans)
     station = any(s["name"] == "music.pandora_station" for s in spans)
@@ -683,7 +686,8 @@ def kronk_music(spans: list[dict], verify_timeout_s: float | None = None) -> dic
                play_start_s=(call or chosen)["start_s"], play_call=call, verify=chosen)
     if outcome in REACHED:
         out["verifier_end_s"] = chosen["end_s"]
-        if verify_timeout_s and chosen["end_s"] - chosen["start_s"] >= verify_timeout_s:
+        waited_from = call["end_s"] if call else chosen["start_s"]
+        if verify_timeout_s and chosen["end_s"] - waited_from >= verify_timeout_s:
             out["suspect_same_item"] = True
     else:
         out["reason"] = "same_item" if outcome == "same_item" else f"not_started:{outcome}"
@@ -709,5 +713,9 @@ def blueprint_music(bp_spans: list[dict]) -> dict:
         out["verifier_end_s"] = wait[-1]["end_s"]
         out["verify"] = wait[-1]
     else:
-        out["reason"] = "wait_not_completed" if wait else "no_wait"
+        # a run started while the automation was already running (mode
+        # single) never reaches its wait; say so (M42 fix 1, N2)
+        out["reason"] = ("wait_not_completed" if wait else
+                         "no_wait:already_running" if root["attrs"].get("bp.script_execution") == "failed_single"
+                         else "no_wait")
     return out
