@@ -68,18 +68,6 @@ Conventions:
   started clean without it. Left, with sudo: `/usr/share/ollama` (241 GB),
   `/usr/local/lib/ollama.removed`, `/usr/local/bin/ollama`, the unit file,
   three April unit files and the user. `docs/sprint/PROMOTIONS.md`, "M26".
-- **YouTube Music is down; wait for upstream** *(Drew, 2026-11-24)* —
-  since 2026-11-24 Music Assistant cannot stream any YouTube Music track:
-  its bundled yt-dlp fails YouTube's new player
-  (`INVESTIGATION_2026-11-24_griz_album.md`). Pandora and the NAS library
-  work. Decided: no patch to our MA image; wait for the fix to reach a
-  stock MA release. The chain to watch, in order:
-  [yt-dlp/ejs#80](https://github.com/yt-dlp/ejs/pull/80) merges; a
-  yt-dlp-ejs and a yt-dlp release carry it; a Music Assistant release
-  bundles that yt-dlp. Then an MA update on a day and at a moment Drew
-  picks (an MA restart), checked by streaming one YouTube track with no
-  `[jsc]` error in MA's log. Checked at the start of each working session
-  until then.
 - **Voice accuracy** — track and improve STT accuracy on real household
   speech. Known misses: "Played the album…" (rid `2881890a`), "stop" →
   "What's up?", Satellite1 "pause" → "Pasta". Capture real utterances first,
@@ -165,6 +153,11 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **YouTube Music streams again** *(2026-11-27)* — Music Assistant moved
+  to stock 2.11.0b11, which installs yt-dlp 2026.11.23 and its fixed
+  challenge solver; the wait on yt-dlp/ejs#80 is over. The daily canary
+  reports ytmusic available since (2026-11-28 07:02).
+  `docs/incidents/INCIDENT_2026-11-27_ytmusic_challenge_solver.md`.
 - **The music canary says why a provider is down** *(2026-11-28, work
   item M39)* — the canary's log line and push carry Music Assistant's own
   `last_error` (and the reload error) for each provider it finds down; the
