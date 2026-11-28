@@ -6,7 +6,7 @@ Two modes, one row shape (docs/features/music-measurement.md):
     python3 scripts/music_stages.py report --since 2026-11-17 [--until 2026-11-28] \\
         [--service prod|dev] --out docs/bench/music_stages_<date>_prod-baseline.json [--summary <md>]
     python3 scripts/music_stages.py bench --out docs/bench/music_stages_<date>_dev-baseline.json \\
-        [--summary <md>] [--id ROW ...] [--limit N]
+        [--summary <md>] [--id ROW ...] [--limit N] [--no-area-room ROOM]
 
 report: every voice run in the range, read from Tempo only (voice.run traces
 from the voice tracer, the blueprint run and the Kronk trace each joins to).
@@ -24,7 +24,8 @@ bench: each corpus row whose expect.tool is play_music goes to the dev
 Kronk's /dev/voice/api/chat, one at a time, under music dry run, as a
 stand-in for the text the blueprint hand-off sends (the row's text, plus
 " in the <origin.area>" when the area is set and the sentence names no
-player or room). Its stages come from the dev trace; its verdict from the
+player or room; with --no-area-room, a row with no area that names no player
+or room gets " in the <ROOM>" instead of going bare). Its stages come from the dev trace; its verdict from the
 music.dry_run span's resolved item. Gates before every row: dry run on
 (voice_replay.require_dry_run), no assist satellite busy, no Music
 Assistant player playing, no production Kronk pipeline span in Tempo in the
@@ -501,10 +502,12 @@ def bench_rows(corpus: Path, ids: list[str] | None = None) -> tuple[list[dict], 
     return keep, skipped
 
 
-def bench_text(row: dict, places: list[str]) -> str:
-    """The stand-in for the blueprint hand-off's text (M42 rulings, "Bench")."""
+def bench_text(row: dict, places: list[str], no_area_room: str | None = None) -> str:
+    """The stand-in for the blueprint hand-off's text (M42 rulings, "Bench").
+    `no_area_room` (M43 scope 9) is the room a row with no origin.area is
+    sent to; unset, such a row goes bare (M42's behaviour)."""
     text = row["text"]
-    area = (row.get("origin") or {}).get("area")
+    area = (row.get("origin") or {}).get("area") or no_area_room
     said = _phrase(text)
     names_place = any(_phrase(p) and f" {_phrase(p)} " in f" {said} " for p in places)
     if area and not names_place:
@@ -614,6 +617,8 @@ def bench(args) -> int:
         rows = rows[:args.limit]
     states = vr.http_json(f"{vr.HA_REST}/api/states", token)
     places = known_places(all_rows, states)
+    if args.no_area_room:
+        places = sorted(set(places) | {args.no_area_room})
     before = vr.player_snapshot(token)
     ma_before = {e: before[e] for e in before if e in {s["entity_id"] for s in states
                  if (s.get("attributes") or {}).get("app_id") == "music_assistant"}}
@@ -621,7 +626,7 @@ def bench(args) -> int:
     result = {"meta": {"mode": "bench", "started": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                        "target": target, "tool_service_health": ts, "corpus": str(corpus),
                        "git_commit": _git_commit(), "rows": len(rows), "skipped": skipped,
-                       "stand_in": BENCH_STAND_IN,
+                       "stand_in": BENCH_STAND_IN, "no_area_room": args.no_area_room,
                        "notes": ["offsets are from the start of the dev pipeline span",
                                  "no listen, transcribe, HA intent, play call, verify or playing: dry run",
                                  "percentiles are nearest-rank", STAGE_NOTES[2]]},
@@ -638,7 +643,7 @@ def bench(args) -> int:
                 print(f"  waiting ({'; '.join(why)})")
                 time.sleep(30)
                 waited += 30
-            text = bench_text(row, places)
+            text = bench_text(row, places, args.no_area_room)
             t_start = time.time()
             t0 = time.monotonic()
             try:
@@ -652,6 +657,7 @@ def bench(args) -> int:
             reply = ((body or {}).get("message") or {}).get("content") or ""
             kev = vr.kronk_evidence(target["orchestrator"], target["tool_service"], t_start, text)
             rec = {"id": row["id"], "text_sent": text, "stand_in": text != row["text"], "http": http,
+                   "origin_area": (row.get("origin") or {}).get("area"),
                    "latency_s": latency, "reply": reply[:300], "trace_id": kev["trace_id"],
                    "rule": f"{kev['route']}/{kev['rule']}", "tools": kev["tools"],
                    "expect": {k: row["expect"].get(k) for k in ("media_type", "kind", "name") if row["expect"].get(k)},
@@ -703,9 +709,23 @@ def bench_summary(runs: list[dict]) -> dict:
                     llm[k].append(s["timings"][k])
         v = (r.get("verdict") or {}).get("verdict") or f"none: {(r.get('verdict') or {}).get('reason')}"
         verdicts[v] = verdicts.get(v, 0) + 1
+    # rows by the corpus row's own area, reported apart (M43 scope 9: office rows keep
+    # satellite1, unavailable on dev; rows with no area take --no-area-room when given)
+    by_area: dict[str, dict] = {}
+    for r in runs:
+        k = r.get("origin_area") or "(no area)"
+        b = by_area.setdefault(k, {"rows": 0, "http": {}, "verdicts": {}, "_lat": []})
+        b["rows"] += 1
+        b["http"][str(r.get("http"))] = b["http"].get(str(r.get("http")), 0) + 1
+        v = (r.get("verdict") or {}).get("verdict") or f"none: {(r.get('verdict') or {}).get('reason')}"
+        b["verdicts"][v] = b["verdicts"].get(v, 0) + 1
+        b["_lat"].append(r.get("latency_s"))
+    for b in by_area.values():
+        b["latency_s"] = dist(b.pop("_lat"))
     return {"rows": len(runs), "latency_s": dist([r.get("latency_s") for r in runs]),
             "stages": {k: dist(v) for k, v in stages.items()},
             "llm_timings": {k: dist(v) for k, v in llm.items()}, "verdicts": verdicts,
+            "by_origin_area": dict(sorted(by_area.items())),
             "overlapped_production": sum(1 for r in runs if r.get("overlapped_production"))}
 
 
@@ -749,6 +769,14 @@ def markdown(result: dict) -> str:
             if d["n"]:
                 lines.append(f"| llama.cpp {k} | {d['n']} | {d['p50']} | {d['p90']} |")
         lines += ["", f"Verdicts: {json.dumps(s['verdicts'])}.", ""]
+        if s.get("by_origin_area"):
+            if m.get("no_area_room"):
+                lines += [f"Rows with no origin area were sent \"in the {m['no_area_room']}\" (--no-area-room).", ""]
+            lines += ["| origin area | rows | http | latency p50 s | p90 s | verdicts |", "|---|---|---|---|---|---|"]
+            for k, b in s["by_origin_area"].items():
+                lines.append(f"| {k} | {b['rows']} | {json.dumps(b['http'])} | {b['latency_s']['p50']} | "
+                             f"{b['latency_s']['p90']} | {json.dumps(b['verdicts'])} |")
+            lines.append("")
     return "\n".join(lines)
 
 
@@ -774,6 +802,8 @@ def main(argv=None) -> int:
     b.add_argument("--limit", type=int)
     b.add_argument("--timeout", type=float, default=90)
     b.add_argument("--gate-wait", type=float, default=600, help="seconds to wait for a closed gate before stopping")
+    b.add_argument("--no-area-room", help="room appended (' in the <ROOM>') to a row with no origin.area "
+                   "that names no player or room; default unset (such rows go bare)")
     for p in (r, b):
         p.add_argument("--out", required=True)
         p.add_argument("--summary", help="markdown summary path")

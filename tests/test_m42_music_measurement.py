@@ -696,6 +696,32 @@ def test_bench_text_is_the_handoff_stand_in():
     assert ms.bench_text(row, places) == "Play some jazz."
 
 
+def test_bench_no_area_room_sends_arealess_rows_to_a_room():
+    """M43 scope 9: --no-area-room gives a row with no area a room; default unset is M42's."""
+    places = ["Kitchen", "Office", "Basement Theater", "Basement", "basement voice pe ma"]
+    row = {"text": "Play some jazz.", "origin": {"area": None}}
+    assert ms.bench_text(row, places) == "Play some jazz."
+    assert ms.bench_text(row, places, None) == "Play some jazz."
+    assert ms.bench_text(row, places, "Basement Theater") == "Play some jazz. in the Basement Theater"
+    assert ms.bench_text({"text": "Play jazz.", "origin": {}}, places, "Basement Theater") == \
+        "Play jazz. in the Basement Theater"
+    row = {"text": "Play jazz in the kitchen.", "origin": {"area": None}}
+    assert ms.bench_text(row, places, "Basement Theater") == row["text"]          # names a room: bare
+    row = {"text": "Play the album Modern Times by Bob Dylan.", "origin": {"area": "Office"}}
+    assert ms.bench_text(row, places, "Basement Theater") == \
+        "Play the album Modern Times by Bob Dylan. in the Office"               # an area wins
+
+
+def test_bench_summary_reports_rows_by_origin_area():
+    runs = [{"origin_area": "Office", "http": 503, "latency_s": 1.0, "verdict": {"reason": "no trace"}},
+            {"origin_area": None, "http": 200, "latency_s": 6.0, "verdict": {"verdict": "title_or_album"}},
+            {"origin_area": None, "http": 200, "latency_s": 8.0, "verdict": {"verdict": "title_or_album"}}]
+    s = ms.bench_summary(runs)["by_origin_area"]
+    assert s["Office"]["rows"] == 1 and s["Office"]["http"] == {"503": 1}
+    assert s["(no area)"]["rows"] == 2 and s["(no area)"]["verdicts"] == {"title_or_album": 2}
+    assert s["(no area)"]["latency_s"] == {"n": 2, "p50": 6.0, "p90": 8.0}
+
+
 def test_bench_skips_rows_it_cannot_send(tmp_path):
     rows = [{"id": "a", "text": "x", "expect": {"tool": "play_music"}},
             {"id": "b", "text": "x", "expect": {"tool": "play_music"}, "tags": ["needs-context"]},
