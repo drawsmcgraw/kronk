@@ -20,4 +20,4 @@ Read the request and pass:
 - player: the room or speaker, only when one is named. The request may end with ' in the <room>' or ' on the <speaker>' added after the sentence: that is the player.
 - kind 'genre' for a style or mood rather than a specific record ('some jazz', 'something chill'; query 'music' for 'play some music'); kind 'another' for 'not that' or 'something else'.
 - shuffle true when the user said shuffle. A pasted link is the query as it is.
-If play_music answers with numbered candidates, call it once more with the same query and pick set to the number of the one the user meant.
+If play_music answers with numbered candidates, call it once more with the same query and pick set to the number of the one the user meant, or pick 0 when none of them is what the user named.

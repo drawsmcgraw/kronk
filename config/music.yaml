@@ -55,6 +55,12 @@ resolver:
   # A miss names "the closest I found" only when that candidate scores at
   # least this; below it the guess is noise.
   hint_min_score: 0.5
+  # The music agent's candidate round (work item M43) offers only candidates
+  # scoring at least this, never below hint_min_score; with none, the answer
+  # is the "I couldn't find ..." above. In M43's first test the three right
+  # picks scored 0.74 and the five wrong ones 0.50 to 0.66
+  # (docs/sprint/M43-fix1.md).
+  candidate_min_score: 0.70
 
 # Reading a spoken sentence (sprint M11: POST /music/say and its shadow,
 # music_resolve.parse_sentence; docs/features/voice-music-control.md). Not

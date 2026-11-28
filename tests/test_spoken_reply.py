@@ -46,10 +46,10 @@ class Recorder:
         names = {t["function"]["name"] for t in (tools_arg or [])}
         if any(n.startswith("ask_") for n in names):
             who = "coordinator"
+        elif "get_weather" in names:         # home (it holds play_music too, M43 fix round 1)
+            who = "home"
         elif "play_music" in names:          # the music agent (M43)
             who = "music"
-        elif "get_weather" in names:
-            who = "home"
         else:
             who = "other"
         self.calls.append((who, messages[0]["content"]))

@@ -1327,7 +1327,8 @@ class MusicRequest(BaseModel):
     # Work item M43, both opt-in and set only by the music agent's play_music:
     # `candidates` > 0 answers a search that found candidates but no winner
     # with 200, status "undecided" and up to that many ranked candidates
-    # (those at or above resolver.hint_min_score), instead of the 502;
+    # (those at or above resolver.candidate_min_score) and the 502's
+    # sentence as `not_found`, instead of the 502;
     # `pick` plays one of them. /music/voice, direct dispatch and the M11
     # shadow never set them, so they see the behaviour before M43.
     candidates: int = Field(0, ge=0, le=10)
@@ -1580,18 +1581,25 @@ _LIVE_SENT: ContextVar[dict | None] = ContextVar("kronk_live_sent", default=None
 
 @app.post("/music")
 async def play_music(req: MusicRequest):
-    """The live music path. With MUSIC_SHADOW on (sprint M11), the M11
-    decision runs on the user's sentence after the live answer exists and
-    only logs a comparison (music_shadow.py); the answer is the same."""
+    """The live music path: the orchestrator's play_music. A separate
+    `artist` is searched as if the query had said "X by Y" (M43 fix round 1,
+    F2; music_resolve.normalize). /music/voice reads it as before M43."""
+    return await _play_music(req, combine_artist=True)
+
+
+async def _play_music(req: MusicRequest, combine_artist: bool):
+    """With MUSIC_SHADOW on (sprint M11), the M11 decision runs on the
+    user's sentence after the live answer exists and only logs a comparison
+    (music_shadow.py); the answer is the same."""
     # A pick is the second /music call of one utterance (M43): the shadow
     # already recorded the first, so it records nothing here.
     if not music_shadow.ENABLED or req.pick is not None:
-        return await _play_music_live(req)
+        return await _play_music_live(req, combine_artist)
     sent: dict = {}
     token = _LIVE_SENT.set(sent)
     t0 = time.monotonic()
     try:
-        result = await _play_music_live(req)
+        result = await _play_music_live(req, combine_artist)
     except HTTPException as e:
         music_shadow.schedule(req.model_dump(), None, e.detail, sent, (time.monotonic() - t0) * 1000,
                               _shadow_decide)
@@ -1607,7 +1615,7 @@ async def _shadow_decide(sentence: str, origin_device: str | None, origin_area: 
     return await decide_sentence(sentence, origin_device, origin_area, ask_model=False)
 
 
-async def _play_music_live(req: MusicRequest):
+async def _play_music_live(req: MusicRequest, combine_artist: bool):
     if not HA_TOKEN:
         raise HTTPException(status_code=500, detail="HA_TOKEN not configured")
     if not req.query.strip() and req.pick is None:
@@ -1642,7 +1650,7 @@ async def _play_music_live(req: MusicRequest):
         # A provider hint ("… on YouTube Music", "… from Atlas") is not part
         # of the title — MA searched for it and found nothing — and a pasted
         # YouTube Music link plays by its URI (music_resolve.py).
-        nq = music_resolve.normalize(req.query, req.artist)
+        nq = music_resolve.normalize(req.query, req.artist, combine_artist=combine_artist)
         media_type = nq.uri_type or req.media_type
         kind = (req.kind or "").strip().lower()
 
@@ -1704,9 +1712,10 @@ async def _play_music_live(req: MusicRequest):
             resolved, best_guess = await _resolve_named(nq, media_type, also=[said_q] if said_q else [],
                                                         ranked=ranked)
             if best_guess and not resolved:
+                not_found = _not_found_sentence(nq, media_type, best_guess)
                 if req.candidates and (offer := _candidates(ranked, req.candidates)):
-                    return _undecided(label, offer)
-                raise HTTPException(status_code=502, detail=_not_found_sentence(nq, media_type, best_guess))
+                    return _undecided(label, offer, not_found)
+                raise HTTPException(status_code=502, detail=not_found)
             if resolved and is_radio and "pandora" in resolved.providers:
                 station = {"name": resolved.name, "uri": resolved.uri, "created": False}
         if resolved:
@@ -1722,23 +1731,26 @@ async def _play_music_live(req: MusicRequest):
 
 def _candidates(ranked: list, limit: int) -> list[dict]:
     """The ranked candidates worth offering (M43): at or above
-    resolver.hint_min_score, the floor of "The closest I found was …",
-    best first, at most `limit`."""
-    floor = music_resolve.policy().hint_min_score
+    resolver.candidate_min_score (never below hint_min_score, the floor of
+    "The closest I found was …"), best first, at most `limit`. None above
+    it is today's not-found (M43 fix round 1, F1)."""
+    p = music_resolve.policy()
+    floor = max(p.hint_min_score, p.candidate_min_score)
     return [{"name": c.name, "artist": c.artist, "media_type": c.media_type, "uri": c.uri,
              "providers": sorted(c.providers), "score": round(c.score, 3)}
             for c in ranked if c.score >= floor][:limit]
 
 
-def _undecided(label: str, offer: list[dict]) -> dict:
+def _undecided(label: str, offer: list[dict], not_found: str) -> dict:
     """A search that found candidates and no winner, asked for candidates
-    (M43): nothing is played; the music agent picks one, or says it could
-    not tell."""
+    (M43): nothing is played; the music agent picks one, or answers none of
+    them, which ends on `not_found` (the 502's sentence, M43 fix round 1),
+    or says it could not tell."""
     with telemetry.span("music.undecided", **{"music.candidates_offered": len(offer)}):
         pass
     logger.info("music undecided: %d candidates offered: %s", len(offer),
                 "; ".join(f"{c['media_type']} {telemetry.text(c['name'], 80)!r} ({c['score']:.2f})" for c in offer))
-    return {"status": "undecided", "player": label, "candidates": offer}
+    return {"status": "undecided", "player": label, "candidates": offer, "not_found": not_found}
 
 
 async def _play_pick(client: httpx.AsyncClient, headers: dict, entities: list[str], label: str,
@@ -1925,7 +1937,7 @@ async def play_music_voice(req: MusicRequest):
                 telemetry.text(req.query, 120), req.media_type, telemetry.text(req.artist, 120),
                 req.kind, req.player)
     try:
-        info = await play_music(req)
+        info = await _play_music(req, combine_artist=False)   # the artist as before M43 (F2)
     except HTTPException as e:
         return {"ok": False, "say": f"I couldn't play that. {e.detail}"}
     return {"ok": True, "say": voice_sentence(info), "result": info}

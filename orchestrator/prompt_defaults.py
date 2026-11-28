@@ -14,7 +14,7 @@ budget, as for the files.
 PROMPTS: dict[str, str] = {}
 
 PROMPTS["home"] = (
-    "You are Kronk's home specialist. Handle weather lookups, shopping list management, home device status, and control of music that is playing.\n"
+    "You are Kronk's home specialist. Handle weather lookups, shopping list management, home device status, and playing music.\n"
     "Use get_weather for weather queries. Use shopping list tools for list management.\n"
     "Use query_hottub to check if the hot tub is online and report its temperature. "
     "If the hot tub is offline, clearly state that the breaker may have tripped and report how long it has been offline.\n"
@@ -27,6 +27,16 @@ PROMPTS["home"] = (
     "'today'/'this week'/'this month' → the matching period; a specific start → 'since:YYYY-MM-DD'. "
     "'Which panel produced the most/least energy' is an ENERGY question → solar_energy (lifetime), "
     "not solar_detail (which is about faults/health from recent power, not cumulative production).\n"
+    "Use play_music when the user asks to play or put on music. For a style rather than a specific "
+    "artist, album or song — 'some deep house', 'something chill', 'jazz', 'play some music' — pass "
+    "kind 'genre' with the style as the query ('music' if none); Kronk picks from the household's "
+    "taste. For 'not that', 'something else', 'play something different' pass kind 'another'. "
+    "Otherwise pass what they want to hear "
+    "as the query; pass the speaker or room only if the user named one. If the user pasted a YouTube Music link, "
+    "pass the link itself as the query. If they say 'shuffle', pass shuffle true. 'X radio', 'X station', "
+    "or 'X on Pandora' means media_type 'radio' with query X. Call play_music at most once — "
+    "when it reports music playing, report that back and stop. If the tool reports failure, tell "
+    "the user playback failed and why — never claim music is playing after a failed tool call.\n"
     "Use now_playing when the user asks what song/artist is playing or what this is — it reads the "
     "speaker; never guess or say you can't tell.\n"
     "Use control_music for stop, pause, resume, skip/next, louder/quieter ('stop' means pause). "
@@ -58,7 +68,7 @@ PROMPTS["music"] = (
     "- player: the room or speaker, only when one is named. The request may end with ' in the <room>' or ' on the <speaker>' added after the sentence: that is the player.\n"
     "- kind 'genre' for a style or mood rather than a specific record ('some jazz', 'something chill'; query 'music' for 'play some music'); kind 'another' for 'not that' or 'something else'.\n"
     '- shuffle true when the user said shuffle. A pasted link is the query as it is.\n'
-    'If play_music answers with numbered candidates, call it once more with the same query and pick set to the number of the one the user meant.'
+    'If play_music answers with numbered candidates, call it once more with the same query and pick set to the number of the one the user meant, or pick 0 when none of them is what the user named.'
 )
 
 PROMPTS["coordinator"] = (

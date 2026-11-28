@@ -162,8 +162,16 @@ class Query:
         return alt if (alt.text, alt.name, alt.artist) != (self.text, self.name, self.artist) else None
 
 
-def normalize(query: str, artist: str | None = None) -> Query:
-    """Clean one spoken/typed query. Never raises; worst case returns it as-is."""
+def normalize(query: str, artist: str | None = None, *, combine_artist: bool = False) -> Query:
+    """Clean one spoken/typed query. Never raises; worst case returns it as-is.
+
+    combine_artist (work item M43, fix round 1, F2): a separate `artist` is
+    read as if the query had said "X by Y", so the combined text and the
+    bare title are both searched and scored, as they are when the artist
+    comes in the query. Without it (the blueprint's /music/voice) the query
+    is the name and the artist only re-ranks, as before M43: "Destiny
+    Waving" searched alone with artist "Ulrich Schnauss" let a stranger's
+    "DESTINY WAVE" win (docs/sprint/M43-e2e.md, F2)."""
     raw = (query or "").strip()
     for rx, kind in _URL_RES:
         m = rx.search(raw)
@@ -178,6 +186,11 @@ def normalize(query: str, artist: str | None = None) -> Query:
             break
         provider = provider or next(k for k in _PROVIDERS if m.group(k))
         text = text[:m.start()].rstrip(" ,")
+    if artist and artist.strip() and combine_artist:
+        said = _BY_RE.match(text)
+        if not (said and fold(said.group("artist")) == fold(artist)):
+            text = f"{text} by {artist.strip()}"
+        artist = None                   # read from the text below, as when it was said
     q = Query(text=text, provider=provider)
     if artist:
         q.name, q.artist = text, artist.strip()

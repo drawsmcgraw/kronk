@@ -267,7 +267,7 @@ their tools. Each agent's system prompt is `config/prompts/<name>.md`.
 |---|---|---|---|
 | coordinator | `gemma-4-e4b` | `ask_<agent>`, `news_brief` | Default lane: answers directly or delegates |
 | `research` | `gemma-4-e4b` | `web_search`, `fetch_url` | Live/current info — news, prices, recent releases |
-| `home` | `gemma-4-e4b` | `get_weather`, `shopping_list_*`, `query_hottub`, `solar_{status,detail,energy}`, `control_music`, `now_playing`, `rate_music`, `remember_music_preference`, `update_magicmirror` | Weather, shopping list, hot tub, solar, playback control (pause, skip, volume, what's playing, thumbs, taste), mirror updates |
+| `home` | `gemma-4-e4b` | `get_weather`, `shopping_list_*`, `query_hottub`, `solar_{status,detail,energy}`, `play_music`, `control_music`, `now_playing`, `rate_music`, `remember_music_preference`, `update_magicmirror` | Weather, shopping list, hot tub, solar, playback control (pause, skip, volume, what's playing, thumbs, taste), mirror updates; `play_music` (no candidate round) only for a play the coordinator hands to `ask_home` |
 | `music` | `gemma-4-e4b` | `play_music` | Every play request, spoken or typed (work item M43): one terminal tool that searches, plays a strong match and verifies it, or returns numbered candidates for one more round. Every round must call a tool (`tool_choice: "required"`) and nothing the model writes is spoken; its endings are code-written ([`docs/features/voice-music-control.md`](docs/features/voice-music-control.md)) |
 | `assistant` | `gemma-4-e4b` | `get_kronk_context`, `generate_diagram` | Kronk's own architecture; Graphviz diagrams |
 | `coding` | `gemma-4-e4b` | `web_search`, `fetch_url` | Writing/debugging code |

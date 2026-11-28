@@ -16,7 +16,11 @@ Covers, offline (no socket: a stubbed model and tool_service):
     default and the shipped file, absent-and-absent saves (scope 7,
     ruling 7), and scripts/config_check.py passes with the warning;
   - the music agent's own prompt, menu and values, which
-    tests/test_m21_pins.py leaves out of its pinned set (ruling 8).
+    tests/test_m21_pins.py leaves out of its pinned set (ruling 8);
+  - fix round 1 (the rulings on test round 1): pick 0 for none of them
+    and the candidate floor (F1), a separate artist searched as "X by Y"
+    on /music only (F2), home's play_music without the candidate round
+    (F3), and a pick inheriting the search's player and shuffle (F4).
 music_stages.py's bp_trigger and planned/other split (ruling 9) are in
 tests/test_m42_music_measurement.py, beside the rest of that script's tests.
 """
@@ -50,7 +54,10 @@ SPIRITS = {"name": "12 Door of Holy Spirits", "artist": None, "media_type": "tra
            "uri": "filesystem_local://track/D12", "providers": ["filesystem_local"], "score": 0.62}
 THUNDER = {"name": "Thunder on the Mountain", "artist": "Bob Dylan", "media_type": "track",
            "uri": "ytmusic://track/T1", "providers": ["ytmusic"], "score": 0.6}
-UNDECIDED = (200, {"status": "undecided", "player": "Kitchen", "candidates": [SPIRIT, SPIRITS, THUNDER]})
+NOT_FOUND = ("I couldn't find a track called Spirit on the Water by Bob Dylan in Music Assistant. "
+             "The closest I found was Spirit on the Water by Bob Dylan.")
+UNDECIDED = (200, {"status": "undecided", "player": "Kitchen", "candidates": [SPIRIT, SPIRITS, THUNDER],
+                   "not_found": NOT_FOUND})
 PLAYED = (200, {"dry_run": True, "detail": "Dry run: would play the track Spirit on the Water by Bob Dylan "
                                             "on Kitchen. Nothing was sent to the speaker."})
 COULDNT = ("I couldn't tell which one you meant. The closest were Spirit on the Water by Bob Dylan "
@@ -144,8 +151,9 @@ def test_music_agent_shape():
     assert MUSIC.model == agents.AGENTS["home"].model                 # COORDINATOR_MODEL
     assert MUSIC.max_rounds == 2 == config_loader.current().tuning.agent_loop.max_rounds.for_agent("music")
     home = agents.AGENTS["home"]
-    assert "play_music" not in home.tool_names and "play_music" not in home.terminal_tools
-    assert "playing music" not in home.description.replace("Playing music is ask_music", "")
+    # Fix round 1, F3: home plays again (terminal), with no candidate round.
+    assert "play_music" in home.tool_names and "play_music" in home.terminal_tools
+    assert "playing music" in home.description
     assert all(not a.tools_required and not a.no_answer for n, a in agents.AGENTS.items() if n != "music")
     assert "ask_music" in agents.COORDINATOR.tool_names
 
@@ -155,7 +163,7 @@ def test_music_prompt_is_the_shipped_file_and_short():
     assert shipped.prompts["music"] == prompt_defaults.PROMPTS["music"]
     assert (REPO / "config" / "prompts" / "music.md").read_text() == prompt_defaults.file_text("music")
     assert len(prompt_defaults.PROMPTS["music"].split()) < 250
-    assert "play_music" not in config_loader.load(REPO / "config").prompts["home"]
+    assert "Use play_music when" in config_loader.load(REPO / "config").prompts["home"]     # F3
 
 
 def test_music_menu_is_play_music_and_escalate_when_pinned():
@@ -165,6 +173,8 @@ def test_music_menu_is_play_music_and_escalate_when_pinned():
     props = model.calls[0]["tools"][0]["function"]["parameters"]["properties"]
     assert set(props) >= {"query", "artist", "media_type", "kind", "shuffle", "player", "pick"}
     assert props["pick"]["type"] == "integer" and "never the artist" in props["query"]["description"]
+    assert "0 when none of them" in props["pick"]["description"]                          # F1
+    assert "pick 0 for none" in model.calls[0]["tools"][0]["function"]["description"]
 
 
 def test_every_music_round_is_required_and_other_agents_send_auto():
@@ -276,7 +286,7 @@ def test_candidates_go_back_to_the_model_and_a_pick_plays():
     assert _spoken(ev).startswith("Dry run: would play the track Spirit on the Water by Bob Dylan")
 
 
-@pytest.mark.parametrize("pick", [0, 4, 9, -1, 1.5, True, "2"])
+@pytest.mark.parametrize("pick", [4, 9, -1, 1.5, True, "2"])      # 0 is "none of them" (F1)
 def test_a_pick_that_was_not_offered_is_refused_and_terminal(pick):
     model = Model([_call("play_music", {"query": "Spirit on the Water"})],
                   [_call("play_music", {"query": "Spirit on the Water", "pick": pick}, cid="c2")])
@@ -545,3 +555,180 @@ def test_a_save_based_on_an_absent_file_that_now_exists_is_a_conflict(live, sess
     import settings_git
     r = save(session, "prompts/music.md", prompt_defaults.file_text("music"), settings_git.blob_sha(b""))
     assert r.status_code == 409
+
+
+# ── fix round 1 (the rulings on test round 1) ────────────────────────────────
+
+# F1: "none of these" is a pick, and it ends on the search's not-found sentence.
+
+def test_pick_zero_ends_on_the_not_found_sentence(caplog):
+    caplog.set_level(logging.INFO, logger="kronk.events")
+    model = Model([_call("play_music", {"query": "Spirit on the Water", "artist": "Bob Dylan"})],
+                  [_call("play_music", {"query": "Spirit on the Water", "pick": 0}, cid="c2")])
+    svc = ToolService(UNDECIDED)
+    ev = _run(MUSIC, model, svc)
+    assert _spoken(ev) == f"I couldn't play that. {NOT_FOUND}" and len(svc.posts) == 1
+    assert [e["offered"] for e in _events(caplog, "music_pick_none")] == [3]
+    assert "candidates" in model.calls[1]["messages"][-1]["content"] \
+        and "pick 0 if none" in model.calls[1]["messages"][-1]["content"]
+
+
+def test_pick_zero_with_no_list_in_the_turn_is_refused():
+    svc = ToolService()
+    ev = _run(MUSIC, Model([_call("play_music", {"query": "jazz", "pick": 0})]), svc)
+    assert _spoken(ev) == "I couldn't tell which one you meant." and svc.posts == []
+
+
+# The ten candidate rounds of M43's first test (docs/sprint/M43-fix1.md): the
+# station names and requests as logged, scored by the real resolver. The
+# right picks scored 0.74, the wrong ones 0.53 to 0.62 here (0.50 to 0.66 live).
+STATIONS = {"radio": [{"name": n, "uri": f"library://radio/{i}", "media_type": "radio", "provider": "library",
+                       "provider_mappings": [{"provider_domain": "pandora"}]}
+                      for i, n in enumerate(["Groove Armada Radio", "Nujabes Radio", "Orbital Radio",
+                                             "Weezer Radio", "Thievery Corporation Radio"])]}
+
+
+@pytest.mark.parametrize("asked,offered", [
+    ("Mushroom Jazz radio", []),                              # wrong pick live: Nujabes Radio
+    ("zzqx florbent radio station", []),                      # wrong: Orbital Radio for nonsense
+    ("Late evening from Radio", []),                          # wrong: Weezer Radio
+    ("Orbital Radio Station", ["Orbital Radio"]),             # right
+    ("Clay Thief Recreperation Radio", ["Thievery Corporation Radio"]),   # right
+])
+def test_the_candidate_floor_offers_the_right_rounds_only(asked, offered):
+    mr = ts.music_resolve
+    ranked = mr.rank(mr.candidates_from_search(STATIONS), mr.normalize(asked), "radio")
+    assert [c["name"] for c in ts._candidates(ranked, 5)] == offered
+
+
+def test_the_candidate_floor_is_a_resolver_field_above_the_hint_floor():
+    p = ts.music_resolve.policy()
+    assert p.candidate_min_score == 0.70 > p.hint_min_score
+    assert type(p).model_fields["candidate_min_score"].default == 0.70     # production takes the field default
+
+
+def test_undecided_carries_the_502_sentence(search_env):
+    search_env.search = {"Spirits in the Water": DYLAN}
+    body = {"query": "Spirits in the Water", "media_type": "track"}
+    plain = TestClient(ts.app).post("/music", json=body)
+    asked = TestClient(ts.app).post("/music", json={**body, "candidates": 5})
+    assert plain.status_code == 502 and asked.json()["status"] == "undecided"
+    assert asked.json()["not_found"] == plain.json()["detail"]
+
+
+def test_below_the_candidate_floor_is_todays_502(search_env):
+    search_env.search = {"Destiny Waving": {"albums": [_album("Destiny Wave", ["Peaky Triangle"], "ytmusic://album/P")]}}
+    r = TestClient(ts.app).post("/music", json={"query": "Destiny Waving", "artist": "Ulrich Schnauss",
+                                                "media_type": "album", "candidates": 5})
+    assert r.status_code == 502 and search_env.calls == []
+    assert r.json()["detail"] == ("I couldn't find an album called Destiny Waving by Ulrich Schnauss in Music "
+                                  "Assistant. The closest I found was Destiny Wave by Peaky Triangle.")
+
+
+# F2: a separate artist is searched as "X by Y" on /music, as before on /music/voice.
+
+DESTINY = {"Destiny Waving": {"albums": [_album("DESTINY WAVE", [], "ytmusic://album/DW")]},
+           "Destiny Waving by Ulrich Schnauss": {"albums": [
+               _album("Destiny Waiving", ["Ulrich Schnauss", "Mark Peters"], "ytmusic://album/R")]}}
+
+
+def test_a_separate_artist_searches_title_by_artist_on_music(search_env):
+    """inc-1019: with the artist passed apart only "Destiny Waving" was
+    searched and a stranger's "DESTINY WAVE" won (0.86)."""
+    search_env.search = dict(DESTINY)
+    with patch.object(ts.config_loader.current().music.verify, "timeout_s", 5):
+        r = TestClient(ts.app).post("/music", json={"query": "Destiny Waving", "artist": "Ulrich Schnauss",
+                                                    "media_type": "album"})
+    assert r.status_code == 200, r.text
+    assert r.json()["resolved"]["name"] == "Destiny Waiving"
+    assert [s[0] for s in search_env.searches] == ["Destiny Waving by Ulrich Schnauss", "Destiny Waving"]
+
+
+def test_the_voice_route_reads_the_artist_as_before(search_env):
+    """/music/voice (the blueprint) is unchanged: the bare title is searched."""
+    search_env.search = dict(DESTINY)
+    with patch.object(ts.config_loader.current().music.verify, "timeout_s", 5):
+        r = TestClient(ts.app).post("/music/voice", json={"query": "Destiny Waving", "artist": "Ulrich Schnauss",
+                                                          "media_type": "album"})
+    assert r.json()["ok"] is True and r.json()["result"]["resolved"]["name"] == "DESTINY WAVE"
+    assert [s[0] for s in search_env.searches] == ["Destiny Waving"]
+
+
+@pytest.mark.parametrize("query,artist", [
+    ("Destiny Waving", "Ulrich Schnauss"), ("Stand by Me", "Ben E. King"), ("Abbey Road", "The Beatles"),
+    ("Abbey Road on YouTube Music", "The Beatles"), ("Spirit on the Water by Bob Dylan", "Bob Dylan"),
+])
+def test_normalize_combines_as_if_the_artist_was_said(query, artist):
+    mr = ts.music_resolve
+    said = query if query.endswith(f"by {artist}") else query.replace(" on YouTube Music", "") + f" by {artist}" \
+        + (" on YouTube Music" if "YouTube" in query else "")
+    assert mr.normalize(query, artist, combine_artist=True) == mr.normalize(said)
+    assert mr.normalize("Destiny Waving", "Ulrich Schnauss").text == "Destiny Waving"     # the default, as before
+
+
+from tests import music_snapshot as _snap  # noqa: E402
+from tests.test_music_live_pin import PINNED as _PINNED, SNAP as _SNAPSHOT  # noqa: E402
+
+_BY_ROWS = [r for r in _snap.corpus_rows()
+            if r["id"] in _PINNED and r["expect"].get("artist") and _snap.live_args(r, _SNAPSHOT)]
+
+
+@pytest.mark.parametrize("row", _BY_ROWS, ids=[r["id"] for r in _BY_ROWS])
+def test_the_live_pin_holds_with_the_artist_passed_apart(row, tmp_path):
+    """Every pinned "X by Y" row, sent as the music agent sends it (query X,
+    artist Y): the same answer and the same Music Assistant reads as the
+    combined query the pin was written with."""
+    body = _snap.live_args(row, _SNAPSHOT)
+    body = {**body, "query": row["expect"]["name"], "artist": row["expect"]["artist"]}
+    with _snap.offline_env(_SNAPSHOT, tmp_path) as replay:
+        r = TestClient(ts.app).post("/music", json=body)
+    want = _PINNED[row["id"]]
+    assert (r.status_code, r.json(), [[c, a] for c, a in replay.calls]) == \
+        (want["status"], want["answer"], want["ma_reads"])
+
+
+# F3: home's play_music, terminal and verified, with no candidate round.
+
+HOME = agents.AGENTS["home"]
+
+
+def test_home_menu_has_play_music_without_pick():
+    home_def = next(t for t in HOME.tool_defs() if t["function"]["name"] == "play_music")
+    music_def = next(t for t in MUSIC.tool_defs() if t["function"]["name"] == "play_music")
+    assert "pick" not in home_def["function"]["parameters"]["properties"]
+    assert "candidates" not in home_def["function"]["description"]
+    assert "pick" in music_def["function"]["parameters"]["properties"]
+    assert tools.TOOL_DEFINITIONS[[t["function"]["name"] for t in tools.TOOL_DEFINITIONS].index("play_music")] \
+        == music_def                                     # the catalog is untouched
+
+
+def test_home_play_music_asks_for_no_candidates_and_its_miss_is_terminal():
+    model = Model([_call("play_music", {"query": "Spirit on the Water", "artist": "Bob Dylan", "pick": 1})])
+    svc = ToolService((502, {"detail": NOT_FOUND}))
+    ev = _run(HOME, model, svc)
+    assert svc.posts[0][1] == {"query": "Spirit on the Water", "artist": "Bob Dylan"}
+    assert _spoken(ev) == f"I couldn't play that. {NOT_FOUND}" and len(model.calls) == 1
+
+
+def test_a_play_delegated_to_home_plays():
+    text, terminal, failed = _run(HOME, Model([_call("play_music", {"query": "Spirit on the Water"})]),
+                                  ToolService(PLAYED), delegated=True)
+    assert text.startswith("Dry run: would play the track Spirit on the Water") and terminal and not failed
+
+
+# F4: a pick inherits the search's player and shuffle.
+
+def test_a_pick_without_a_player_inherits_the_searchs():
+    model = Model([_call("play_music", {"query": "Spirit on the Water", "player": "the Kitchen", "shuffle": True})],
+                  [_call("play_music", {"query": "Spirit on the Water", "pick": 1}, cid="c2")])
+    svc = ToolService(UNDECIDED, PLAYED)
+    _run(MUSIC, model, svc)
+    assert svc.posts[1][1]["player"] == "the Kitchen" and svc.posts[1][1]["shuffle"] is True
+
+
+def test_a_pick_with_its_own_player_keeps_it():
+    model = Model([_call("play_music", {"query": "Spirit on the Water", "player": "the Kitchen"})],
+                  [_call("play_music", {"query": "Spirit on the Water", "pick": 1, "player": "office"}, cid="c2")])
+    svc = ToolService(UNDECIDED, PLAYED)
+    _run(MUSIC, model, svc)
+    assert svc.posts[1][1]["player"] == "office" and "shuffle" not in svc.posts[1][1]

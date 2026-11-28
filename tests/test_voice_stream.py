@@ -63,7 +63,7 @@ class Model:
     def __call__(self, messages, model, tools_arg=None, **kw):
         names = {t["function"]["name"] for t in (tools_arg or [])}
         who = "coordinator" if any(n.startswith("ask_") for n in names) else (
-            "music" if "play_music" in names else "home" if "control_music" in names else "other")
+            "home" if "control_music" in names else "music" if "play_music" in names else "other")
         r = self.rounds.get(who, []).pop(0) if self.rounds.get(who) else {"tokens": f"{who} answer."}
 
         async def gen():

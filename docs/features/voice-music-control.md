@@ -36,8 +36,13 @@ Prompt `config/prompts/music.md` (290 tokens; the same text in
 `tuning.yaml agent_loop.max_rounds.music`, 2. The `music`, `music_url` and
 `music_another` routing rules pin to it (`music_another` stays a direct
 call with no model); `playback`, `now_playing`, `rate` and `taste` stay on
-`home`, which no longer holds `play_music`. The coordinator reaches it as
-`ask_music` (a messy transcript). A pinned run gets the last two exchanges
+`home`. The coordinator reaches it as `ask_music` (a messy transcript).
+Home keeps `play_music` (M43 fix round 1): terminal and verified as before
+M43, with no `pick` and no candidate round, because home's loop speaks
+model text. Only a play the coordinator hands to `ask_home` reaches it; in
+M43's first test the coordinator did that on 2 of 27 plays, and with no
+tool home ended once on a false "Playing …" and once on a 25 s timeout.
+A pinned run gets the last two exchanges
 as chat turns, as home did (M36), so "play that album in the basement"
 still works.
 
@@ -45,8 +50,13 @@ still works.
 never the artist), `artist`, `media_type`, `player`, `kind`, `shuffle`,
 and `pick`. A trailing " by <artist>" equal to `artist` is cut from the
 query before `/music` sees it (`tools.strip_artist`); the artist reaches
-the resolver as `MusicRequest.artist`. `said` and the origin are sent as
-before. The M11 parser stays in shadow.
+the resolver as `MusicRequest.artist`, and `/music` searches and scores it
+as "<query> by <artist>" (`music_resolve.normalize(..., combine_artist=True)`),
+exactly as when the artist came in the query: the combined text and the
+bare title. Searched bare, "Destiny Waving" with artist Ulrich Schnauss let
+a stranger's "DESTINY WAVE" win (fix round 1, F2). `/music/voice` (the
+blueprint) keeps the older reading, bare title plus a re-ranking artist.
+`said` and the origin are sent as before. The M11 parser stays in shadow.
 
 **No model text is ever spoken.** Two `AgentConfig` fields, off on every
 other agent:
@@ -69,20 +79,31 @@ other agent:
 **Candidates.** When the search found candidates and none reaches
 `music.yaml resolver.play_min_score`, the first `play_music` call of a run
 gets back up to five numbered candidates (those at or above
-`hint_min_score`; below it, today's "I couldn't find …") and the turn goes
+`resolver.candidate_min_score`, 0.70; below it, today's "I couldn't find
+…") and the turn goes
 back to the model for one more round instead of being spoken
 (`ToolResult.continue_turn`, the one place a terminal tool's result is
 not terminal). The model answers with `pick: <number>`; the handler maps
 it through the run's `tools.Turn` (made by `run_stream`, read only by
-`play_music`), so an item that was not offered cannot be named. A pick
-with no list, out of range, or a second undecided search in the same run
-ends on the "I couldn't tell" sentence. Two calls in one round follow the
-same rules in order. Everything that plays or fails stays terminal and
-verified.
+`play_music`), so an item that was not offered cannot be named. `pick: 0`
+means none of them, named in the tool text as the right answer when no
+candidate is what the user said; it ends on the same "I couldn't find …
+The closest I found was …" sentence the search would have answered
+outside a candidate round (`music_pick_none`). A pick that names no
+`player` or `shuffle` takes the searching call's. A pick with no list, out
+of range, or a second undecided search in the same run ends on the "I
+couldn't tell" sentence. Two calls in one round follow the same rules in
+order. Everything that plays or fails stays terminal and verified.
+
+The floor, 0.70 (fix round 1, F1): in M43's first test a candidate round
+always picked, and 5 of 8 picks were wrong. The three right picks scored
+0.74, the five wrong 0.50 to 0.66 (`docs/sprint/M43-fix1.md`), so a
+request whose best candidate is under 0.70 answers the old not-found.
 
 `/music` (`tool_service/main.py`): `candidates` (> 0, opt-in) answers an
-undecided search with 200, `status: "undecided"` and the list (name,
-artist, media type, URI, providers, score); `pick` (`uri`, `media_type`,
+undecided search with 200, `status: "undecided"`, the list (name,
+artist, media type, URI, providers, score) and `not_found`, the 502's
+sentence; `pick` (`uri`, `media_type`,
 name, artist, providers) plays that item with resolve skipped and verify
 and dry run kept. Only the music agent's `play_music` sets them;
 `/music/voice`, direct dispatch (`music_another`) and the M11 shadow see

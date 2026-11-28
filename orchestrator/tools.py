@@ -1,4 +1,5 @@
 """Tool schema catalog + HTTP dispatch to sub-services."""
+import copy
 import json
 import logging
 import os
@@ -19,6 +20,11 @@ TOOL_SERVICE_URL    = os.getenv("TOOL_SERVICE_URL",    "http://localhost:8003")
 DEFAULT_LOCATION    = os.getenv("LOCATION", "Laurel, MD")
 
 # ── Tool schema catalog ──────────────────────────────────────────────────────
+
+# play_music's description ends on this, and its `pick` property exists,
+# only for an agent with the candidate round (without_candidates()).
+PLAY_MUSIC_CANDIDATES_SENTENCE = (" When the search cannot decide, it answers with numbered "
+                                  "candidates: call it again with pick, or pick 0 for none of them.")
 
 TOOL_DEFINITIONS = [
     {
@@ -247,8 +253,7 @@ TOOL_DEFINITIONS = [
                 "('some deep house', 'something chill', 'jazz', 'some music') "
                 "pass kind 'genre' and Kronk picks something the household "
                 "likes. For 'not that' / 'something else' right after Kronk "
-                "picked, pass kind 'another'. When the search cannot decide, "
-                "it answers with numbered candidates: call it again with pick."
+                "picked, pass kind 'another'." + PLAY_MUSIC_CANDIDATES_SENTENCE
             ),
             "parameters": {
                 "type": "object",
@@ -292,7 +297,8 @@ TOOL_DEFINITIONS = [
                     "pick": {
                         "type": "integer",
                         "description": "Only after play_music answered with numbered candidates: the number "
-                                       "of the one the user meant. Omit otherwise.",
+                                       "of the one the user meant, or 0 when none of them is what the user "
+                                       "named (0 is the right answer then). Omit otherwise.",
                     },
                 },
                 "required": ["query"],
@@ -525,16 +531,26 @@ class ToolResult:
 @dataclass
 class Turn:
     """Per-run state for the tools of one agent run (M43). The loop makes
-    one per run_stream and passes it to execute(); only play_music reads or
-    writes it, so the loop stays free of music rules. tool_service stays
-    stateless. Outside an agent run (direct dispatch) there is none, and
-    play_music behaves as before M43.
+    one per run_stream of an agent that never speaks model text
+    (AgentConfig.no_answer: the music agent) and passes it to execute();
+    only play_music reads or writes it, so the loop stays free of music
+    rules. tool_service stays stateless. Outside such a run (direct
+    dispatch, home's play_music) there is none, and play_music behaves as
+    before M43: a candidate round on an agent whose text is spoken could
+    claim a play that never happened (M43 fix round 1, F3).
 
     closing: the sentence the loop says, in place of the agent's no_answer,
-    when the turn ends without a terminal result (set with the candidates)."""
+    when the turn ends without a terminal result (set with the candidates).
+    not_found, player, shuffle (fix round 1): what the undecided search
+    answered as its not-found sentence, said when the model picks none
+    (pick 0, F1), and the player and shuffle of the call that searched, for
+    a pick that carries none (F4)."""
     candidates: list[dict] | None = None    # the last list offered, numbered from 1
     undecided: int = 0                      # undecided searches this turn
     closing: str | None = None
+    not_found: str | None = None
+    player: str | None = None
+    shuffle: bool = False
 
 
 def failure(text: str) -> ToolResult:
@@ -779,6 +795,16 @@ UNDECIDED_SENTENCE = "I couldn't tell which one you meant."
 MAX_CANDIDATES = 5
 
 
+def without_candidates(defn: dict) -> dict:
+    """play_music's definition for an agent with no candidate round (home,
+    M43 fix round 1, F3): no `pick`, and no sentence about candidates."""
+    defn = copy.deepcopy(defn)
+    fn = defn["function"]
+    fn["description"] = fn["description"].replace(PLAY_MUSIC_CANDIDATES_SENTENCE, "")
+    fn["parameters"]["properties"].pop("pick", None)
+    return defn
+
+
 def _cand_label(c: dict) -> str:
     return " by ".join(x for x in (c.get("name"), c.get("artist")) if x) or str(c.get("uri"))
 
@@ -795,6 +821,14 @@ def undecided_sentence(candidates: list[dict] | None) -> str:
 
 def _undecided_end(turn: "Turn | None") -> ToolResult:
     return failure(f"[Music undecided: {undecided_sentence(turn.candidates if turn else None)}]")
+
+
+def _play_failed(detail: str) -> ToolResult:
+    return failure(
+        f"[Could not play music: {detail}]\n"
+        "Playback FAILED — tell the user it failed and why. "
+        "Do NOT claim music is playing. Do NOT call play_music again."
+    )
 
 
 def _words(text: str) -> str:
@@ -823,11 +857,21 @@ async def _tool_play_music(client: httpx.AsyncClient, args: dict, turn: "Turn | 
         # offer cannot be named at all.
         cands = turn.candidates or []
         if isinstance(pick, bool) or not isinstance(pick, (int, float)) or int(pick) != pick \
-                or not 1 <= int(pick) <= len(cands):
+                or not 0 <= int(pick) <= len(cands) or not cands:
             emit("music_pick_refused", pick=str(pick)[:20], offered=len(cands))
             return _undecided_end(turn)
+        if int(pick) == 0:
+            # None of them (fix round 1, F1): the search's own not-found
+            # sentence, as when /music answers 502 outside a candidate round.
+            emit("music_pick_none", offered=len(cands))
+            return _play_failed(turn.not_found) if turn.not_found else _undecided_end(turn)
         chosen = cands[int(pick) - 1]
         query = query or chosen.get("name") or "pick"
+        # The room and shuffle the search was asked with, when the pick
+        # drops them (fix round 1, F4): on a hand-off the room is only in
+        # the words, and 4 of 10 second-round calls left it out.
+        args = {**args, "player": args.get("player") or turn.player,
+                "shuffle": args.get("shuffle") or turn.shuffle}
     else:
         chosen = None
     if not query:
@@ -877,12 +921,15 @@ async def _tool_play_music(client: httpx.AsyncClient, args: dict, turn: "Turn | 
                 return _undecided_end(turn)
             turn.candidates = cands
             turn.closing = undecided_sentence(cands)
+            turn.not_found = info.get("not_found") or None
+            turn.player, turn.shuffle = args.get("player") or None, bool(args.get("shuffle"))
             lines = [f"{i}. {c.get('media_type')} {_cand_label(c)}"
                      + (f" ({', '.join(c['providers'])})" if c.get("providers") else "")
                      for i, c in enumerate(cands, 1)]
             return ToolResult(
                 "[Music candidates: the search could not decide; nothing is playing. Call play_music "
-                "again with pick set to the number of the one the user meant.]\n" + "\n".join(lines),
+                "again with pick set to the number of the one the user meant, or pick 0 if none of "
+                "them is what the user named.]\n" + "\n".join(lines),
                 continue_turn=True)
         if info.get("dry_run"):
             # tool_service's MUSIC_DRY_RUN (the dev path): nothing played.
@@ -910,11 +957,7 @@ async def _tool_play_music(client: httpx.AsyncClient, args: dict, turn: "Turn | 
         detail = resp.json().get("detail", "")
     except Exception:
         detail = resp.text[:200]
-    return failure(
-        f"[Could not play music: {detail}]\n"
-        "Playback FAILED — tell the user it failed and why. "
-        "Do NOT claim music is playing. Do NOT call play_music again."
-    )
+    return _play_failed(detail)
 
 
 async def _tool_control_music(client: httpx.AsyncClient, args: dict) -> str | ToolResult:

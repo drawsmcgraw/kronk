@@ -279,7 +279,12 @@ class AgentConfig:
             self.model = COORDINATOR_MODEL
 
     def tool_defs(self) -> list[dict]:
-        return [t for t in tools.TOOL_DEFINITIONS if t["function"]["name"] in self.tool_names]
+        defs = [t for t in tools.TOOL_DEFINITIONS if t["function"]["name"] in self.tool_names]
+        if self.no_answer:
+            return defs
+        # The candidate round is only for an agent whose text is never
+        # spoken (tools.Turn): elsewhere play_music has no pick (M43 fix 1).
+        return [tools.without_candidates(t) if t["function"]["name"] == "play_music" else t for t in defs]
 
 
 AGENTS: dict[str, AgentConfig] = {
@@ -296,14 +301,16 @@ AGENTS: dict[str, AgentConfig] = {
     ),
     "home": AgentConfig(
         name="home",
-        # Playing music is the music agent's (M43); home keeps control.
-        description="Weather lookups, shopping list management, hot tub status, solar panel health and energy production (kWh), controlling music that is playing (stop, pause, resume, skip, volume, what's playing, thumbs up or down), and updating or upgrading the magic mirror. Playing music is ask_music",
-        routing_hint="weather, forecast, shopping list, hot tub, spa, solar, solar panels, inverters, speakers, stop, pause, resume, skip, volume, updating the magic mirror",
+        # Plays the routing table catches pin to the music agent (M43); home
+        # keeps play_music, terminal and without the candidate round, for a
+        # play the coordinator hands to ask_home (M43 fix round 1, F3).
+        description="Weather lookups, shopping list management, hot tub status, solar panel health and energy production (kWh), playing music and controlling playback (stop, pause, resume, skip, volume), and updating or upgrading the magic mirror",
+        routing_hint="weather, forecast, shopping list, hot tub, spa, solar, solar panels, inverters, play music, songs, albums, speakers, stop, pause, resume, skip, volume, updating the magic mirror",
         icon="🏠",
         probe="tools",
         # system prompt: config/prompts/home.md
-        tool_names=["get_weather", "shopping_list_view", "shopping_list_add", "shopping_list_remove", "shopping_list_clear", "query_hottub", "solar_status", "solar_detail", "solar_energy", "control_music", "now_playing", "rate_music", "remember_music_preference", "update_magicmirror"],
-        terminal_tools=frozenset({"control_music", "now_playing", "rate_music", "remember_music_preference", "update_magicmirror"}),
+        tool_names=["get_weather", "shopping_list_view", "shopping_list_add", "shopping_list_remove", "shopping_list_clear", "query_hottub", "solar_status", "solar_detail", "solar_energy", "play_music", "control_music", "now_playing", "rate_music", "remember_music_preference", "update_magicmirror"],
+        terminal_tools=frozenset({"play_music", "control_music", "now_playing", "rate_music", "remember_music_preference", "update_magicmirror"}),
     ),
     # Every spoken or typed play (M43, docs/features/voice-music-control.md):
     # one tool, which searches, plays a strong match and verifies it, or
@@ -806,8 +813,9 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
     # request, not a guarantee, and a model can emit any name (sprint M4 —
     # the devops loop must never run web_search or fetch_url).
     offered = {d["function"]["name"] for d in agent_tool_defs or []}
-    # Per-run state for the tools (M43, tools.Turn): play_music's candidates.
-    turn = tools.Turn()
+    # Per-run state for the tools (M43, tools.Turn): play_music's candidates,
+    # for an agent that never speaks model text only (fix round 1, F3).
+    turn = tools.Turn() if agent.no_answer else None
     choice = {"tool_choice": "required"} if agent.tools_required and agent_tool_defs else {}
 
     system_prompt, max_rounds = prompt_and_rounds(agent)
@@ -1043,7 +1051,7 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                                 # (tools.TAKES_TURN: play_music).
                                 outcome = await tools.execute(
                                     fn_name, fn_args,
-                                    **({"turn": turn} if fn_name in tools.TAKES_TURN else {}))
+                                    **({"turn": turn} if fn_name in tools.TAKES_TURN and turn is not None else {}))
                                 result, failed = outcome.text, outcome.failed
                                 continue_turn = outcome.continue_turn
                     except (asyncio.CancelledError, GeneratorExit):

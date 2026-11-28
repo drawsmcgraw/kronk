@@ -123,8 +123,8 @@ def test_the_shadow_starts_after_the_live_answer(shadow_on):
     order = []
     real_live, real_decide = ts._play_music_live, ts.decide_sentence
 
-    async def live(req):
-        out = await real_live(req)
+    async def live(req, *a):            # combine_artist (M43 fix round 1)
+        out = await real_live(req, *a)
         order.append("live answered")
         return out
 
