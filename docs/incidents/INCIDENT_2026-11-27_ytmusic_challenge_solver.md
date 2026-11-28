@@ -112,6 +112,7 @@ is in deep standby or b11's cast discovery misses it.
 Also still open: the PO-token plugin (2.0.2) and server image (2.0.0) differ;
 MA warns on every load. Not the cause here; a separate one-variable bump of
 the `bgutil-pot-provider` image.
+Closed 2026-11-28 by work item M40 (server 2.0.2; `docs/sprint/M40-promote.md`).
 
 ## What would have caught it sooner
 

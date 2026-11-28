@@ -153,6 +153,10 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **The PO-token server matches its plugin** *(2026-11-28, work item
+  M40)* — `bgutil-pot-provider` moved from 2.0.0 to 2.0.2, the plugin
+  version Music Assistant installs; MA no longer warns of the mismatch
+  on each YouTube Music load. `docs/sprint/M40-promote.md`.
 - **YouTube Music streams again** *(2026-11-27)* — Music Assistant moved
   to stock 2.11.0b11, which installs yt-dlp 2026.11.23 and its fixed
   challenge solver; the wait on yt-dlp/ejs#80 is over. The daily canary
