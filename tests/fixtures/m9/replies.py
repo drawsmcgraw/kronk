@@ -70,8 +70,10 @@ class ToolService:
         return _Resp(*self._answer(url.split("?")[0].replace(self.url, "")))
 
 
-def model(messages, model_name, tools=None):
-    """Deterministic model: by the tools it is offered and the last message."""
+def model(messages, model_name, tools=None, **kw):
+    """Deterministic model: by the tools it is offered and the last message.
+    **kw: tool_choice, sent for the music agent since M43; the bytes a
+    route answers with do not depend on it."""
     async def gen():
         names = {t["function"]["name"] for t in (tools or [])}
         last = messages[-1]

@@ -396,20 +396,21 @@ def test_unreachable_model_elsewhere_is_debug_unchanged(app, path):
 # 4. tool_service outage
 
 def _music_model():
-    """home → play_music; coordinator → ask_home (the delegated path)."""
-    async def stream(messages, model, tools=None):
+    """music → play_music; coordinator → ask_music (the delegated path).
+    The home agent before M43."""
+    async def stream(messages, model, tools=None, **kw):
         names = _offered(tools)
         if "play_music" in names:
             yield _call("play_music", {"query": "jazz"})
-        elif "ask_home" in names:
-            yield _call("ask_home", {"query": "play jazz"})
+        elif "ask_music" in names:
+            yield _call("ask_music", {"query": "play jazz"})
         else:
             yield {"token": "?"}
         yield {"usage": {}}
     return patch("agents.llm.stream", new=stream)
 
 
-@pytest.mark.parametrize("route", ["home", "direct"])   # pinned, and delegated via ask_home
+@pytest.mark.parametrize("route", ["music", "direct"])   # pinned, and delegated via ask_music
 def test_tool_service_outage_on_voice_is_friendly(app, route):
     with _route(route), _music_model(), patch("tools.httpx.AsyncClient", new=DeadToolService()):
         out = ask(app, "/voice/api/chat", "play some jazz")
@@ -417,7 +418,7 @@ def test_tool_service_outage_on_voice_is_friendly(app, route):
     assert_speakable(out)
 
 
-@pytest.mark.parametrize("route", ["home", "direct"])
+@pytest.mark.parametrize("route", ["music", "direct"])
 def test_tool_service_outage_elsewhere_is_debug_unchanged(app, route):
     with _route(route), _music_model(), patch("tools.httpx.AsyncClient", new=DeadToolService()):
         out = ask(app, "/api/chat", "play some jazz")
@@ -456,7 +457,7 @@ def test_specialist_failure_reaches_the_coordinator_in_the_mounts_style(app, pat
 
     async def stream(messages, model, tools=None):
         names = _offered(tools)
-        if "play_music" in names:                     # the pinned home specialist
+        if "control_music" in names:                  # the pinned home specialist
             raise RuntimeError("LiteLLM returned 500: home model crashed")
         seen["system"] = messages[0]["content"]
         yield {"token": "The home controls aren't working right now."}

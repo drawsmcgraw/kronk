@@ -34,6 +34,13 @@ rows the gate calls messy changed their (route, rule) to direct/messy, in
 place (69 of them were direct/default already); every other row kept its
 (route, rule), and the gate's own utterances were appended.
 docs/sprint/M14-build.md lists the 83.
+
+Work item M43 made the third, a route change only: `music_url`,
+`music_another` and `music` route to the new `music` agent instead of
+`home` (one music path: a music agent plans every play). No pattern, rule
+or order changed. ROUTES below says so, and the fixture's 1531 rows of
+those three rules (music 345, music_url 7, music_another 1179) changed
+their route from home to music, in place; every row kept its rule.
 """
 import asyncio
 import itertools
@@ -57,10 +64,10 @@ ORDER = [
     "music", "mm_update", "mm_ops", "default",
 ]
 ROUTES = {
-    "lead_in": "direct", "talkie_explicit": "talkie", "direct_override": "direct", "music_url": "home",
+    "lead_in": "direct", "talkie_explicit": "talkie", "direct_override": "direct", "music_url": "music",
     "url": "research", "messy": "direct", "search_phrase": "research", "weather": "home",
     "playback": "home", "now_playing": "home", "rate": "home",
-    "music_another": "home", "taste": "home", "music": "home",
+    "music_another": "music", "taste": "home", "music": "music",
     "mm_update": "home", "mm_ops": "devops", "default": "direct",
 }
 

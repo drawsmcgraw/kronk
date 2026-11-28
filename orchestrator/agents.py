@@ -85,6 +85,8 @@ def _tool_narration(name: str, args: dict) -> str:
         return "reading Kronk's configuration..."
     if name == "generate_diagram":
         return "generating a diagram..."
+    if name == "play_music" and args.get("pick") is not None:
+        return "putting on that one..."
     if name == "play_music" and args.get("kind") == "another":
         return "trying something else..."
     if name == "play_music" and args.get("kind") == "genre":
@@ -155,6 +157,8 @@ def _terminal_speech(result: str, style: str = errors.DEBUG,
         return f"Now playing {line[len('Music playing: '):]}."
     if line.startswith("Music dry run: "):
         return line[len("Music dry run: "):]      # tool_service's sentence, as-is
+    if line.startswith("Music undecided: "):
+        return line[len("Music undecided: "):]    # tools.undecided_sentence, as-is (M43)
     if line.startswith("Station playing: "):
         return line[len("Station playing: "):]    # tools.py's sentence, as-is
     if line.startswith("Could not play music: "):
@@ -257,6 +261,18 @@ class AgentConfig:
     # other model can give (talkie, M24): on dev the coordinator answered
     # "ask talkie ..." itself 2 times in 10 and named the failure in 4.
     coordinator_fallback: bool = True
+    # Work item M43, both off except on the music agent. tools_required:
+    # every round is sent with tool_choice "required", so llama.cpp's grammar
+    # admits no reply without a tool call. no_answer: no round of this agent
+    # speaks the model's own text. Its tokens are held, never streamed, and
+    # every exit is a terminal tool's result, escalate, or this code-written
+    # sentence: for a round with no tool call, a repeated call, and an
+    # exhausted budget (in place of forced synthesis). When a tool left a
+    # sentence on the run's Turn (tools.Turn.closing), that one is said
+    # instead. Each such ending emits <agent>_no_tool_call with its cause and
+    # the model's text (decision #40: a false "Playing…" with no tool call).
+    tools_required: bool = False
+    no_answer: str = ""
 
     def __post_init__(self):
         if not self.model:
@@ -280,13 +296,31 @@ AGENTS: dict[str, AgentConfig] = {
     ),
     "home": AgentConfig(
         name="home",
-        description="Weather lookups, shopping list management, hot tub status, solar panel health and energy production (kWh), playing music and controlling playback (stop, pause, resume, skip, volume), and updating or upgrading the magic mirror",
-        routing_hint="weather, forecast, shopping list, hot tub, spa, solar, solar panels, inverters, play music, songs, albums, speakers, stop, pause, resume, skip, volume, updating the magic mirror",
+        # Playing music is the music agent's (M43); home keeps control.
+        description="Weather lookups, shopping list management, hot tub status, solar panel health and energy production (kWh), controlling music that is playing (stop, pause, resume, skip, volume, what's playing, thumbs up or down), and updating or upgrading the magic mirror. Playing music is ask_music",
+        routing_hint="weather, forecast, shopping list, hot tub, spa, solar, solar panels, inverters, speakers, stop, pause, resume, skip, volume, updating the magic mirror",
         icon="🏠",
         probe="tools",
         # system prompt: config/prompts/home.md
-        tool_names=["get_weather", "shopping_list_view", "shopping_list_add", "shopping_list_remove", "shopping_list_clear", "query_hottub", "solar_status", "solar_detail", "solar_energy", "play_music", "control_music", "now_playing", "rate_music", "remember_music_preference", "update_magicmirror"],
-        terminal_tools=frozenset({"play_music", "control_music", "now_playing", "rate_music", "remember_music_preference", "update_magicmirror"}),
+        tool_names=["get_weather", "shopping_list_view", "shopping_list_add", "shopping_list_remove", "shopping_list_clear", "query_hottub", "solar_status", "solar_detail", "solar_energy", "control_music", "now_playing", "rate_music", "remember_music_preference", "update_magicmirror"],
+        terminal_tools=frozenset({"control_music", "now_playing", "rate_music", "remember_music_preference", "update_magicmirror"}),
+    ),
+    # Every spoken or typed play (M43, docs/features/voice-music-control.md):
+    # one tool, which searches, plays a strong match and verifies it, or
+    # answers with candidates for one more round. Every round must call a
+    # tool, and nothing the model writes is ever spoken.
+    "music": AgentConfig(
+        name="music",
+        description="Playing music on the home speakers: an artist, album, song, playlist, radio station or genre, in any room. Not playback control (pause, skip, volume): that is ask_home",
+        routing_hint="play music, songs, albums, artists, playlists, radio stations",
+        icon="🎵",
+        probe="tools",
+        # system prompt: config/prompts/music.md
+        # round budget: config/tuning.yaml agent_loop.max_rounds.music (2)
+        tool_names=["play_music"],
+        terminal_tools=frozenset({"play_music"}),
+        tools_required=True,
+        no_answer=STRIPPED_REFUSAL,
     ),
     "assistant": AgentConfig(
         name="assistant",
@@ -695,6 +729,18 @@ def _end_generation(gen, timings: dict | None, **end_kw) -> dict:
     return counts
 
 
+def _no_answer(agent: "AgentConfig", turn: "tools.Turn", cause: str, model_text: str) -> str:
+    """The code-written ending of an agent with no_answer (M43): the
+    sentence a tool left on the Turn, else the agent's own. One event per
+    ending, `<agent>_no_tool_call` (music_no_tool_call), with the cause
+    (no_tool_call | duplicate_call | budget_exhausted) and the model's text,
+    so this is told apart from tool_service's refusal of the same words."""
+    emit(f"{agent.name}_no_tool_call", agent=agent.name, cause=cause,
+         after_candidates=turn.closing is not None, text=telemetry.text(model_text, 300))
+    logger.info("agent %s ended on its code-written answer (%s)", agent.name, cause)
+    return turn.closing or agent.no_answer
+
+
 def _empty_reply(agent: "AgentConfig", style: str) -> str:
     """The model streamed no token and no tool call: say so (M2 fix 1)."""
     emit("agent_empty_reply", agent=agent.name, model=agent.model)
@@ -760,6 +806,9 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
     # request, not a guarantee, and a model can emit any name (sprint M4 —
     # the devops loop must never run web_search or fetch_url).
     offered = {d["function"]["name"] for d in agent_tool_defs or []}
+    # Per-run state for the tools (M43, tools.Turn): play_music's candidates.
+    turn = tools.Turn()
+    choice = {"tool_choice": "required"} if agent.tools_required and agent_tool_defs else {}
 
     system_prompt, max_rounds = prompt_and_rounds(agent)
     # One reading of the clock per run: the date in the system text and the
@@ -818,12 +867,14 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
 
             try:
                 with gen.current():   # the LLM HTTP call hangs under this round
-                    async with aclosing(llm.stream(messages, agent.model, agent_tool_defs, **cap)) as chunks:
+                    async with aclosing(llm.stream(messages, agent.model, agent_tool_defs,
+                                                   **cap, **choice)) as chunks:
                         async for chunk in chunks:
                             if "token" in chunk:
                                 gen.first_token()
                                 round_content.append(chunk["token"])
-                                yield {"type": "token", "text": chunk["token"]}
+                                if not agent.no_answer:     # held: never spoken (M43)
+                                    yield {"type": "token", "text": chunk["token"]}
                             elif "tool_calls" in chunk:
                                 # NOTE: llm.stream yields tool_calls once at end-of-stream,
                                 # so this is NOT a first-token signal — don't mark TTFT here
@@ -872,6 +923,12 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                 eval_duration_ns=0,
             )
 
+            if not round_tool_calls and agent.no_answer:
+                last_round_text = _no_answer(agent, turn, "no_tool_call", "".join(round_content))
+                yield {"type": "token", "text": last_round_text}
+                yield {"type": "done", "model": agent.model, "ok": True, "terminal": "no_answer"}
+                return
+
             if not round_tool_calls:
                 # Stream ended with no tool_calls → final answer. Content already streamed.
                 last_round_text = "".join(round_content)
@@ -910,7 +967,8 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
             if retracted:
                 emit("round_content_retracted", agent=agent.name,
                      chars=len(retracted), preview=telemetry.text(retracted, 160))
-                yield {"type": "retract", "chars": len(retracted), "preview": retracted[:160]}
+                if not agent.no_answer:     # nothing was streamed to take back
+                    yield {"type": "retract", "chars": len(retracted), "preview": retracted[:160]}
             messages.append(_build_assistant_msg("".join(round_content), round_tool_calls))
 
             for call in round_tool_calls:
@@ -948,6 +1006,12 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                 # handler via tools.execute, or the delegation below), never
                 # read off the text (M2 fix 2).
                 failed = False
+                continue_turn = False
+                if key in seen_calls and agent.no_answer:
+                    last_round_text = _no_answer(agent, turn, "duplicate_call", retracted)
+                    yield {"type": "token", "text": last_round_text}
+                    yield {"type": "done", "model": agent.model, "ok": True, "terminal": "no_answer"}
+                    return
                 if key in seen_calls:
                     result = DUPLICATE_CALL_TEXT.format(tool=fn_name)
                 else:
@@ -975,8 +1039,13 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                                     result, delegated_terminal, failed = await run_delegated(
                                         sub, fn_args.get("query") or task, [])
                             else:
-                                outcome = await tools.execute(fn_name, fn_args)
+                                # The run's Turn goes only to the tools that read it
+                                # (tools.TAKES_TURN: play_music).
+                                outcome = await tools.execute(
+                                    fn_name, fn_args,
+                                    **({"turn": turn} if fn_name in tools.TAKES_TURN else {}))
                                 result, failed = outcome.text, outcome.failed
+                                continue_turn = outcome.continue_turn
                     except (asyncio.CancelledError, GeneratorExit):
                         tool_span.end(status_message="stopped: the request ended (deadline or client gone)")
                         raise
@@ -1006,8 +1075,10 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                         return
 
                     # Terminal tool: the result IS the answer — speak it and
-                    # end the turn (see AgentConfig.terminal_tools).
-                    if fn_name in agent.terminal_tools:
+                    # end the turn (see AgentConfig.terminal_tools). Unless
+                    # the result says not this time (ToolResult.continue_turn,
+                    # M43: play_music's candidates go back to the model).
+                    if fn_name in agent.terminal_tools and not continue_turn:
                         # Set the span output too — terminal turns otherwise
                         # end the agent span with output=None and the spoken
                         # answer is invisible in the trace (review P2.5).
@@ -1042,6 +1113,14 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                     "tool_call_id": call["id"],
                     "content":      result,
                 })
+
+        # Tool budget exhausted. An agent with no_answer (M43) ends on its
+        # code-written sentence: forced synthesis is free text.
+        if agent.no_answer:
+            last_round_text = _no_answer(agent, turn, "budget_exhausted", "".join(round_content))
+            yield {"type": "token", "text": last_round_text}
+            yield {"type": "done", "model": agent.model, "ok": True, "terminal": "no_answer"}
+            return
 
         # Tool budget exhausted: one final call with tools disabled to force
         # synthesis. Two guardrails from the 2026-06-12 budget-cliff incident

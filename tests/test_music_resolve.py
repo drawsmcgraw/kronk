@@ -86,9 +86,9 @@ def test_radio_station_lookup_gets_the_clean_name(music_env):
     "play https://youtu.be/5ooz4Ams8-w in the kitchen",
 ])
 @pytest.mark.asyncio
-async def test_music_links_pin_to_home(text):
+async def test_music_links_pin_to_the_music_agent(text):
     import routing
-    assert await routing._classify_inner(text) == ("home", "music_url")
+    assert await routing._classify_inner(text) == ("music", "music_url")
 
 
 @pytest.mark.parametrize("text", [

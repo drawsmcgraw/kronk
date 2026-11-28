@@ -9,7 +9,9 @@ Files (docs/features/config-directory.md has the full description):
   prompts/<name>.md  one per agent in agents.AGENTS and the coordinator.
                      Starts with a <!-- header --> comment, which is
                      stripped; the rest, minus leading and trailing blank
-                     lines, is the system prompt, byte for byte.
+                     lines, is the system prompt, byte for byte. An
+                     absent file takes its built-in default, with a
+                     warning (M43); present and invalid is an error.
   tuning.yaml        agent-loop budgets and the other orchestrator
                      numbers; schema: the Tuning model below.
   lead_in.yaml       the spoken lead-in ("ask Kronk to ...") that sends a
@@ -153,6 +155,9 @@ class MaxRounds(_Strict):
     coding: int | None = Field(None, **_ROUNDS)
     talkie: int | None = Field(None, **_ROUNDS)
     devops: int | None = Field(None, **_ROUNDS)
+    # One play_music call, and one more when the search answered with
+    # candidates (M43).
+    music: int | None = Field(2, **_ROUNDS)
 
     def for_agent(self, name: str) -> int:
         value = getattr(self, name, None) if name in type(self).model_fields else None
@@ -345,9 +350,17 @@ class Config:
     digests: dict[str, str] = field(default_factory=dict)   # file -> sha256[:12]
     env: dict[str, str] = field(default_factory=dict)       # env overrides in effect
     warnings: list["Problem"] = field(default_factory=list)  # loaded, but worth a look
+    # Prompts whose file is absent from the directory, running their built-in
+    # default (M43): /settings shows them as the code default, per file.
+    defaulted_prompts: set[str] = field(default_factory=set)
     # The parsed YAML of each file as loaded (step 2): which keys the file
     # sets, so /settings can tell a file value from a code default.
     data: dict[str, dict] = field(default_factory=dict)
+
+
+MISSING_FILE = "file is missing"      # config_files.read_text's message for an absent file
+PROMPT_DEFAULTED = ("file is missing; the built-in default prompt is in effect "
+                    "(save it on /settings to write the file)")
 
 
 def defaults() -> Config:
@@ -496,11 +509,24 @@ def load(base: Path | None = None) -> Config:
     digests: dict[str, str] = {}
     data: dict[str, dict] = {}
 
+    defaulted: set[str] = set()
     for name in prompt_defaults.PROMPTS:
         rel = f"{PROMPTS_DIR}/{name}.md"
         try:
             prompts[name], digests[rel] = _load_prompt(base, rel)
         except ConfigInvalid as e:
+            if [p.message for p in e.problems] == [MISSING_FILE]:
+                # A prompt file absent from a live directory takes its
+                # built-in default, like a key the code adds (M43): a deploy
+                # never writes a live file, so a new agent's prompt is absent
+                # until someone saves it on /settings. Without this, the
+                # deploy check refuses the tag, and a startup load past it
+                # would drop every live edit (a load with any problem runs
+                # on all the defaults). Present and invalid stays an error.
+                prompts[name] = prompt_defaults.PROMPTS[name]
+                defaulted.add(name)
+                warnings.append(Problem(rel, None, PROMPT_DEFAULTED))
+                continue
             problems += e.problems
         except Exception as e:          # RecursionError, MemoryError, a library bug
             problems.append(Problem(rel, None, config_files.unexpected(e)))
@@ -550,7 +576,8 @@ def load(base: Path | None = None) -> Config:
     if problems:
         raise ConfigInvalid(problems)
     return Config(prompts=prompts, tuning=tuning, source="files", lead_in=lead_in,
-                  voice=voice, digests=digests, env=env, warnings=warnings, data=data)
+                  voice=voice, digests=digests, env=env, warnings=warnings, data=data,
+                  defaulted_prompts=defaulted)
 
 
 def check_candidate(rel: str, text: str):

@@ -1,7 +1,7 @@
 {
 "meta": {
-"recorded": "2026-11-21T14:46:50Z",
-"rows": 1,
+"recorded": "2026-11-28T17:49:18Z",
+"rows": 3,
 "paths": [
 "live",
 "new"
@@ -16938,6 +16938,331 @@
 "playlists": [],
 "radio": []
 },
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"track\"], \"search_query\": \"Dancing in the Dark by Bruce Springsteen\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [
+{
+"uri": "ytmusic--kGmHoQDn://track/nCFTL4IO6t4",
+"name": "Dancing In the Dark",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "nCFTL4IO6t4",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bruce Springsteen"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/tKdk97y2Wjg",
+"name": "Streets of Philadelphia",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "tKdk97y2Wjg",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bruce Springsteen"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/9nAzUJvSRMI",
+"name": "Dancing In The Dark",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "9nAzUJvSRMI",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Spirit"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/gwlmB7OyJMA",
+"name": "Dancing In The Dark",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "gwlmB7OyJMA",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Pickin' On Series"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/F4kLScLFdws",
+"name": "Dancing In The Dark",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "F4kLScLFdws",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Hot Chip"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/KrGi8ODOWR0",
+"name": "My Hometown",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "KrGi8ODOWR0",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bruce Springsteen"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/vsmUD4X5umU",
+"name": "Dancing In The Dark",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "vsmUD4X5umU",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Braaten"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/8r9X_6TCiDE",
+"name": "Dancing In The Dark",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "8r9X_6TCiDE",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Stephanie Rainey"
+}
+]
+}
+],
+"playlists": [],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"track\"], \"search_query\": \"Dancing in the Dark\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [
+{
+"uri": "ytmusic--kGmHoQDn://track/nCFTL4IO6t4",
+"name": "Dancing In the Dark",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "nCFTL4IO6t4",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bruce Springsteen"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/Xm2c0L-Xgdg",
+"name": "Dancing in the Dark",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "Xm2c0L-Xgdg",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "A2O"
+},
+{
+"name": "A2O SOUL"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/SyTSxVz85bc",
+"name": "Dancing In The Dark",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "SyTSxVz85bc",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Maya Silver"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/2NowW0KSyD4",
+"name": "Dancing In The Dark",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "2NowW0KSyD4",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Haunt Me"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/VTR7IdP_TDw",
+"name": "DANCING IN THE DARK",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VTR7IdP_TDw",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "VANESSA"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/VTM6Azmd5YU",
+"name": "Dancing In The Dark",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VTM6Azmd5YU",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Tinlicker"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/HCuf-_bwh3Q",
+"name": "Dancing in the Dark",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "HCuf-_bwh3Q",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "The Novatones"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/O1QVDIL12pU",
+"name": "Dancing In The Dark (From The \"Home\" Soundtrack)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "O1QVDIL12pU",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Rihanna"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/JiDeN4h6eQk",
+"name": "Dancing In The Dark (From The \"Home\" Soundtrack)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "JiDeN4h6eQk",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Rihanna"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/jJakTA38BW4",
+"name": "Dancing In the Dark - Deep House",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "jJakTA38BW4",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "House of Legends"
+}
+]
+}
+],
+"playlists": [],
+"radio": []
+},
 "[\"music/search\", {\"limit\": 10, \"media_types\": [\"track\"], \"search_query\": \"Don't Stop Me Now by Queen\"}]": {
 "artists": [],
 "albums": [],
@@ -19944,6 +20269,365 @@
 "playlists": [],
 "radio": []
 },
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"track\"], \"search_query\": \"Spirit on the Water by Bob Dylan\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [
+{
+"uri": "ytmusic--kGmHoQDn://track/S3jqaMqz_XQ",
+"name": "Spirit on the Water",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "S3jqaMqz_XQ",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/ozKv_Nmgrkw",
+"name": "The Water Is Wide",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "ozKv_Nmgrkw",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/p4r07qnxqto",
+"name": "Spirit on the Water",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "p4r07qnxqto",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Denny Freeman"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/E8slILl1v1w",
+"name": "High Water (For Charley Patton)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "E8slILl1v1w",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/pjuJT-FHLs4",
+"name": "Canadee-I-O",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "pjuJT-FHLs4",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/9zW2QKyUHWI",
+"name": "IN THE BEGINNING",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "9zW2QKyUHWI",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Steve TheMan Wright"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/MGeP2GDlGyo",
+"name": "A Hard Rain's A-Gonna Fall",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MGeP2GDlGyo",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/JncbFS5ek74",
+"name": "Girl from the North Country",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "JncbFS5ek74",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/IzaXlq1Pdmk",
+"name": "Shelter from the Storm",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "IzaXlq1Pdmk",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/ZxxmZ08Sau8",
+"name": "River Theme",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "ZxxmZ08Sau8",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+}
+],
+"playlists": [],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"track\"], \"search_query\": \"Spirit on the Water\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [
+{
+"uri": "library://track/4105",
+"name": "Spirit On The Water",
+"media_type": "track",
+"provider": "library",
+"item_id": "4105",
+"provider_mappings": [
+{
+"provider_domain": "filesystem_local"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/S3jqaMqz_XQ",
+"name": "Spirit on the Water",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "S3jqaMqz_XQ",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/Pp4X5_h0qys",
+"name": "Spirit Of The Water",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "Pp4X5_h0qys",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Camel"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/HCC5pI4xdkY",
+"name": "Living Waters",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "HCC5pI4xdkY",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Hlengiwe Mhlaba"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/4PHZ_SnIBMA",
+"name": "Oceans (Where Feet May Fail)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "4PHZ_SnIBMA",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Hillsong UNITED"
+},
+{
+"name": "TAYA"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/oV3TUDlidRY",
+"name": "Born of Water, Born of Spirit",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "oV3TUDlidRY",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Jhun Ma"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/LhC6Wufa-jY",
+"name": "Living Water",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "LhC6Wufa-jY",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Shane & Shane"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/1th5QBIrMT0",
+"name": "Aang Becomes Ocean (from “Avatar: The Last Airbender - Book 1: Water” soundtrack)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "1th5QBIrMT0",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Jeremy Zuckerman"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/kfKHf4Y-vEM",
+"name": "Spirit Water",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "kfKHf4Y-vEM",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Official Blesser"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/IxmCJMjwNh0",
+"name": "Water Spirit",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "IxmCJMjwNh0",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "WeGlobe"
+}
+]
+}
+],
+"playlists": [],
+"radio": []
+},
 "[\"music/search\", {\"limit\": 10, \"media_types\": [\"track\"], \"search_query\": \"The Girl with the Sun in Her Head by Orbital\"}]": {
 "artists": [],
 "albums": [],
@@ -20160,6 +20844,334 @@
 "artists": [
 {
 "name": "Orbital"
+}
+]
+}
+],
+"playlists": [],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"track\"], \"search_query\": \"Thunder on the Mountain by Bob Dylan\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [
+{
+"uri": "ytmusic--kGmHoQDn://track/zxxjD3ZWZeg",
+"name": "Thunder on the Mountain",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "zxxjD3ZWZeg",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/1C3ljnv1vCg",
+"name": "Ain't Talkin'",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "1C3ljnv1vCg",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/xG-0M4VL0rE",
+"name": "Waitin' For You",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "xG-0M4VL0rE",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/MGeP2GDlGyo",
+"name": "A Hard Rain's A-Gonna Fall",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MGeP2GDlGyo",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/waziEE3y4Os",
+"name": "Why Was I Born",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "waziEE3y4Os",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/zDgcSP7Eb00",
+"name": "Honest with Me",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "zDgcSP7Eb00",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/mPtTlsDBNUE",
+"name": "Crash on the Levee",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "mPtTlsDBNUE",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+},
+{
+"name": "The Band"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/ye65CjwpjMg",
+"name": "Sittin' on Top of the World",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "ye65CjwpjMg",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/JncbFS5ek74",
+"name": "Girl from the North Country",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "JncbFS5ek74",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+}
+],
+"playlists": [],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"track\"], \"search_query\": \"Thunder on the Mountain\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [
+{
+"uri": "library://track/4102",
+"name": "Thunder On The Mountain",
+"media_type": "track",
+"provider": "library",
+"item_id": "4102",
+"provider_mappings": [
+{
+"provider_domain": "filesystem_local"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/zxxjD3ZWZeg",
+"name": "Thunder on the Mountain",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "zxxjD3ZWZeg",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/VTZb92UVzu8",
+"name": "Thunder on the Mountain",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VTZb92UVzu8",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Wanda Jackson"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/li-Cywt682I",
+"name": "Thunder on the Mountain",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "li-Cywt682I",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Mick Farren"
+},
+{
+"name": "Andy Colquhoun"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/eWubnTqVqjI",
+"name": "Thunder on the Mountain",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "eWubnTqVqjI",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Black Ember Riders"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/rAiniUVugsc",
+"name": "Thunder In The Mountains",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "rAiniUVugsc",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Toyah"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/INFEdi02YMw",
+"name": "Fire on the Mountain",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "INFEdi02YMw",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "The Marshall Tucker Band"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/IGK7QgZIzQQ",
+"name": "Walhalla Calling Norse Thunder on the Mountain (Outlaw Country Rap)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "IGK7QgZIzQQ",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Viking Souls Warborn"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/U-bxDUT2dh8",
+"name": "Walhalla Calling Norse Thunder on the Mountain (Outlaw Country Rap)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "U-bxDUT2dh8",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Viking Souls Warborn"
 }
 ]
 }
@@ -24109,6 +25121,7 @@
 ]
 }
 ],
+"[\"music/tracks/library_items\", {\"limit\": 25, \"search\": \"Dancing in the Dark\"}]": [],
 "[\"music/tracks/library_items\", {\"limit\": 25, \"search\": \"Don't stop me now\"}]": [],
 "[\"music/tracks/library_items\", {\"limit\": 25, \"search\": \"Dr. Dre\"}]": [],
 "[\"music/tracks/library_items\", {\"limit\": 25, \"search\": \"Jazz Music\"}]": [
@@ -24752,6 +25765,25 @@
 ]
 }
 ],
+"[\"music/tracks/library_items\", {\"limit\": 25, \"search\": \"Spirit on the Water\"}]": [
+{
+"uri": "library://track/4105",
+"name": "Spirit On The Water",
+"media_type": "track",
+"provider": "library",
+"item_id": "4105",
+"provider_mappings": [
+{
+"provider_domain": "filesystem_local"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
+}
+]
+}
+],
 "[\"music/tracks/library_items\", {\"limit\": 25, \"search\": \"The Girl with the Sun in Her Head\"}]": [
 {
 "uri": "library://track/1520",
@@ -24787,6 +25819,25 @@
 "artists": [
 {
 "name": "Orbital"
+}
+]
+}
+],
+"[\"music/tracks/library_items\", {\"limit\": 25, \"search\": \"Thunder on the Mountain\"}]": [
+{
+"uri": "library://track/4102",
+"name": "Thunder On The Mountain",
+"media_type": "track",
+"provider": "library",
+"item_id": "4102",
+"provider_mappings": [
+{
+"provider_domain": "filesystem_local"
+}
+],
+"artists": [
+{
+"name": "Bob Dylan"
 }
 ]
 }

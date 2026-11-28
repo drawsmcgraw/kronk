@@ -1,4 +1,5 @@
-"""Music requests pin to the home agent (2026-10-05, MUSIC_ROUTING_PIN_PLAN).
+"""Music requests pin to the music agent (2026-10-05, MUSIC_ROUTING_PIN_PLAN;
+the home agent before work item M43).
 
 The three phrasings from the incidents are the positives; the negatives
 protect the coordinator's own tools (news brief) and the other pins.
@@ -23,8 +24,8 @@ import routing
     "play something from the nas",
 ])
 @pytest.mark.asyncio
-async def test_music_requests_pin_to_home(text):
-    assert await routing._classify_inner(text) == ("home", "music"), text
+async def test_music_requests_pin_to_the_music_agent(text):
+    assert await routing._classify_inner(text) == ("music", "music"), text
 
 
 @pytest.mark.parametrize("text", [

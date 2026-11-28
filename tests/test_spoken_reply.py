@@ -42,11 +42,13 @@ class Recorder:
         self.calls = []
         self.script = {k: list(v) for k, v in (script or {}).items()}
 
-    def __call__(self, messages, model, tools_arg=None):
+    def __call__(self, messages, model, tools_arg=None, **kw):
         names = {t["function"]["name"] for t in (tools_arg or [])}
         if any(n.startswith("ask_") for n in names):
             who = "coordinator"
-        elif "play_music" in names or "get_weather" in names:
+        elif "play_music" in names:          # the music agent (M43)
+            who = "music"
+        elif "get_weather" in names:
             who = "home"
         else:
             who = "other"
@@ -103,23 +105,23 @@ def test_line_stays_last_after_a_specialist_failure_block(client):
     """A routed specialist that fails falls through to the coordinator with
     a failure block appended to system_extra; the spoken line still comes
     after it, and the text before the line equals the typed request's."""
-    script = {"home": ["error"]}
+    script = {"music": ["error"]}          # "play some jazz" is the music agent's (M43)
     # The failure block is worded by error style (friendly on voice by
     # default), so both requests are rendered in the same style here.
     with patch.dict(os.environ, {"ERROR_STYLE": "friendly", "ERROR_STYLE_VOICE": "friendly"}):
         _, typed = _run(client, "api_chat", "play some jazz", script)
         _, spoken = _run(client, "voice_api_chat", "play some jazz", script)
     [t], [s] = typed.systems("coordinator"), spoken.systems("coordinator")
-    assert "home" in t and LINE not in t
+    assert "music" in t and LINE not in t
     assert s == t + "\n\n" + LINE
 
 
 # ── Criterion 15: the coordinator only ───────────────────────────────────────
 
 def test_routed_specialist_does_not_get_the_line(client):
-    _, rec = _run(client, "voice_api_chat", "play some jazz")    # rule music -> home
-    assert rec.systems("home"), rec.calls
-    assert all(LINE not in s for s in rec.systems("home"))
+    _, rec = _run(client, "voice_api_chat", "play some jazz")    # rule music -> music (M43)
+    assert rec.systems("music"), rec.calls
+    assert all(LINE not in s for s in rec.systems("music"))
     assert not rec.systems("coordinator")
 
 

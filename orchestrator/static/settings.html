@@ -189,6 +189,7 @@ function fileCard(f) {
   if (f.differs_from_effect) badges.push(el('span', { class: 'badge err' }, 'file differs from what is in effect'));
   if (f.dev && f.dev.differs) badges.push(el('span', { class: 'badge dev' }, 'dev differs'));
   if (f.error) badges.push(el('span', { class: 'badge err' }, f.error));
+  if (f.absent) badges.push(el('span', { class: 'badge warn' }, 'no file: the code default is in effect'));
   const body = [el('div', { class: 'muted' }, `${f.description} · ${f.size_bytes ?? '?'} of ${f.limit_bytes} bytes · last change ${when(f.last_change)}` +
     (f.last_change ? ` “${f.last_change.subject}”` : ''))];
   if (f.git_error) body.push(el('div', { class: 'msg bad' }, f.git_error));

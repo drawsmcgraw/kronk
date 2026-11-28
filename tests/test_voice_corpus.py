@@ -30,10 +30,10 @@ ROWS = [json.loads(line) for line in CORPUS.read_text().splitlines() if line.str
 # The 17 outcomes of routing._classify_inner, in order (plan C4 / M7; the
 # lead-in first since M19; the messy gate after url since M14).
 RULES = {
-    "lead_in": "direct", "talkie_explicit": "talkie", "direct_override": "direct", "music_url": "home",
+    "lead_in": "direct", "talkie_explicit": "talkie", "direct_override": "direct", "music_url": "music",
     "url": "research", "messy": "direct", "search_phrase": "research", "weather": "home",
     "playback": "home", "now_playing": "home", "rate": "home",
-    "music_another": "home", "taste": "home", "music": "home",
+    "music_another": "music", "taste": "home", "music": "music",
     "mm_update": "home", "mm_ops": "devops", "default": "direct",
 }
 TIERS = {"ha_local", "kronk"}

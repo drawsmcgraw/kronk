@@ -20,14 +20,19 @@ async def stream(
     model: str,
     tools: list[dict] | None = None,
     max_tokens: int | None = None,
+    tool_choice: str = "auto",
 ) -> AsyncIterator[dict]:
     """Streaming chat completion, holding the model server's lock for the
     whole generation (sprint M9 step 2; model_lock). Yields what
     _stream_body yields. With MODEL_LOCK=pipeline (rollback) no lock is
     taken here: main._run_pipeline holds the pipeline-wide one instead.
     max_tokens caps the generation (M24: config/voice.yaml
-    max_reply_tokens); None sends no cap."""
+    max_reply_tokens); None sends no cap. tool_choice is sent with tools:
+    "auto" everywhere but an agent with tools_required ("required", M43:
+    llama.cpp's grammar then admits no reply without a tool call)."""
     cap = {"max_tokens": max_tokens} if max_tokens is not None else {}
+    if tool_choice != "auto":
+        cap["tool_choice"] = tool_choice
     if model_lock.mode() == "pipeline":
         async for chunk in _stream_body(messages, model, tools, **cap):
             yield chunk
@@ -43,6 +48,7 @@ async def _stream_body(
     model: str,
     tools: list[dict] | None = None,
     max_tokens: int | None = None,
+    tool_choice: str = "auto",
 ) -> AsyncIterator[dict]:
     """Streaming chat completion.
 
@@ -73,7 +79,7 @@ async def _stream_body(
     }
     if tools:
         payload["tools"] = tools
-        payload["tool_choice"] = "auto"
+        payload["tool_choice"] = tool_choice
     if max_tokens is not None:
         payload["max_tokens"] = max_tokens
 

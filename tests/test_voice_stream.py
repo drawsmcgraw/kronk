@@ -52,17 +52,18 @@ def words(text):
 
 class Model:
     """agents.llm.stream stand-in. Each agent (coordinator: offered ask_*;
-    home: offered play_music) plays its list of rounds in order. A round is
+    music: offered play_music, M43; home: offered control_music) plays its
+    list of rounds in order. A round is
     a dict: tokens (str, streamed word by word), call (tool, args) or
     raise_after (raise once the tokens are out)."""
 
     def __init__(self, **rounds):
         self.rounds = {k: list(v) for k, v in rounds.items()}
 
-    def __call__(self, messages, model, tools_arg=None):
+    def __call__(self, messages, model, tools_arg=None, **kw):
         names = {t["function"]["name"] for t in (tools_arg or [])}
         who = "coordinator" if any(n.startswith("ask_") for n in names) else (
-            "home" if "play_music" in names else "other")
+            "music" if "play_music" in names else "home" if "control_music" in names else "other")
         r = self.rounds.get(who, []).pop(0) if self.rounds.get(who) else {"tokens": f"{who} answer."}
 
         async def gen():
@@ -207,14 +208,29 @@ def test_a_retract_inside_the_held_text_removes_it_before_anything_is_sent():
     assert buf.unhonoured == []
 
 
+# A request the weather rule pins to home, whose model then calls a terminal
+# tool: the streamed-preamble cases below need a specialist that streams.
+# (Before M43 they used home's play_music; the music agent streams nothing.)
+HOME_TEXT = "what's the weather like"
+HOME_CALL = ("control_music", {"action": "pause"})
+
+
 def test_tool_round_preamble_is_never_spoken(client):
-    """The home agent writes a preamble, then calls play_music (terminal):
+    """The home agent writes a preamble, then calls a terminal tool:
     the preamble is retracted while held; only the tool's sentence is spoken."""
-    model = Model(home=[{"tokens": "Let me find some jazz for you. ",
-                         "call": ("play_music", {"query": "jazz"})}])
-    r = post(client, "play some jazz", env=ON, model=model)
+    model = Model(home=[{"tokens": "Let me find some jazz for you. ", "call": HOME_CALL}])
+    r = post(client, HOME_TEXT, env=ON, model=model)
     got = contents(r)
     assert not any("Let me" in c for c in got)
+    assert got == [OK["/music/control"][1]["detail"]]
+
+
+def test_music_agent_preamble_is_never_streamed(client):
+    """M43: the music agent's tokens are held, never streamed, so its
+    preamble is neither spoken nor retracted; only the tool's sentence is."""
+    model = Model(music=[{"tokens": "Let me find some jazz for you. ",
+                          "call": ("play_music", {"query": "jazz"})}])
+    got = contents(post(client, "play some jazz", env=ON, model=model))
     assert got == [OK["/music"][1]["detail"]]
 
 
@@ -254,9 +270,9 @@ def test_unhonoured_retract_is_logged_and_on_the_trace(client, caplog):
     exporter = InMemorySpanExporter()
     telemetry.enable_for_tests(exporter)
     caplog.set_level(logging.INFO, logger="kronk.events")
-    model = Model(home=[{"tokens": PREAMBLE + " ", "call": ("play_music", {"query": "jazz"})}])
+    model = Model(home=[{"tokens": PREAMBLE + " ", "call": HOME_CALL}])
     try:
-        got = contents(post(client, "play some jazz", env=ON, model=model))
+        got = contents(post(client, HOME_TEXT, env=ON, model=model))
     finally:
         telemetry.ENABLED = False
     assert got[0] == "First I check."                        # leaked: it was sent
@@ -275,12 +291,12 @@ def test_unhonoured_retract_is_logged_and_on_the_trace(client, caplog):
 
 
 def test_a_wider_hold_keeps_the_whole_preamble(client):
-    model = Model(home=[{"tokens": PREAMBLE + " ", "call": ("play_music", {"query": "jazz"})}])
+    model = Model(home=[{"tokens": PREAMBLE + " ", "call": HOME_CALL}])
     wide = config_loader.current().voice.model_copy(
         update={"stream": config_loader.VoiceStream(hold_sentences=3)})
     with patch.object(config_loader.current(), "voice", wide):
-        got = contents(post(client, "play some jazz", env=ON, model=model))
-    assert got == [OK["/music"][1]["detail"]]
+        got = contents(post(client, HOME_TEXT, env=ON, model=model))
+    assert got == [OK["/music/control"][1]["detail"]]
 
 
 # ── Criterion 6: blocks at pipeline level ────────────────────────────────────
@@ -307,7 +323,7 @@ SHORT = {
     "one sentence": dict(text=QUESTION, model=lambda: Model(coordinator=[{"tokens": "It moves heat."}])),
     "direct dispatch": dict(text="pause", model=lambda: Model()),
     "terminal tool": dict(text="play some jazz", model=lambda: Model(
-        home=[{"tokens": "", "call": ("play_music", {"query": "jazz"})}])),
+        music=[{"tokens": "", "call": ("play_music", {"query": "jazz"})}])),
     "friendly failure (direct, tool_service down)": dict(
         text="pause", model=lambda: Model(), tools=lambda: FakeToolService(down=True)),
     "friendly failure (model unreachable)": dict(
@@ -402,14 +418,14 @@ def test_trace_holds_the_final_reply_without_retracted_text(client):
     for name, env in (("on", ON), ("off", OFF)):
         exporter = InMemorySpanExporter()
         telemetry.enable_for_tests(exporter)
-        model = Model(home=[{"tokens": "Let me look. ", "call": ("play_music", {"query": "jazz"})}])
+        model = Model(home=[{"tokens": "Let me look. ", "call": HOME_CALL}])
         try:
-            post(client, "play some jazz", env=env, model=model)
+            post(client, HOME_TEXT, env=env, model=model)
         finally:
             telemetry.ENABLED = False
         root = next(s for s in exporter.get_finished_spans() if s.name == "pipeline.shim")
         out[name] = root.attributes.get("kronk.output_chars")
-    assert out["on"] == out["off"] == len(OK["/music"][1]["detail"])
+    assert out["on"] == out["off"] == len(OK["/music/control"][1]["detail"])
 
 
 # ── Criterion 12: the switch ─────────────────────────────────────────────────

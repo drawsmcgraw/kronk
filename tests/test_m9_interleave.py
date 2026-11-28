@@ -321,6 +321,9 @@ async def _collect(orch, text, said="same", voice=False):
 
 # ── Criterion 12: same bytes as before M9, request run alone ─────────────────
 
+M43_AGENT_LABELS = ["terminal|message"]
+
+
 def test_every_route_sends_the_bytes_it_sent_before_m9(app, monkeypatch):
     import sys
     sys.path.insert(0, str(FIXTURE.parent))
@@ -334,6 +337,16 @@ def test_every_route_sends_the_bytes_it_sent_before_m9(app, monkeypatch):
         now = replies_mod.run_all(app)
     before = json.loads(FIXTURE.read_text())
     assert set(now) == set(before)
+    # Work item M43: "play some jazz" routes to the music agent, not home.
+    # The web UI's stream names the agent in three labels; nothing else in
+    # any route's bytes changes. The fixture is not regenerated.
+    for k in M43_AGENT_LABELS:
+        for old, new in (('"fetching_delegate_home"', '"fetching_delegate_music"'),
+                         ('"home agent working..."', '"music agent working..."'),
+                         ('"let me ask the home agent about that"', '"let me ask the music agent about that"'),
+                         ('"delegate_home"', '"delegate_music"'), ('"home agent"', '"music agent"')):
+            assert before[k].count(old) == 1, (k, old)
+            before[k] = before[k].replace(old, new)
     differ = [k for k in before if now[k] != before[k]]
     if differ:
         import difflib

@@ -247,18 +247,26 @@ TOOL_DEFINITIONS = [
                 "('some deep house', 'something chill', 'jazz', 'some music') "
                 "pass kind 'genre' and Kronk picks something the household "
                 "likes. For 'not that' / 'something else' right after Kronk "
-                "picked, pass kind 'another'."
+                "picked, pass kind 'another'. When the search cannot decide, "
+                "it answers with numbered candidates: call it again with pick."
             ),
             "parameters": {
                 "type": "object",
                 "properties": {
                     "query": {
                         "type": "string",
-                        "description": "What to play — artist, album, song, playlist, radio station, or genre "
-                                       "(e.g. 'Pink Floyd', 'Wish You Were Here', 'Hotel Costes'). Pass the "
+                        "description": "The title or name to play — album, song, playlist, radio station, "
+                                       "genre, or the artist when the artist is what to play (e.g. 'Pink "
+                                       "Floyd', 'Wish You Were Here', 'Hotel Costes'); never the artist of a "
+                                       "named song or album, which goes in artist. Pass the "
                                        "whole name as the user said it; never shorten it or drop words. "
                                        "Write numbers as digits: 'ninety's' → '90s', 'two thousands' → "
                                        "'2000s', 'nineteen eighty four' → '1984'.",
+                    },
+                    "artist": {
+                        "type": "string",
+                        "description": "Who the song or album is by, when the user said ('by Bob Dylan' → "
+                                       "'Bob Dylan'). Omit otherwise.",
                     },
                     "media_type": {
                         "type": "string",
@@ -280,6 +288,11 @@ TOOL_DEFINITIONS = [
                     "player": {
                         "type": "string",
                         "description": "Which speaker OR room to play in, exactly as the user said it (e.g. 'the office', 'kitchen', 'sonos move'). Omit when the user named none.",
+                    },
+                    "pick": {
+                        "type": "integer",
+                        "description": "Only after play_music answered with numbered candidates: the number "
+                                       "of the one the user meant. Omit otherwise.",
                     },
                 },
                 "required": ["query"],
@@ -498,9 +511,30 @@ TOOL_DEFINITIONS = [
 @dataclass(frozen=True)
 class ToolResult:
     """What execute() hands the agent loop: the text the model reads, and
-    whether the code that produced it reported a failure."""
+    whether the code that produced it reported a failure.
+
+    continue_turn (work item M43): a terminal tool's result that is not the
+    answer this time. The loop hands it back to the model for one more round
+    instead of speaking it. Only play_music's candidate list sets it; the
+    default keeps every other result of a terminal tool terminal."""
     text: str
     failed: bool = False
+    continue_turn: bool = False
+
+
+@dataclass
+class Turn:
+    """Per-run state for the tools of one agent run (M43). The loop makes
+    one per run_stream and passes it to execute(); only play_music reads or
+    writes it, so the loop stays free of music rules. tool_service stays
+    stateless. Outside an agent run (direct dispatch) there is none, and
+    play_music behaves as before M43.
+
+    closing: the sentence the loop says, in place of the agent's no_answer,
+    when the turn ends without a terminal result (set with the candidates)."""
+    candidates: list[dict] | None = None    # the last list offered, numbered from 1
+    undecided: int = 0                      # undecided searches this turn
+    closing: str | None = None
 
 
 def failure(text: str) -> ToolResult:
@@ -737,11 +771,78 @@ async def _tool_query_hottub(client: httpx.AsyncClient, args: dict) -> str | Too
     return failure("[Hot tub status unavailable]")
 
 
-async def _tool_play_music(client: httpx.AsyncClient, args: dict) -> str | ToolResult:
+# Work item M43: a search with candidates and no winner (the music agent's
+# play_music only). The first in a turn goes back to the model as a numbered
+# list; the model picks by number. A second undecided search, a pick with no
+# list in the turn, or a number out of range ends the turn on this sentence.
+UNDECIDED_SENTENCE = "I couldn't tell which one you meant."
+MAX_CANDIDATES = 5
+
+
+def _cand_label(c: dict) -> str:
+    return " by ".join(x for x in (c.get("name"), c.get("artist")) if x) or str(c.get("uri"))
+
+
+def undecided_sentence(candidates: list[dict] | None) -> str:
+    """"I couldn't tell which one you meant. The closest were A by X and B by Y." """
+    top = [_cand_label(c) for c in (candidates or [])[:2]]
+    if len(top) == 2:
+        return f"{UNDECIDED_SENTENCE} The closest were {top[0]} and {top[1]}."
+    if top:
+        return f"{UNDECIDED_SENTENCE} The closest was {top[0]}."
+    return UNDECIDED_SENTENCE
+
+
+def _undecided_end(turn: "Turn | None") -> ToolResult:
+    return failure(f"[Music undecided: {undecided_sentence(turn.candidates if turn else None)}]")
+
+
+def _words(text: str) -> str:
+    return " ".join("".join(ch if ch.isalnum() else " " for ch in text).split()).casefold()
+
+
+def strip_artist(query: str, artist: str | None) -> str:
+    """The query without a trailing " by <artist>" when that is the artist
+    passed (M43): "Spirit on the Water by Bob Dylan" with artist "Bob Dylan"
+    searches worse than either form alone (music_resolve.normalize makes the
+    whole query the name). String work, no pattern: tools.py holds no regex
+    (tests/test_mm_update_pin.py)."""
+    if not artist:
+        return query
+    i = query.lower().rfind(" by ")
+    if i > 0 and _words(query[i + 4:]) == _words(artist):
+        return query[:i].rstrip()
+    return query
+
+
+async def _tool_play_music(client: httpx.AsyncClient, args: dict, turn: "Turn | None" = None) -> str | ToolResult:
     query = (args.get("query") or "").strip()
+    pick = args.get("pick")
+    if turn is not None and pick is not None:
+        # A pick maps through this turn's list; an item the turn did not
+        # offer cannot be named at all.
+        cands = turn.candidates or []
+        if isinstance(pick, bool) or not isinstance(pick, (int, float)) or int(pick) != pick \
+                or not 1 <= int(pick) <= len(cands):
+            emit("music_pick_refused", pick=str(pick)[:20], offered=len(cands))
+            return _undecided_end(turn)
+        chosen = cands[int(pick) - 1]
+        query = query or chosen.get("name") or "pick"
+    else:
+        chosen = None
     if not query:
         return failure("[play_music error: query is required]")
+    artist = (args.get("artist") or "").strip() or None
+    query = strip_artist(query, artist)
     payload: dict = {"query": query}
+    if artist:
+        payload["artist"] = artist
+    if chosen is not None:
+        payload["pick"] = {k: chosen[k] for k in ("uri", "media_type", "name", "artist", "providers")
+                           if chosen.get(k) is not None}
+    elif turn is not None and args.get("kind") != "another":
+        # "Not that" resolves no name: no candidates to ask for.
+        payload["candidates"] = MAX_CANDIDATES
     if args.get("media_type"):
         payload["media_type"] = args["media_type"]
     if args.get("player"):
@@ -767,6 +868,22 @@ async def _tool_play_music(client: httpx.AsyncClient, args: dict) -> str | ToolR
     resp = await client.post(f"{TOOL_SERVICE_URL}/music", json=payload)
     if resp.status_code == 200:
         info = resp.json()
+        if info.get("status") == "undecided" and turn is not None:
+            cands = [c for c in info.get("candidates") or [] if isinstance(c, dict) and c.get("uri")]
+            cands = cands[:MAX_CANDIDATES]
+            turn.undecided += 1
+            if turn.undecided > 1 or not cands:
+                turn.candidates = cands or turn.candidates
+                return _undecided_end(turn)
+            turn.candidates = cands
+            turn.closing = undecided_sentence(cands)
+            lines = [f"{i}. {c.get('media_type')} {_cand_label(c)}"
+                     + (f" ({', '.join(c['providers'])})" if c.get("providers") else "")
+                     for i, c in enumerate(cands, 1)]
+            return ToolResult(
+                "[Music candidates: the search could not decide; nothing is playing. Call play_music "
+                "again with pick set to the number of the one the user meant.]\n" + "\n".join(lines),
+                continue_turn=True)
         if info.get("dry_run"):
             # tool_service's MUSIC_DRY_RUN (the dev path): nothing played.
             # Its sentence says so; never render this as "Music playing".
@@ -1054,10 +1171,14 @@ READ_ONLY_TOOLS = frozenset({
 })
 
 
-async def execute(name: str, args: dict) -> ToolResult:
+# Handlers that take the run's Turn (M43). Every other handler is (client, args).
+TAKES_TURN = frozenset({"play_music"})
+
+
+async def execute(name: str, args: dict, turn: Turn | None = None) -> ToolResult:
     """Execute a named tool: its text for the model's context, and whether
     it failed — as the handler reported it, or because it raised or does
-    not exist."""
+    not exist. `turn` is the agent run's Turn (M43); None outside one."""
     handler = _HANDLERS.get(name)
     if handler is None:
         return failure(f"[Unknown tool: {name}]")
@@ -1067,7 +1188,7 @@ async def execute(name: str, args: dict) -> ToolResult:
     try:
         timeout = config_loader.current().tuning.tool_timeouts.for_tool(name)
         async with httpx.AsyncClient(timeout=timeout) as client:
-            out = await handler(client, args)
+            out = await (handler(client, args, turn) if name in TAKES_TURN else handler(client, args))
     except Exception as e:
         emit("tool_error", tool=name, error=str(e))
         logger.warning("Tool %s failed: %s", name, e)

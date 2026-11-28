@@ -397,7 +397,7 @@ ANIME = "Play Anime Pop Radio. That's probably about it. Everything is pretty we
 def test_coordinator_gets_the_whole_transcript(client, mount):
     """Criteria 5, 6 and 9: on every mount the same, the coordinator gets
     the whole transcript with its full tool menu, and extracts the request."""
-    model = scripted(home_call=("play_music", {"query": "Anime Pop", "media_type": "radio"}))
+    model = scripted(home_call=("play_music", {"query": "Anime Pop", "media_type": "radio"}), ask="ask_music")
     fake = FakeToolService()
     with patch("agents.llm.stream", new=model), patch("tools.httpx.AsyncClient", new=fake):
         send(client, mount, ANIME, STAMP if mount != "message" else None)
@@ -536,7 +536,7 @@ def test_pipeline_trace_says_why(client, caplog, monkeypatch):
     exporter = InMemorySpanExporter()
     telemetry.enable_for_tests(exporter)
     caplog.set_level(logging.INFO, logger="kronk.events")
-    model = scripted(home_call=("play_music", {"query": "Anime Pop", "media_type": "radio"}))
+    model = scripted(home_call=("play_music", {"query": "Anime Pop", "media_type": "radio"}), ask="ask_music")
     try:
         with patch("agents.llm.stream", new=model), \
              patch("tools.httpx.AsyncClient", new=FakeToolService()):
@@ -552,7 +552,7 @@ def test_pipeline_trace_says_why(client, caplog, monkeypatch):
     assert (rs["rule"], rs["route"], rs["reason"], rs["sentences"], rs["words"]) == (
         "messy", "direct", "sentences", 3, 12)
     assert [(e["agent"], e["tool"]) for e in evs if e["event"] == "tool_call"] == [
-        ("coordinator", "ask_home"), ("home", "play_music")]
+        ("coordinator", "ask_music"), ("music", "play_music")]     # the music agent since M43
     spans = exporter.get_finished_spans()
     decide = next(s for s in spans if s.name == "routing.decide")
     root = next(s for s in spans if s.name == "pipeline.shim")

@@ -20,6 +20,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 
 import config_files
 import config_loader
+import prompt_defaults
 import settings_git
 import settings_store
 import settings_view
@@ -155,7 +156,12 @@ async def settings_file(name: str):
     except settings_store.StoreError as e:
         raise HTTPException(status_code=409, detail=str(e))
     if raw is None:
-        return {"name": name, "text": "", "blob": settings_git.blob_sha(b""), "exists": False}
+        # An absent prompt (M43: a new agent's) opens on the release's
+        # shipped file, header included, so a save writes a valid file.
+        text = ""
+        if settings_store.check_name(name).kind == "prompt":
+            text = prompt_defaults.file_text(name[len("prompts/"):-len(".md")])
+        return {"name": name, "text": text, "blob": settings_git.blob_sha(b""), "exists": False}
     head = None
     if settings_git.health(base) is None:
         head = settings_git.head(base)

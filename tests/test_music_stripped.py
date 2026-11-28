@@ -324,18 +324,18 @@ def test_said_reaches_tool_service_through_the_coordinator_rewrite(client, mount
     assert routing.decide(CAPTURES[0]).rule == "messy"
     seen = []
 
-    async def stream(messages, model, tools=None):
+    async def stream(messages, model, tools=None, **kw):
         names = {t["function"]["name"] for t in (tools or [])}
         had_result = any(m.get("role") == "tool" for m in messages)
         if "ask_home" in names:
             seen.append("coordinator")
             if not had_result:
                 yield {"tool_calls": [{"id": "c1", "function": {
-                    "name": "ask_home", "arguments": {"query": "play music in the Kitchen"}}}]}
+                    "name": "ask_music", "arguments": {"query": "play music in the Kitchen"}}}]}
             else:
                 yield {"token": "Done."}
         elif "play_music" in names:
-            seen.append("home")
+            seen.append("music")     # the music agent since M43
             yield {"tool_calls": [{"id": "h1", "function": {
                 "name": "play_music", "arguments": {"player": "Kitchen", "query": "music"}}}]}
         else:
@@ -345,7 +345,7 @@ def test_said_reaches_tool_service_through_the_coordinator_rewrite(client, mount
     fake = FakeToolService()
     with patch("agents.llm.stream", new=stream), patch("tools.httpx.AsyncClient", new=fake):
         send(client, mount, CAPTURES[0], STAMP if mount == "voice_api_chat" else None)
-    assert seen[:2] == ["coordinator", "home"]
+    assert seen[:2] == ["coordinator", "music"]
     (path, payload), = fake.posts()
     assert path == "/music" and payload["query"] == "music" and payload["said"] == CAPTURES[0]
     assert taste.said_request(payload["said"])[0] is False
@@ -357,12 +357,12 @@ def test_the_refusal_reaches_the_user_once_on_every_mount(client, mount):
     refusal, said once."""
     detail = f"{ts.STRIPPED_SENTENCE} The closest I found was Right Here, Right Now by Fatboy Slim."
 
-    async def stream(messages, model, tools=None):
+    async def stream(messages, model, tools=None, **kw):
         names = {t["function"]["name"] for t in (tools or [])}
         had_result = any(m.get("role") == "tool" for m in messages)
         if "ask_home" in names and not had_result:
             yield {"tool_calls": [{"id": "c1", "function": {
-                "name": "ask_home", "arguments": {"query": "play music in the Kitchen"}}}]}
+                "name": "ask_music", "arguments": {"query": "play music in the Kitchen"}}}]}
         elif "play_music" in names and not had_result:
             yield {"tool_calls": [{"id": "h1", "function": {
                 "name": "play_music", "arguments": {"player": "Kitchen", "query": "music"}}}]}

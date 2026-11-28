@@ -105,11 +105,37 @@ def test_config_directory_holds_no_secrets():
 
 # ── criterion 7: errors name the file and line ───────────────────────────────
 
-def test_missing_prompt_file_is_an_error(cfgdir):
-    (cfgdir / "prompts" / "home.md").unlink()
+def test_missing_prompt_file_takes_its_default_with_a_warning(cfgdir):
+    """M43 (scope 7): an absent prompt file runs the built-in default, named
+    in a warning, as a key the code adds does. The rest of the directory is
+    still read: one absent prompt does not drop every live edit."""
+    import prompt_defaults
+    (cfgdir / "prompts" / "music.md").unlink()
+    t = cfgdir / "tuning.yaml"
+    t.write_text(t.read_text().replace("research: 8", "research: 7"))
+    cfg = config_loader.load(cfgdir)
+    assert cfg.source == "files" and cfg.tuning.agent_loop.max_rounds.research == 7
+    assert cfg.prompts["music"] == prompt_defaults.PROMPTS["music"]
+    assert cfg.defaulted_prompts == {"music"}
+    assert "prompts/music.md" not in cfg.digests
+    assert [str(w) for w in cfg.warnings] == [f"config/prompts/music.md: {config_loader.PROMPT_DEFAULTED}"]
+
+
+def test_a_present_invalid_prompt_file_is_still_an_error(cfgdir):
+    (cfgdir / "prompts" / "music.md").write_text("You are Kronk's music agent.\n")
     with pytest.raises(config_loader.ConfigInvalid) as e:
         config_loader.load(cfgdir)
-    assert [str(p) for p in e.value.problems] == ["config/prompts/home.md: file is missing"]
+    assert str(e.value.problems[0]) == "config/prompts/music.md:1: must start with a <!-- header comment -->"
+    (cfgdir / "prompts" / "music.md").write_text("<!--\nmusic\n-->\n\n")
+    with pytest.raises(config_loader.ConfigInvalid):
+        config_loader.load(cfgdir)
+
+
+def test_every_prompt_file_may_be_absent_and_none_is_defaulted_when_present(cfgdir):
+    assert config_loader.load(cfgdir).defaulted_prompts == set()
+    (cfgdir / "prompts" / "home.md").unlink()
+    cfg = config_loader.load(cfgdir)
+    assert cfg.defaulted_prompts == {"home"} and cfg.warnings[0].file == "prompts/home.md"
 
 
 def test_empty_prompt_is_an_error_with_its_line(cfgdir):

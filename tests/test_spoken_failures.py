@@ -209,7 +209,7 @@ def test_delegated_empty_reply_reaches_the_coordinator_as_today(app, path, frien
 
     async def stream(messages, model, tools=None):
         names = _offered(tools)
-        if "play_music" in names:                 # home, delegated: says nothing
+        if "control_music" in names:              # home, delegated: says nothing
             yield {"usage": {}}
             return
         tool_msgs = [m for m in messages if m.get("role") == "tool"]

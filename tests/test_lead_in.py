@@ -247,13 +247,14 @@ def test_a_missing_file_falls_back_to_the_defaults_at_startup(cfgdir):
 
 # ── 3. The pipeline (criteria 1, 4, 5, 6) ────────────────────────────────────
 
-def scripted(home_call=None, coordinator_answer="Done."):
-    """A coordinator that delegates to home (when home_call is given) or
-    answers in words, and a home agent that makes home_call. Records what
-    each was given."""
+def scripted(home_call=None, coordinator_answer="Done.", ask="ask_home"):
+    """A coordinator that delegates to a specialist (`ask`: home, or since
+    M43 ask_music for play_music) when home_call is given, or answers in
+    words, and a specialist that makes home_call. Records what each was
+    given ("home" is the specialist)."""
     seen = {"coordinator": [], "home": [], "coordinator_tools": []}
 
-    async def stream(messages, model, tools=None):
+    async def stream(messages, model, tools=None, **kw):
         names = {t["function"]["name"] for t in (tools or [])}
         user = [m["content"] for m in messages if m.get("role") == "user"]
         had_result = any(m.get("role") == "tool" for m in messages)
@@ -262,7 +263,7 @@ def scripted(home_call=None, coordinator_answer="Done."):
             seen["coordinator_tools"].append(sorted(names))
             if home_call and not had_result:
                 yield {"tool_calls": [{"id": "c1", "function": {
-                    "name": "ask_home", "arguments": {"query": user[-1]}}}]}
+                    "name": ask, "arguments": {"query": user[-1]}}}]}
             else:
                 yield {"token": coordinator_answer}
         elif home_call and home_call[0] in names:
@@ -315,7 +316,7 @@ def test_said_is_the_request_for_tool_service(client, mount):
     """origin.said (forwarded by play_music as `said`) is the request
     without the lead-in, so tool_service reads the sentence as it would
     without it (music_resolve.radio_name anchors on the request verb)."""
-    model = scripted(home_call=("play_music", {"query": "Groove Armada", "media_type": "radio"}))
+    model = scripted(home_call=("play_music", {"query": "Groove Armada", "media_type": "radio"}), ask="ask_music")
     fake = FakeToolService()
     with patch("agents.llm.stream", new=model), patch("tools.httpx.AsyncClient", new=fake):
         send(client, mount, " Ask Kronk to play Groove Armada Radio on Pandora.",

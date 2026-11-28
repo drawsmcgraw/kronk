@@ -234,7 +234,13 @@ def file_entries(base: Path, ts_effective: dict | None, git_ok: bool) -> list[di
         if info.kind == "prompt":
             name = rel[len("prompts/"):-3]
             entry["prompt_in_effect"] = cfg.prompts.get(name)
-            entry["prompt_source"] = "file" if cfg.source == "files" else "code default"
+            defaulted = name in getattr(cfg, "defaulted_prompts", set())
+            entry["prompt_source"] = "file" if cfg.source == "files" and not defaulted else "code default"
+            if raw is None and err == "file is missing":
+                # An absent prompt file is not an error (M43): the built-in
+                # default is in effect, and a save writes the file.
+                entry["error"] = None
+                entry["absent"] = True
         else:
             comments = {}
             if text is not None:

@@ -4751,5 +4751,163 @@
     }
    ]
   ]
+ },
+ "inc-1128-spirit-on-the-water-kitchen": {
+  "request": {
+   "query": "Spirit on the Water by Bob Dylan",
+   "said": "Play the song Spirit on the Water by Bob Dylan.",
+   "media_type": "track",
+   "kind": "named",
+   "origin_area": "Kitchen",
+   "origin_device": "e0949788663255952ce7778975527882"
+  },
+  "status": 200,
+  "answer": {
+   "status": "dry_run",
+   "dry_run": true,
+   "action": "play",
+   "player": "the Kitchen speaker",
+   "targets": [
+    "media_player.home_assistant_voice_0ac919_pe_01"
+   ],
+   "detail": "Dry run: would play the track Spirit On The Water by Bob Dylan on the Kitchen speaker. Nothing was sent to the speaker.",
+   "would_play": {
+    "media_id": "library://track/4105",
+    "media_type": "track",
+    "enqueue": "replace"
+   },
+   "shuffle": false,
+   "resolved": {
+    "name": "Spirit On The Water",
+    "artist": "Bob Dylan",
+    "media_type": "track"
+   }
+  },
+  "ma_reads": [
+   [
+    "music/search",
+    {
+     "search_query": "Spirit on the Water by Bob Dylan",
+     "media_types": [
+      "track"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "Spirit on the Water",
+     "media_types": [
+      "track"
+     ],
+     "limit": 10
+    }
+   ]
+  ]
+ },
+ "m43-thunder-on-the-mountain": {
+  "request": {
+   "query": "Thunder on the Mountain by Bob Dylan",
+   "said": "Play the song Thunder on the Mountain by Bob Dylan.",
+   "media_type": "track",
+   "kind": "named"
+  },
+  "status": 200,
+  "answer": {
+   "status": "dry_run",
+   "dry_run": true,
+   "action": "play",
+   "player": "the Office speaker",
+   "targets": [
+    "media_player.satellite1_d8d1bc"
+   ],
+   "detail": "Dry run: would play the track Thunder On The Mountain by Bob Dylan on the Office speaker. Nothing was sent to the speaker.",
+   "would_play": {
+    "media_id": "library://track/4102",
+    "media_type": "track",
+    "enqueue": "replace"
+   },
+   "shuffle": false,
+   "resolved": {
+    "name": "Thunder On The Mountain",
+    "artist": "Bob Dylan",
+    "media_type": "track"
+   }
+  },
+  "ma_reads": [
+   [
+    "music/search",
+    {
+     "search_query": "Thunder on the Mountain by Bob Dylan",
+     "media_types": [
+      "track"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "Thunder on the Mountain",
+     "media_types": [
+      "track"
+     ],
+     "limit": 10
+    }
+   ]
+  ]
+ },
+ "m43-dancing-in-the-dark": {
+  "request": {
+   "query": "Dancing in the Dark by Bruce Springsteen",
+   "said": "Play the song Dancing in the Dark by Bruce Springsteen.",
+   "media_type": "track",
+   "kind": "named"
+  },
+  "status": 200,
+  "answer": {
+   "status": "dry_run",
+   "dry_run": true,
+   "action": "play",
+   "player": "the Office speaker",
+   "targets": [
+    "media_player.satellite1_d8d1bc"
+   ],
+   "detail": "Dry run: would play the track Dancing In the Dark by Bruce Springsteen on the Office speaker. Nothing was sent to the speaker.",
+   "would_play": {
+    "media_id": "ytmusic--kGmHoQDn://track/nCFTL4IO6t4",
+    "media_type": "track",
+    "enqueue": "replace"
+   },
+   "shuffle": false,
+   "resolved": {
+    "name": "Dancing In the Dark",
+    "artist": "Bruce Springsteen",
+    "media_type": "track"
+   }
+  },
+  "ma_reads": [
+   [
+    "music/search",
+    {
+     "search_query": "Dancing in the Dark by Bruce Springsteen",
+     "media_types": [
+      "track"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "Dancing in the Dark",
+     "media_types": [
+      "track"
+     ],
+     "limit": 10
+    }
+   ]
+  ]
  }
 }

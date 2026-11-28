@@ -47,6 +47,28 @@ frozen instant, then puts the old clock clause and the old weather age
 back into the system text before hashing, so the pin still holds the
 whole text and proves those two clauses are the only change M37 makes.
 
+Work item M43 added the music agent and took playing music off home.
+The fixtures are not regenerated (README: "Do not regenerate"); the test
+states M43's delta and takes it back out of the rendering before hashing,
+as M36 and M37 did:
+  - the `music` agent (M43_NEW_AGENTS) is not in the pinned set; its
+    prompt, menu and values are checked on their own in
+    tests/test_m43_music_agent.py;
+  - home's prompt: its first line said "and playing music." and it had one
+    play_music line before "Use now_playing" (_M43_HOME_*); _pre_m43 puts
+    both back;
+  - home's menu and values: play_music was its tenth tool and a terminal
+    one; _pre_m43_tools and _pre_m43_values put it back, the definition
+    taken from menus.json itself (the definition M43 changed reaches only
+    the music agent's menu, checked there);
+  - the coordinator's menu: ask_music is new and ask_home's description
+    changed (_M43_ASK_HOME_BEFORE); _pre_m43_tools takes ask_music out and
+    puts the old description back, and _pre_m43_values takes ask_music out
+    of the coordinator's tool names.
+The coordinator's system text, every other agent and every tuning value
+other than home's tools are compared unchanged. docs/sprint/M43-build.md
+lists the keys whose expected value M43 changed.
+
 Retargeted in M21 step 2 (criterion 20). What these pins hold is the
 shipped defaults: the repo's config/ (tests/conftest.py points every test
 at it) and the loaders' built-in defaults, which must equal it
@@ -178,8 +200,65 @@ _CONTEXT = [{"role": "user", "content": "what's on the list"},
 _ORIGIN = origin.Origin(device_id="abc123", area="Kitchen")
 
 
+# ── work item M43's delta (module docstring) ─────────────────────────────────
+
+M43_NEW_AGENTS = {"music"}
+_M43_HOME_FIRST_NOW = ("You are Kronk's home specialist. Handle weather lookups, shopping list "
+                       "management, home device status, and control of music that is playing.\n")
+_M43_HOME_FIRST_BEFORE = ("You are Kronk's home specialist. Handle weather lookups, shopping list "
+                          "management, home device status, and playing music.\n")
+_M43_HOME_PLAY_LINE = "Use play_music when the user asks to play or put on music. For a style rather than a specific artist, album or song — 'some deep house', 'something chill', 'jazz', 'play some music' — pass kind 'genre' with the style as the query ('music' if none); Kronk picks from the household's taste. For 'not that', 'something else', 'play something different' pass kind 'another'. Otherwise pass what they want to hear as the query; pass the speaker or room only if the user named one. If the user pasted a YouTube Music link, pass the link itself as the query. If they say 'shuffle', pass shuffle true. 'X radio', 'X station', or 'X on Pandora' means media_type 'radio' with query X. Call play_music at most once — when it reports music playing, report that back and stop. If the tool reports failure, tell the user playback failed and why — never claim music is playing after a failed tool call.\n"
+_M43_HOME_PLAY_BEFORE = "Use now_playing when"
+_M43_ASK_HOME_BEFORE = ("Consult Kronk's home specialist. " + 'Weather lookups, shopping list management, hot tub status, solar panel health and energy production (kWh), playing music and controlling playback (stop, pause, resume, skip, volume), and updating or upgrading the magic mirror')
+_M43_HOME_PLAY_INDEX = 9          # play_music's place in home's tool list before M43
+
+
+def _pre_m43(text: str) -> str:
+    """Home's system text as it was before M43: its old first line and its
+    play_music line put back. Any other agent's text is returned as it is."""
+    if not text.startswith(_M43_HOME_FIRST_NOW):
+        assert "playing music." not in text.split("\n", 1)[0]
+        return text
+    assert "play_music" not in text and text.count(_M43_HOME_PLAY_BEFORE) == 1
+    text = _M43_HOME_FIRST_BEFORE + text[len(_M43_HOME_FIRST_NOW):]
+    return text.replace(_M43_HOME_PLAY_BEFORE, _M43_HOME_PLAY_LINE + _M43_HOME_PLAY_BEFORE)
+
+
+def _old_play_music_def() -> dict:
+    return next(t for t in _load("menus.json")["home|esc=0"] if t["function"]["name"] == "play_music")
+
+
+def _pre_m43_tools(menu):
+    """A tool menu as it was before M43 (module docstring)."""
+    if not menu:
+        return menu
+    menu = json.loads(json.dumps(menu))
+    names = [t["function"]["name"] for t in menu]
+    if "ask_music" in names:                                  # the coordinator
+        menu = [t for t in menu if t["function"]["name"] != "ask_music"]
+        home = next(t for t in menu if t["function"]["name"] == "ask_home")
+        home["function"]["description"] = _M43_ASK_HOME_BEFORE
+    elif "control_music" in names:                            # home
+        assert "play_music" not in names
+        menu.insert(_M43_HOME_PLAY_INDEX, _old_play_music_def())
+    return menu
+
+
+def _pre_m43_values(v: dict) -> dict:
+    v = dict(v)
+    names = list(v["agent.home.tool_names"])
+    assert "play_music" not in names
+    names.insert(_M43_HOME_PLAY_INDEX, "play_music")
+    v["agent.home.tool_names"] = names
+    v["agent.home.terminal_tools"] = sorted(v["agent.home.terminal_tools"] + ["play_music"])
+    assert "ask_music" in v["agent.coordinator.tool_names"]
+    v["agent.coordinator.tool_names"] = [n for n in v["agent.coordinator.tool_names"] if n != "ask_music"]
+    return v
+
+
 def _all_agents():
-    return list(agents.AGENTS.values()) + [agents.COORDINATOR]
+    """The pinned agents: every registry agent but M43's new one, and the coordinator."""
+    return [a for a in agents.AGENTS.values() if a.name not in M43_NEW_AGENTS] + [agents.COORDINATOR]
 
 
 # The frozen instant as M37 states it, and as the text said it before M37.
@@ -229,9 +308,9 @@ async def _render_one(cap, agent, *, style, voice, stamp, escalation, extra, wea
         origin.voice.reset(tok_v)
     call = cap.calls[n]
     if context:
-        return _with_old_context_block(call, _CONTEXT), call["tools"]
+        return _pre_m43(_with_old_context_block(call, _CONTEXT)), _pre_m43_tools(call["tools"])
     assert call["messages"][1:-2] == []
-    return _pre_m37(call), call["tools"]
+    return _pre_m43(_pre_m37(call)), _pre_m43_tools(call["tools"])
 
 
 async def _render_direct() -> tuple[dict, dict, dict]:
@@ -332,8 +411,8 @@ async def _render_pipeline(tmp_state: Path) -> dict:
             if text.endswith(spoken):
                 text = text[: -len(spoken)]
                 SPOKEN_LINE_SEEN.append(f"{name}|call={i}")
-            out[f"pipeline|{name}|call={i}"] = _sha(text)
-            out[f"pipeline|{name}|call={i}|tools"] = _sha(json.dumps(c["tools"], sort_keys=True))
+            out[f"pipeline|{name}|call={i}"] = _sha(_pre_m43(text))
+            out[f"pipeline|{name}|call={i}|tools"] = _sha(json.dumps(_pre_m43_tools(c["tools"]), sort_keys=True))
     return out
 
 
@@ -422,7 +501,7 @@ def test_tool_menus_are_identical(rendered):
 
 
 def test_tuning_values_are_identical():
-    assert effective_values() == _load("values.json")
+    assert _pre_m43_values(effective_values()) == _load("values.json")
 
 
 def test_builtin_defaults_render_the_pinned_prompts_and_values(tmp_path, monkeypatch):
@@ -440,7 +519,7 @@ def test_builtin_defaults_render_the_pinned_prompts_and_values(tmp_path, monkeyp
         prompts, menus = render_prompts(tmp_path)
         assert prompts == _load("prompts.json")
         assert menus == _load("menus.json")
-        assert effective_values() == _load("values.json")
+        assert _pre_m43_values(effective_values()) == _load("values.json")
     finally:
         monkeypatch.setenv("KRONK_CONFIG_DIR", good)
         config_loader.start()

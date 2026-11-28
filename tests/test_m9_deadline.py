@@ -89,7 +89,8 @@ class ToolService:
 
 
 class Server:
-    """llm._stream_body stand-in. The home agent (offered play_music)
+    """llm._stream_body stand-in. The agent offered play_music (the music
+    agent since M43, home before)
     calls `home_call` in its first round; every other generation writes
     `text`, or hangs when `hang` is set (after writing `before`)."""
 
@@ -97,7 +98,7 @@ class Server:
         self.text, self.hang, self.before, self.home_call = text, hang, before, home_call
         self.generations = 0
 
-    async def body(self, messages, model, tools_arg=None):
+    async def body(self, messages, model, tools_arg=None, **kw):   # tool_choice (M43)
         self.generations += 1
         names = {t["function"]["name"] for t in (tools_arg or [])}
         if self.home_call and self.home_call[0] in names and messages[-1]["role"] == "user":

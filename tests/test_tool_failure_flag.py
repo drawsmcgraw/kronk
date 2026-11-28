@@ -133,6 +133,11 @@ def _args(tool, p):
             args[name] = p
     if tool == "rate_music":
         args["thumb"] = "up"
+    if tool == "play_music":
+        # pick names one of the candidates an earlier call offered (M43);
+        # with none offered in the run it is refused, which is not this
+        # helper's case.
+        args.pop("pick", None)
     return args
 
 
@@ -304,7 +309,7 @@ def _coordinator_input(specialist_stream, style):
 
     async def stream(messages, model, tools=None):
         names = _offered(tools)
-        if "play_music" in names:                       # home, delegated
+        if "control_music" in names:                    # home, delegated
             async for chunk in specialist_stream():
                 yield chunk
             return
@@ -452,7 +457,7 @@ def test_a_turn_with_one_failed_tool_and_a_correct_answer_is_spoken_unchanged(ap
 # ── e2e2 finding 4: music sentences are spoken as tool_service wrote them ────
 
 def _music_model():
-    async def stream(messages, model, tools=None):
+    async def stream(messages, model, tools=None, **kw):
         if "play_music" in _offered(tools):
             yield _call("play_music", {"query": "jazz"})
         else:
@@ -470,7 +475,7 @@ def _music_model():
 def test_music_failure_sentences_are_spoken_unchanged_on_voice(app, detail):
     """Criterion 8 wins over criterion 6 for music (coordinator ruling):
     tool_service's detail is spoken as it is, in both styles."""
-    with _route("home"), _music_model(), patch("tools.httpx.AsyncClient", new=Stub(502, {"detail": detail})):
+    with _route("music"), _music_model(), patch("tools.httpx.AsyncClient", new=Stub(502, {"detail": detail})):
         voice = ask(app, VOICE, "play some jazz")
         api = ask(app, "/api/chat", "play some jazz")
     assert api == f"I couldn't play that. {detail}"

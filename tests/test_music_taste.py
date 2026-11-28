@@ -417,9 +417,9 @@ def test_genre_with_nothing_to_pick_falls_back_to_the_named_path(genre_env):
     "a different song", "Kronk, play a different station", "play something else in the Office",
 ])
 @pytest.mark.asyncio
-async def test_another_phrasings_pin_to_home(text):
+async def test_another_phrasings_pin_to_the_music_agent(text):
     import routing
-    assert await routing._classify_inner(text) == ("home", "music_another"), text
+    assert await routing._classify_inner(text) == ("music", "music_another"), text
 
 
 @pytest.mark.asyncio

@@ -330,7 +330,8 @@ DIRECT_RULES = {"playback", "now_playing", "rate", "music_another", "mm_update"}
 @pytest.mark.parametrize("text,tool,args", DIRECT_TABLE, ids=[t for t, _, _ in DIRECT_TABLE])
 def test_direct_call_from_the_match(text, tool, args):
     d = routing.decide(text)
-    assert d.route == "home" and d.rule in DIRECT_RULES, d
+    # play_music's direct call (music_another) routes to the music agent (M43)
+    assert d.route == ("music" if tool == "play_music" else "home") and d.rule in DIRECT_RULES, d
     assert d.direct == (tool, args)
 
 
@@ -378,14 +379,15 @@ def test_every_pinned_utterance_decides_with_a_direct_call_iff_in_scope():
         assert (d.direct is not None) == (d.rule in DIRECT_RULES), row
 
 
-def test_direct_tools_are_home_terminal_tools():
-    """The direct call runs a tool the home agent holds and ends the turn
-    on, so the direct path and the agent path end the same way."""
+def test_direct_tools_are_their_agents_terminal_tools():
+    """The direct call runs a tool the agent of its route holds and ends the
+    turn on, so the direct path and the agent path end the same way (home's,
+    and since M43 the music agent's play_music)."""
     import agents
-    home = agents.AGENTS["home"]
     for text, tool, _ in DIRECT_TABLE:
-        assert tool in home.terminal_tools, tool
-        assert tool in {d["function"]["name"] for d in home.tool_defs()}, tool
+        agent = agents.AGENTS[routing.decide(text).route]
+        assert tool in agent.terminal_tools, tool
+        assert tool in {d["function"]["name"] for d in agent.tool_defs()}, tool
 
 
 def test_direct_args_are_fresh_per_call():

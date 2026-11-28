@@ -209,8 +209,14 @@ async def _save_locked(base, rel, info, text, base_blob, who, client, overrides,
     old_text = old.decode("utf-8", "replace").replace("\r\n", "\n") if old is not None else None
     current_blob = settings_git.blob_sha(old) if old is not None else settings_git.blob_sha(b"")
 
-    # 3. The base.
-    if base_blob != current_blob:
+    # 3. The base. Absent and absent is no conflict (M43): an editor opened
+    # on a file that does not exist may carry no base (the page's file list
+    # gives none) or the empty blob (/api/settings/file); either way the
+    # file is still absent, and the save creates it.
+    absent_base = base_blob in (None, "", settings_git.blob_sha(b""))
+    if old is None and absent_base:
+        pass
+    elif base_blob != current_blob:
         their = None
         try:
             base_bytes = settings_git.run(base, "cat-file", "blob", base_blob) if base_blob else None

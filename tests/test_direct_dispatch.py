@@ -126,14 +126,15 @@ class ModelMustNotRun:
 
 
 def scripted_home(call):
-    """A home model that makes `call` (tool, args), and a coordinator that
+    """A specialist model (home, or since M43 the music agent for
+    play_music) that makes `call` (tool, args), and a coordinator that
     answers in words: the agent path as it ran before M7."""
     log = []
 
-    async def stream(messages, model, tools_arg=None):
+    async def stream(messages, model, tools_arg=None, **kw):
         names = {t["function"]["name"] for t in (tools_arg or [])}
         if call[0] in names:
-            log.append("home")
+            log.append("specialist")
             yield {"tool_calls": [{"id": "c1", "function": {"name": call[0], "arguments": dict(call[1])}}]}
         else:
             log.append("coordinator")
@@ -206,7 +207,7 @@ def run_agent_path(c, mount, text, fake, system=None):
     with patch("agents.llm.stream", new=stream), patch("tools.httpx.AsyncClient", new=fake), \
          patch.object(routing, "decide", new=_agent_path_decide):
         reply = send(c, mount, text, system)
-    assert stream.log == ["home"], stream.log
+    assert stream.log == ["specialist"], stream.log
     return reply
 
 

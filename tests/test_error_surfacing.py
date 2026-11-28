@@ -445,14 +445,14 @@ def _streams(coordinator_calls: list, home_calls: list, synth_text="Rewritten by
     """fake llm.stream that tells agents apart by their system prompt and
     counts rounds per agent."""
     coord_prompt = agents.COORDINATOR.system_prompt[:60]
-    home_prompt = agents.AGENTS["home"].system_prompt[:60]
+    home_prompt = agents.AGENTS["music"].system_prompt[:60]   # the music agent since M43
 
-    async def fake_stream(messages, model, tools=None):
+    async def fake_stream(messages, model, tools=None, **kw):
         system = messages[0]["content"]
         if system.startswith(coord_prompt):
             coordinator_calls.append(messages)
             if len(coordinator_calls) == 1:
-                yield {"tool_calls": [{"id": "c1", "function": {"name": "ask_home",
+                yield {"tool_calls": [{"id": "c1", "function": {"name": "ask_music",
                                                                  "arguments": {"query": "play Portishead Radio"}}}]}
             else:
                 yield {"token": synth_text}
@@ -474,7 +474,7 @@ def _streams(coordinator_calls: list, home_calls: list, synth_text="Rewritten by
 async def test_delegated_terminal_failure_passes_through_verbatim():
     coord, home = [], []
 
-    async def fake_execute(name, args):
+    async def fake_execute(name, args, **kw):
         assert name == "play_music"
         return agents.tools.failure(
             f"[Could not play music: {MA_MSG}]\nPlayback FAILED — tell the user it failed and why.")
@@ -487,14 +487,14 @@ async def test_delegated_terminal_failure_passes_through_verbatim():
     assert text == f"I couldn't play that. {MA_MSG}"           # the specialist's sentence, untouched
     assert len(coord) == 1 and len(home) == 1                  # no synthesis round anywhere
     done = [e for e in events if e["type"] == "done"][0]
-    assert done["ok"] is True and done["terminal"] == "ask_home"
+    assert done["ok"] is True and done["terminal"] == "ask_music"
 
 
 @pytest.mark.asyncio
 async def test_delegated_terminal_success_passes_through_verbatim():
     coord, home = [], []
 
-    async def fake_execute(name, args):
+    async def fake_execute(name, args, **kw):
         return agents.tools.ToolResult("[Music playing: Glory Box by Portishead on the Kitchen speaker]")
 
     with patch("agents.llm.stream", new=_streams(coord, home)), \
@@ -537,16 +537,16 @@ async def test_non_terminal_delegation_still_synthesizes():
 
 @pytest.mark.asyncio
 async def test_run_delegated_reports_terminal_flag():
-    async def fake_stream(messages, model, tools=None):
+    async def fake_stream(messages, model, tools=None, **kw):
         yield {"tool_calls": [{"id": "h1", "function": {"name": "play_music", "arguments": {"query": "x"}}}]}
         yield {"usage": {}}
 
-    async def fake_execute(name, args):
+    async def fake_execute(name, args, **kw):
         return agents.tools.ToolResult("[Music playing: x on the Office speaker]")
 
     with patch("agents.llm.stream", new=fake_stream), patch("agents.tools.execute", new=fake_execute):
-        text, terminal, failed = await agents.run_delegated(agents.AGENTS["home"], "play x", [])
+        text, terminal, failed = await agents.run_delegated(agents.AGENTS["music"], "play x", [])
     assert terminal is True and failed is False and text.startswith("Now playing x")
     # run() keeps its old contract
     with patch("agents.llm.stream", new=fake_stream), patch("agents.tools.execute", new=fake_execute):
-        assert await agents.run(agents.AGENTS["home"], "play x", []) == text
+        assert await agents.run(agents.AGENTS["music"], "play x", []) == text

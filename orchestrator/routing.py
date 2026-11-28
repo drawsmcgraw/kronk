@@ -146,7 +146,9 @@ def asks_for_mirror_update(text: str | None) -> bool:
 _PLAYBACK_RE = command_forms.PLAYBACK_RE
 _PLAYBACK_ACTIONS = command_forms.PLAYBACK_ACTIONS
 
-# Music requests pin to the home agent, which owns play_music. Added
+# Music requests pin to the music agent, which owns play_music (to the home
+# agent before work item M43; playback control, now playing, ratings and
+# taste stay home's). Added
 # 2026-10-05 after the coordinator answered blueprint misses itself with no
 # tool call: "Like massive attack radio" → a copy of the previous turn's
 # failure text (2026-10-04); "Start an orbital radio station on YouTube
@@ -375,7 +377,7 @@ RULES: tuple[Rule, ...] = (
          doc='The user says not to search or to answer from its own knowledge ("don\'t search", '
              '"answer it yourself", "from your own knowledge")',
          patterns=("_DIRECT_OVERRIDE",)),
-    Rule("music_url",       "home",     lambda t: _MUSIC_URL_RE.search(t),
+    Rule("music_url",       "music",    lambda t: _MUSIC_URL_RE.search(t),
          doc="A YouTube Music link, or play/put on/listen to with a YouTube link",
          patterns=("_MUSIC_URL_RE",)),
     Rule("url",             "research", lambda t: _URL_RE.search(t),
@@ -409,13 +411,13 @@ RULES: tuple[Rule, ...] = (
          direct=lambda m: ("rate_music", {"thumb": _group(m, _RATE_THUMBS)}),
          doc="Thumbs up or down, like or dislike this song; runs rate_music with no model",
          patterns=("_RATE_RE",)),
-    Rule("music_another",   "home",     lambda t: _ANOTHER_RE.search(t),
+    Rule("music_another",   "music",    lambda t: _ANOTHER_RE.search(t),
          direct=_another_call,
          doc='"Play something else", "not that"; runs play_music another with no model',
          patterns=("_ANOTHER_RE",)),
     Rule("taste",           "home",     lambda t: _TASTE_RE.search(t),
          doc='A music preference to remember ("I love X", "never play Y")', patterns=("_TASTE_RE",)),
-    Rule("music",           "home",     lambda t: _MUSIC_RE.search(t),
+    Rule("music",           "music",    lambda t: _MUSIC_RE.search(t),
          doc="A music request: a music-only verb, or play/start with a music noun or source",
          patterns=("_MUSIC_RE",)),
     # The magic mirror: the pinned update sentence is home's fast terminal
