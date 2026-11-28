@@ -312,3 +312,41 @@ by both orchestrators.
     `include_usage` line and reading `timings`, nothing else in the
     request. The voice corpus layer one passes unchanged (it is in the
     suite). The tool service gets span attributes only.
+- 2026-11-28, coordinator, on the test (`M42-e2e.md`: fails criterion 6
+  on B1). One fix round:
+  - **B1** (blocker: every look at the panel): `llama.prompt_ms` and
+    `llama.predicted_ms` are written to the span as integer ms
+    (rounded; llama.cpp stays the source), so Tempo 3.1.1's
+    `quantile_over_time` returns series. The existing float
+    `kronk.tokens_per_sec` panel has the same fault; it is fixed the
+    same way (an integer, or the panel moved to an aggregate that works
+    on floats), since it is the same one-line cause on the same
+    dashboard.
+  - **S1**: the same-item suspicion compares verify end with the
+    `play_media` call's end, not the span's length.
+  - **S2, N1**: the Kronk path gets a `verify_lag` stage (verify end
+    minus the call's end); the summary says `verify` contains
+    `play_call`, and that the blueprint's `verify` is 0 ms because
+    `play_media` returns after the player changed.
+  - **S3**: LLM rounds are labelled by agent (the `agent.*` parent):
+    `llm_<agent>_round_<n>`, so a coordinator call and the home agent's
+    call are separate stages.
+  - **N2**: `no_wait` is split so a blueprint run that never ran its
+    wait because the automation was already running (`failed_single`)
+    says so; the doc lists every reason the report emits.
+  - **N5**: the summary prints the suspected wrong successes on track
+    and album requests.
+  - **N3**: the doc's Limits section names the misspelled transcript
+    case (a right pick read as `none`).
+  - The production baseline is regenerated with the fixed script over
+    the same range (a read-only report, not a new measurement). The dev
+    bench is not rerun: if its saved rows can be relabelled for S3
+    without new requests, the summary is regenerated; otherwise the
+    file says it predates the fix.
+  - **S4** is a leftover, not a fix: half the bench rows lose their
+    tool side while `satellite1` is offline. M43's before-bench runs
+    under the same conditions as its after-bench and settles the room
+    for rows with no area then.
+  - N4 (null `ttft_ms` on `/api/metrics`, before and after) and N6 (a
+    second voice-shim client in a blueprint window) need no work.
+  - Tier 3: a fresh narrow test of the fix's diff after it.
