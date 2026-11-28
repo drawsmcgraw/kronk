@@ -134,3 +134,10 @@ design review, build, one test, a fresh narrow test after any fix.
   - Not M37, noted (review 6): the spoken-reply line sits before the
     coordinator's tool definitions; Talkie's system text carries the
     escalation guidance though it has no tools.
+- 2026-11-27, Drew, on `M37-build.md`'s question (no-history requests
+  keep the cache only to the end of the system text: home 1,811 of
+  4,012, coordinator 1,413 of 2,099): "Ship it, stop". Criterion 2's
+  coordinator bar is read with history (2,100 of 2,121 cached, met);
+  the no-history case is accepted as a partial gain (every case faster
+  than before, none slower) and goes to Drew as an open decision: a
+  placement for the no-history case, or a llama.cpp investigation.
