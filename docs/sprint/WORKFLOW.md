@@ -253,6 +253,59 @@ dump (`scripts/work_export.py` reads `work.db.dump.sql`, which every
 write refreshes), so what the tool records is on the page within a
 minute and nothing is written twice.
 
+## Clearing the coordinator between items
+
+Since work item M41 (2026-11-27; `docs/features/coordinator-handoff.md`)
+the coordinator starts each item in a fresh session, to save the tokens a
+long session carries (Drew, 2026-11-27: "'/clear' your session before
+picking up work items so we save on token burn"). A session cannot type
+`/clear` into itself, so it arms a one-shot unit that does it from outside
+through herdr. It is off by default; Drew switches it.
+
+**When the coordinator arms it.** After `work.py promote`, with the item's
+workspaces closed (`agent.py list` shows none working), everything Drew
+said that is not in a file recorded (`work.py note`, `matter add`), and the
+tree clean. A clear loses whatever was only in the session. Then, as the
+last tool call of the turn:
+
+```bash
+python3 scripts/coord_handoff.py arm --reason "M<n> promoted"
+```
+
+and a short final message, and the turn ends. Nothing runs after it.
+`arm` refuses, writing nothing and starting no unit, when the handoff is
+off, when an item is under way, when the queue has no item that can start
+next, when that item waits on Drew (its `--waits drew`, or a decision of
+his with `--blocks`), when the escape watch has tripped (two escapes in
+the last ten promoted items), after six handoffs in one day, when an agent
+`agent.py` launched is working, outside herdr, and when a handoff file is
+there already. A refusal is not an error: report the item as usual and
+stop.
+
+**What happens.** 30 s later the unit (`kronk-coord-handoff`, transient,
+gone once it has run) waits up to 15 minutes for the coordinator's pane to
+be idle with an empty input line, so it never types over Drew; then it
+types `/clear`, checks herdr reports a new session id, and sends the
+resume prompt (`RESUME_PROMPT` in the script): read CLAUDE.md, run
+`work.py resume`, run the next queued item by this file, arm the handoff
+at its promotion. The fresh session does exactly that: the steps of
+"Start of every working session", then the item at the head of the queue.
+The handoff is recorded (`resume` prints "== Handoff" with the last one).
+
+**How Drew turns it on and off.** `python3 scripts/work.py handoff on`, and
+`off`. To stop one already armed: `python3 scripts/coord_handoff.py
+cancel`, or start typing in the coordinator's pane (the unit waits, then
+gives up with a push).
+
+**When a push says it stopped.** The push names what stopped it (the pane
+was busy or had text in it for 15 minutes, `/clear` gave no fresh session,
+the resume prompt started no turn, or the handoff was not recorded).
+Nothing more was typed. `resume` shows the handoff as FAILED with the
+reason, and `journalctl --user -u kronk-coord-handoff` has each step.
+Look at the pane, clear the cause, run `coord_handoff.py cancel` to remove
+the file, then either type `/clear` and the resume prompt by hand or tell
+the session to go on.
+
 ## Where the steps came from
 
 The steps for investigation and design review, the one-goal rule for a

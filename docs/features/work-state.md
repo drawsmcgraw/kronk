@@ -44,6 +44,7 @@ the promotion rows are the record.
 | `matter add KIND --owner drew\|coordinator --text`, `matter close ID --how`, `matter list` | leftovers, decisions, escapes: one list |
 | `matter void ID --why` | strikes a matter entered by mistake, open or closed: the row stays, closed as `void: <why>`, the log keeps what it was, and nothing counts it |
 | `log [--item] [--day] [--limit]` | the change log |
+| `handoff on\|off`, `handoff fired --pane P`, `handoff` | the coordinator's session clear between items (M41, `docs/features/coordinator-handoff.md`): the switch (meta `handoff`, off by default), a handoff that ran (meta `handoff_last_fired`; the log counts them), and, bare, what `coord_handoff.py arm` reads |
 | `check` | read-only: every disagreement between rows and git, herdr, the files |
 | `resume` | plain text, for a session with no context |
 | `dump`, `restore-dump` | the SQL copy beside the database, and the rebuild from it |

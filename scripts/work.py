@@ -23,6 +23,7 @@ scripts/agent.py for agent steps. This file is the only writer.
     matter add KIND --owner drew|coordinator --text T [--item ITEM] [--blocks] [--source S]
     matter close ID --how T | matter void ID --why T | matter list [--open] [--kind K] [--item ITEM]
     log [--item ITEM] [--day YYYY-MM-DD] [--limit N]
+    handoff [on|off|fired --pane P]        the coordinator's handoff switch (M41); bare: what arm reads
     check                                  read-only: rows against git, herdr, the files
     resume                                 plain text: where the work stands
     dump [--out FILE] | restore-dump [--from FILE]
@@ -1809,6 +1810,23 @@ def c_check(c: Ctx, a) -> int:
 
 # ════════════════════════════════ resume ═══════════════════════════════════
 
+def escape_window(promotions: list[dict], pitems: list[dict], matters: list[dict]) -> tuple[list, list]:
+    """(the last ESCAPE_WINDOW promoted items, newest first; the escapes
+    recorded against them). A closed escape still counts (it happened); a
+    void one was never one (S9)."""
+    proms = [p for p in promotions if p["kind"] == "promotion"]
+    last_items: list = []
+    for p in reversed(proms):
+        for pi in pitems:
+            if pi["promotion_id"] == p["id"] and pi["item_id"] not in last_items:
+                last_items.append(pi["item_id"])
+        if len(last_items) >= ESCAPE_WINDOW:
+            break
+    last_items = last_items[:ESCAPE_WINDOW]
+    esc = [m for m in matters if m["kind"] == "escape" and m["item_id"] in last_items and not is_void(m)]
+    return last_items, esc
+
+
 def overview(g: dict) -> dict:
     """Where the work stands, as plain data (work item M34, plumbing 5):
     read-only, from the rows and the outside facts handed in. `resume`
@@ -1869,22 +1887,127 @@ def overview(g: dict) -> dict:
                                                    "decisions": {"drew": 0, "coordinator": 0, "not_triaged": 0}})
             per[m["kind"] + "s"][m["owner"] or "not_triaged"] += 1
 
-    proms = [p for p in g["promotions"] if p["kind"] == "promotion"]
-    last_items: list = []
-    for p in reversed(proms):
-        for pi in g["pitems"]:
-            if pi["promotion_id"] == p["id"] and pi["item_id"] not in last_items:
-                last_items.append(pi["item_id"])
-        if len(last_items) >= ESCAPE_WINDOW:
-            break
-    last_items = last_items[:ESCAPE_WINDOW]
-    # A closed escape still counts (it happened); a void one was never one (S9).
-    esc = [m for m in g["matters"] if m["kind"] == "escape" and m["item_id"] in last_items and not is_void(m)]
+    last_items, esc = escape_window(g["promotions"], g["pitems"], g["matters"])
     return {"stages": stages, "agents": per_item, "active": active, "queue": g["queue"],
             "decisions": decisions, "other_decisions": other_dec,
             "leftovers": {owner: [m for m in left if m["owner"] == owner] for owner in OWNERS},
             "untriaged": [m for m in left if m["owner"] is None], "counts": counts,
             "escape_window": last_items, "escapes": esc}
+
+
+# ════════════════════════ the coordinator's handoff ════════════════════════
+# Work item M41 (docs/features/coordinator-handoff.md): the switch for
+# scripts/coord_handoff.py, which clears the coordinator's session between
+# items. On and off is the meta row `handoff`; each handoff that ran is an
+# update of the meta row `handoff_last_fired`, so the log counts them.
+# coord_handoff.py reads through handoff_view() and records through main().
+
+HANDOFF_KEY = "handoff"
+HANDOFF_FIRED_KEY = "handoff_last_fired"
+HANDOFF_PER_DAY = 6                    # arm refuses after this many handoffs in one local day
+HANDOFF_FILE = "handoff.json"          # coord_handoff.py's file, beside agent.py's state
+
+
+def handoff_file() -> Path:
+    d = os.environ.get("KRONK_AGENT_STATE")
+    return (Path(d) if d else Path.home() / ".local" / "state" / "kronk-agents") / HANDOFF_FILE
+
+
+def set_meta(tx: Tx, key: str, value: str) -> bool:
+    if tx.one("SELECT key FROM meta WHERE key = ?", key) is None:
+        tx.insert("meta", key=key, value=value)
+        return True
+    return tx.update("meta", {"key": key}, value=value)
+
+
+def fired_on(r: Read, day: str) -> int:
+    """Handoffs recorded on a local day (YYYY-MM-DD): log rows that changed
+    the meta row handoff_last_fired."""
+    n = 0
+    for row in r.all("SELECT at, changes FROM log WHERE changes LIKE ?", f"%{HANDOFF_FIRED_KEY}%"):
+        if local_day(row["at"]) != day:
+            continue
+        try:
+            rows = json.loads(row["changes"]).get("rows", [])
+        except (ValueError, AttributeError):
+            continue
+        if any(x.get("t") == "meta" and HANDOFF_FIRED_KEY in ((x.get("key") or {}).get("key"),
+                                                               (x.get("new") or {}).get("key"))
+               for x in rows if isinstance(x, dict)):
+            n += 1
+    return n
+
+
+def handoff_view(db: Path, repo: Path) -> dict:
+    """What coord_handoff.py arm decides on, from one read snapshot: the
+    switch, today's count, the next item and whether it waits on Drew, the
+    items under way, and the escape watch. Read only."""
+    with Read(db) as r:
+        guard_repo(r, repo)
+        on = r.meta.get(HANDOFF_KEY) == "on"
+        today = dt.datetime.now().astimezone().strftime("%Y-%m-%d")
+        q = queue_rows(r)
+        nxt = next((x for x in q if x["next"]), None)
+        waits = None
+        if nxt is not None:
+            if nxt["waits_on"] == "drew":
+                waits = f"{nxt['id']} waits on Drew: {one_line(nxt['waits_note'])}"
+            else:
+                dec = r.one("SELECT id, text FROM open_thing WHERE kind = 'decision' AND owner = 'drew' "
+                            "AND blocks = 1 AND closed_at IS NULL AND item_id = ? ORDER BY id", nxt["id"])
+                if dec:
+                    waits = f"{nxt['id']} waits on Drew's decision #{dec['id']}: {one_line(dec['text'])}"
+        active = [x["id"] for x in r.all("SELECT id FROM item WHERE state = 'active' ORDER BY id")]
+        window, esc = escape_window(r.all("SELECT * FROM promotion ORDER BY id"),
+                                    r.all("SELECT * FROM promotion_item"), r.all("SELECT * FROM open_thing"))
+        return {"on": on, "fired_today": fired_on(r, today), "per_day": HANDOFF_PER_DAY,
+                "last_fired": r.meta.get(HANDOFF_FIRED_KEY),
+                "next": nxt["id"] if nxt else None, "next_waits_drew": waits, "active": active,
+                "escapes": len(esc), "escape_window": window}
+
+
+def handoff_line() -> str:
+    """resume's line for coord_handoff.py's file: pending, failed, or none."""
+    p = handoff_file()
+    try:
+        st = json.loads(p.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return "no handoff armed"
+    except (OSError, ValueError) as e:
+        return f"{p} cannot be read ({type(e).__name__})"
+    if not isinstance(st, dict):
+        return f"{p} is not coord_handoff.py's"
+    if st.get("failed"):
+        return (f"FAILED at {one_line(st.get('failed_at'))}: {one_line(st.get('failed'))} "
+                f"(pane {one_line(st.get('pane'))}; `python3 scripts/coord_handoff.py cancel` clears it)")
+    return f"armed at {one_line(st.get('armed_iso'))} for pane {one_line(st.get('pane'))} (unit {one_line(st.get('unit'))})"
+
+
+def c_handoff(c: Ctx, a) -> int:
+    if a.state in ("on", "off"):
+        with c.tx() as tx:
+            changed = set_meta(tx, HANDOFF_KEY, a.state)
+        c.emit({"handoff": a.state, "changed": changed})
+        return 0
+    if a.state == "fired":
+        plain("--pane", a.pane)
+        if not a.pane:
+            raise refuse("handoff fired needs --pane (the pane that was cleared)")
+        with c.tx() as tx:
+            guard_repo(tx, c.repo)
+            today = dt.datetime.now().astimezone().strftime("%Y-%m-%d")
+            n = fired_on(tx, today) + 1        # this one's log row is written at commit
+            # The count in the value makes every handoff a change, so each
+            # gets its own log row even two in the same second.
+            value = f"{now_iso()} pane {a.pane} (#{n} on {today})"
+            if not set_meta(tx, HANDOFF_FIRED_KEY, value):
+                raise refuse(f"handoff not recorded: meta {HANDOFF_FIRED_KEY} is {value} already")
+        c.emit({"handoff_fired": value, "today": n})
+        return 0
+    v = handoff_view(c.db, c.repo)
+    v["file"] = handoff_line()
+    c.emit(v)
+    return 0
 
 
 def c_resume(c: Ctx, a) -> int:
@@ -1978,6 +2101,10 @@ def c_resume(c: Ctx, a) -> int:
         w(f"- #{m['id']} {o(m['item_id'])}: {o(m['text'])}\n")
     if len(esc) >= 2:
         w("    two or more: every item runs as tier 3 until Drew turns the tiers back on (WORKFLOW.md)\n")
+
+    hv = g["meta"].get(HANDOFF_KEY) == "on"
+    w(f"\n== Handoff (scripts/coord_handoff.py, WORKFLOW.md \"Clearing the coordinator between items\"): "
+      f"{'on' if hv else 'off'}; last fired {o(g['meta'].get(HANDOFF_FIRED_KEY) or 'never')}; {handoff_line()}\n")
 
     h = g["head"]
     w(f"\n== Tree: branch {o(h.get('branch') or '(detached)')}, HEAD {o(h.get('head'))}, "
@@ -2557,6 +2684,11 @@ def parser() -> argparse.ArgumentParser:
     y.add_argument("--kind", choices=MATTER_KINDS)
     y.add_argument("--item")
 
+    x = p("handoff", c_handoff)
+    x.add_argument("state", nargs="?", choices=("on", "off", "fired"),
+                   help="on or off: the switch; fired: record a handoff that ran (coord_handoff.py fire); "
+                        "none: show what arm would read")
+    x.add_argument("--pane", help="fired: the pane that was cleared")
     x = p("log", c_log)
     x.add_argument("--item")
     x.add_argument("--day")

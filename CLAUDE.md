@@ -45,7 +45,8 @@ llama.cpp models, all on one machine (AMD Ryzen AI 375, Radeon 8060S iGPU,
    **Every session starts with `python3 scripts/work.py resume`**, then the
    steps in WORKFLOW.md "Start of every working session"; record state
    through `scripts/work.py` as it happens. Do not reopen the rules its last
-   section explains without new evidence.
+   section explains without new evidence. At an item's promotion, arm the
+   session clear (WORKFLOW.md, "Clearing the coordinator between items").
 
 Then, only when the task touches that area (start at `docs/features/`, then
 the build journals):

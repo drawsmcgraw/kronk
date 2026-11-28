@@ -1164,7 +1164,7 @@ def test_s3_resume_prints_stored_text_on_one_line_escaped(t, repo, fake_herdr, m
     heads = [x for x in text.splitlines() if x.startswith("== ")]
     assert [h.split(":")[0].split(" (")[0] for h in heads] == [
         "== Check", "== Under way", "== Queue", "== Owed by Drew", "== Open leftovers",
-        "== Escapes within the last 10 promoted items", "== Tree", "== Agents scripts/agent.py knows",
+        "== Escapes within the last 10 promoted items", "== Handoff", "== Tree", "== Agents scripts/agent.py knows",
         "== Last five writes", "== Not covered here; the session still does these by hand"]
     assert "\x1b" not in text and " " not in text and "fix: git push" not in text.replace("\\n", "")[:0] + \
         "\n".join(x for x in text.splitlines() if x.lstrip().startswith("fix:"))
