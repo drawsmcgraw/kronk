@@ -445,3 +445,32 @@ changes search for every row that names an artist.
   live `music.yaml` has a tab. Code, so the narrow retest reads its diff.
 - **Left over:** the second loader difference (`a: [pandora:]`), and the
   "putting on that one..." narration for pick 0 (web UI status line only).
+
+## Rulings on the narrow retest (coordinator, 2026-11-28)
+
+`docs/sprint/M43-e2e2.md`, verdict FAILS. F1 to F4 hold as fixed (all four
+wrong picks gone, Destiny Waving and Weird Al right, no `ask_home` failure,
+every pick in the room said); the replay has no new fail; `d49c29e` loads
+every live file.
+
+- **F7, blocker, fix round 2.** Fix 1's combine reads a bare artist as
+  "X by X": with `artist` equal to `query` and no `media_type`, an album by
+  the band beats the artist, 4 of 4 in these runs ("Play Pink Floyd",
+  "Play Portishead", "Play some Aerosmith"); and "Justin Johnson Radio" with
+  artist "Justin Johnson" drops to 0.74. This happens in the plainest play
+  there is, so it passes WORKFLOW.md's bar for a second round. The fix:
+  the combine is skipped when the folded artist is already in the folded
+  query; the Destiny Waving shape still combines. The tests: "Pink Floyd"
+  + "Pink Floyd" untyped resolves the artist, "Justin Johnson Radio" +
+  "Justin Johnson" resolves the station at its pre-fix score, Destiny
+  Waving still combines, and the 22 pinned live-music rows still agree.
+  Then a fresh narrow test: the diff, the bare-artist and artist-named
+  cases by hand, and the after-bench once more.
+- **F8, should-fix, left over** with F4's coordinator-rewrite part
+  (leftover #115): the coordinator's `ask_music` query drops words, and
+  "Radio on Pandora" plays an owned station (2 of 4 on one sentence).
+- **F9:** the expected cost of pick 0; the answer is the honest
+  before-M43 one. No work.
+- **F10, left over:** a music round 1 generating for 25 s with no tool
+  call, 1 of 103 rows; with the no-query call (1 of 15, "didn't get enough
+  detail"), for M44.
