@@ -1,0 +1,262 @@
+# M43 pass criteria: one music path, a music agent plans every play
+
+Source: `docs/plans/MUSIC_ONE_PATH_PLAN.md` (agreed 2026-11-28), item M43.
+Drew, 2026-11-28: "having one path makes sense - the model. the model
+should use tools to craft the request for the play"; "i accept the time
+penalty but we need lots of measurement so we can find bottlenecks"; on
+the shape, yes to a dedicated music agent (short prompt, one play tool
+that searches; a second round only when the search cannot decide); "keep
+the parser but i plan to retire it. I don't want us rebuilding an NLP
+system"; "restart HA when you need to" (named in the plan before
+execution, nothing playing). Incident:
+`docs/incidents/INVESTIGATION_2026-11-28_spirit_on_the_water.md`.
+
+Handoff line: a music agent plans every spoken play with tools, and the
+HA blueprint hands play requests to Kronk by trigger type behind one
+input.
+
+Plan doc: this file. **Tier 3** (routing, the agent loop, voice). Large by
+WORKFLOW.md step 3 (routing, the agent loop, an HA change), so a design
+review before the build, a test agent, and a fresh narrow test after a
+fix round. One fix round by default.
+
+## What the investigation found (coordinator, 2026-11-28)
+
+Checked against the running system at about 16:45 UTC: production `kronk`
+containers on tag item-M42 (deployed 16:38), dev pair from the working
+tree (HEAD), `llama-gemma4-e4b` shared by both, HA up 10 days, one blueprint
+automation (`automation.kronk_music_assistant_voice_device_first`, on).
+
+- **The two paths are as the plan says.** The blueprint
+  (`ha/blueprints/mass_assist_kronk.yaml`, version `20250404-kronk15`)
+  plays album, track, artist, audiobook, radio and playlist sentences
+  itself; loose, catch-all, an unowned playlist and a failed play go to
+  Kronk through `conversation.process` on `conversation.ollama_conversation`
+  (production Kronk, also for runs on the `kronk-dev` pipeline). The text
+  handed over is the sentence plus "in the <room>" or "on the <player>"
+  (change 14). The only corrected voice run in the last day is "Play the
+  song Spirit on the Water by Bob Dylan." (07:25 local, blueprint,
+  `near_repeat`), the incident.
+- **Kronk side.** The `music`, `music_url` and `music_another` routing
+  rules pin to the `home` agent, which carries 15 tools and a 668-word
+  prompt; the Modern Times hand-off spent 4,533 ms in home's first LLM round
+  on 4,033 input tokens (M42 baseline). `play_music` is a terminal tool by
+  name: every result is spoken and ends the turn, so a candidate list
+  cannot go back to the model today. `/music` already resolves by search
+  and score (`music_resolve.resolve_named`); with candidates and no winner
+  it answers 502 with the closest name. `MusicRequest` already has an
+  `artist` field (the blueprint's `/music/voice` uses it); the tool does
+  not pass one. `llm.py` sends `tool_choice: "auto"` on every call.
+- **A new agent needs a prompt file the live directories do not have.**
+  `config_loader.load` makes a missing `prompts/<agent>.md` an error, and a
+  deploy never writes a live file, so a new agent's deploy is refused on
+  production's `kronk-config/prod` as it stands. An old tag's loader calls
+  an unknown `prompts/*.md` an error, so writing the file by hand would
+  block a rollback to item-M42.
+- **Installing the blueprint needs no HA restart**: `docker cp` into
+  `homeassistant:/config/blueprints/automation/kronk/` and
+  `automation.reload` (`docs/features/voice-music-control.md`). An
+  automation's inputs change through HA's automation config API (the UI's
+  own path), which reloads that automation.
+- **Dev testing.** HA has `conversation.kronk_dev`, but the blueprint is
+  one automation shared by both pipelines and hands to production. The
+  dev side of a hand-off is tested by posting the hand-off text to
+  `/dev/voice/api/chat`, as M42's bench does. Dev's `MUSIC_DEFAULT_PLAYER`
+  is `media_player.satellite1_d8d1bc`, unavailable since before M42
+  (leftover #112: 51 of 100 M42 bench rows ended at 503).
+- **Leftover #114** (M42's first live music run after the deploy): none
+  yet at 16:41 UTC, no voice run at all since the deploy. The coordinator
+  re-checks before the before-bench and at promotion.
+
+## Scope
+
+1. **A `music` agent** in `orchestrator/agents.py` `AGENTS`: model
+   inherited like home's (`COORDINATOR_MODEL`, gemma-4-e4b on production
+   and dev), tools `play_music` only, `play_music` terminal. Short prompt:
+   `config/prompts/music.md` and `orchestrator/prompt_defaults.py`
+   `PROMPTS["music"]`, the same text; round budget
+   `tuning.yaml agent_loop.max_rounds.music`, default 2. The coordinator
+   gets `ask_music` the way it gets every specialist. A pinned music run
+   gets the last two exchanges as chat turns, as home does (M36).
+2. **`play_music` carries the model's reading**: new properties `artist`
+   (passed to `/music` as `artist`) and `uri` (a pick from a candidate list,
+   below). `query` stays the title or name. `said` and origin are passed as
+   today. The M11 shadow stays as it is.
+3. **Candidates instead of a guess.** When `/music` searched, found
+   candidates and none reaches `resolver.play_min_score`, the first
+   `play_music` call of a turn returns up to 5 ranked candidates (name,
+   artist, media type, provider, URI) and the turn goes back to the model
+   for one more round; the result is not spoken. A `play_music` call with a
+   `uri` plays that URI if, and only if, it was one of the candidates
+   returned earlier in this turn; any other `uri` is refused. A second
+   undecided search in the same turn is terminal: "I couldn't tell which
+   one you meant. The closest were A by X and B by Y." No candidates, or
+   MA unreachable, behaves as today. Everything that plays or fails stays
+   terminal and verified (tenet 6).
+4. **The loop.** A terminal tool's result can say "not terminal this
+   time" (a field on `tools.ToolResult`); only `play_music`'s candidate
+   result uses it. Generic, small, named in the code comment.
+5. **Round 1 of a music turn must call a tool.** The music agent's first
+   LLM round is sent with `tool_choice: "required"`. A first round that
+   still ends with no tool call is answered with the fixed sentence "I
+   didn't catch what to play." and logged with the model's text (decision
+   #40's false "Playing…" with no tool call becomes impossible on this
+   path). The review checks that LiteLLM v1.88.1 and llama.cpp b9611 pass
+   and honour `required`; if not, the fixed-sentence guard stands alone and
+   the build says so.
+6. **Routing.** `music`, `music_url` and `music_another` route to
+   `music`. `playback`, `now_playing`, `rate` and `taste` stay on home.
+   Home loses `play_music` from its tools and "playing music" from its
+   description and routing hint (it keeps playback control). Home's
+   shipped prompt (`config/prompts/home.md`, `prompt_defaults`) drops its
+   `play_music` instructions. The live home prompts are not edited by
+   anyone in the build or test (decision below).
+7. **A prompt file missing from a live directory takes its built-in
+   default** (`prompt_defaults.PROMPTS`) with a warning naming the file,
+   in `config_loader`, `scripts/config_check.py` / `deploy_tag.sh plan`
+   output and `/settings` (source "code default"), the way a key the code
+   adds does. A prompt file present and invalid stays an error. `/settings`
+   can save the music prompt when the file is absent (it creates it).
+8. **The blueprint** (`ha/blueprints/mass_assist_kronk.yaml`, change 16,
+   version `20250404-kronk16`): a new input `kronk_plans_types`, a
+   multi-select of `album`, `track`, `artist`, `audiobook`, `radio`,
+   `playlist`, default empty. A trigger whose id is in it goes straight to
+   Kronk with `kronk_text` (no `play_media`, no playlist library lookup).
+   Empty is today's behaviour. Pause, skip, volume and every HA built-in
+   intent are untouched. `tests/test_blueprint_handoff.py` covers the new
+   branch for each type and the empty default.
+9. **The bench gets a room for rows with no area**:
+   `music_stages.py bench --no-area-room <room>` appends " in the <room>"
+   to a row with no `origin.area` that names no player or room. Default
+   unset, which is M42's behaviour. M43's before and after benches both
+   pass the HA area name of the basement puck's MA player
+   (`media_player.home_assistant_voice_0ab117`), which is available; the
+   build reads the name from HA and records it. Office rows keep their
+   area (satellite1, 503) in both runs and are reported apart.
+10. **Corpus rows** in `tests/voice_corpus.jsonl`: "Play the song Spirit
+    on the Water by Bob Dylan." (the incident's transcription, kitchen
+    puck), "Play the song Thunder on the Mountain by Bob Dylan.", "Play the
+    song Dancing in the Dark by Bruce Springsteen.", each `play_music` with
+    the title and artist read whole. Rows that expect route `home` for a
+    play now expect `music`.
+
+## Out of scope
+
+Rebuilding a parser or any new sentence grammar; new blueprint sentences;
+playback control; Pandora station creation rules; speed work (M44),
+including home's prompt size and the prompt cache (#107, #110); editing
+any live config directory; HA or MA restarts (none is needed); the
+satellite1 outage; the music agent choosing among strong candidates (the
+resolver's winner plays, as today).
+
+## Decisions (coordinator, 2026-11-28)
+
+- **Home keeps no `play_music`.** One path in Kronk too: a messy
+  transcript the coordinator handles reaches play through `ask_music`.
+- **Live home prompts stay as they are** during build and test, so dev
+  tests what production will run: production's live `home.md` still
+  mentions `play_music`, a tool home no longer has (the loop refuses an
+  unoffered tool, M4). Bringing the live home prompt in line, and its
+  token saving, is recorded as a leftover at promotion, not done here.
+- **Missing prompt file = default + warning** (scope 7) is how a new
+  agent reaches production without a hand edit and keeps the rollback to
+  item-M42 clean while the file is absent.
+- **Rollout, "one trigger type at a time"** (the plan): each type is its
+  own entry in the input, so one type rolls back alone. At promotion the
+  coordinator turns on `track` and `album` (the types whose titles split
+  on " on " / " in "; the incident). The rest (`artist`, `radio`,
+  `playlist`, `audiobook`) follow together once three real handed-off
+  track or album runs read `played == asked` in `music_stages.py report`
+  with none wrong; recorded as a leftover with that rule.
+- **Before-measurement is the build agent's first job**, after the bench
+  option (scope 9) and before any other change, because the dev pair runs
+  from the shared tree: the before can only be measured on the old code.
+  The after-measurement is the test agent's. This is the one place two
+  agents measure live (WORKFLOW.md "Measure once", point 1), and why.
+
+## Expected latency (tenet 12)
+
+Blueprint path today, end of speech to `playing`: p50 1,752 / p90
+5,020 ms (13 runs); hand-off p50 8,365 / p90 13,498 ms (18 runs). The
+music agent's prompt plus one tool should be under about 1,200 input
+tokens against home's 4,033; at M42's measured rate (2,112 tokens in
+1,250 ms, 65 output tokens in 539 ms) its first round should be about
+1.2 to 1.6 s uncached. Expected for a handed-off track or album: p50
+about 4 to 5 s end of speech to `playing`, a penalty of 2 to 3 s over the
+blueprint, accepted by Drew. A candidate round adds one more LLM round
+(about 1 s) and a second search. No criterion passes or fails on the
+end-to-end number; it is measured and reported.
+
+## Wall-clock waits
+
+- Before-bench and after-bench: about 12 minutes each (about 103 rows at
+  6 to 8 s), quiet house only.
+- `voice_replay.py` before and after: about 5 minutes each.
+- Design review: no live measurement (WORKFLOW.md "Measure once", point 4).
+
+## Pass criteria
+
+1. **Before, on the old code.** Dev bench with `--no-area-room`
+   (`docs/bench/music_stages_<date>_m43-pre.{json,md}`) and
+   `voice_replay.py --label m43-pre`, both on dev before the music agent
+   exists. The bench option has its test.
+2. **The incident plays right on the Kronk path.** On dev, the hand-off
+   text "Play the song Spirit on the Water by Bob Dylan. in the <kitchen
+   room>" and the two other new corpus sentences each reach the music
+   agent and its dry-run `/music` request carries the title and artist
+   whole (`music.dry_run` span and the tool_service request line), three
+   tries each. Typed on `/dev/` chat, the same.
+3. **Ordinary plays.** The after-bench
+   (`docs/bench/music_stages_<date>_m43-post.{json,md}`, same options as
+   the before) has no row whose verdict got worse than the before-bench's
+   for the same row, or each such row is named with its cause and graded.
+   The report shows the music agent's round-1 input tokens below home's on
+   the same rows, and states the per-stage p50/p90 before and after.
+4. **Candidates.** A request whose search finds candidates and no winner
+   (the test agent picks a real one from the dev library; a misheard
+   title is the ordinary case) returns candidates to the model, the model
+   picks by URI in round 2, and the dry run names the picked URI; a URI
+   not offered is refused; a second undecided search ends with the "I
+   couldn't tell" sentence. Unit tests for each, and one live case on
+   dev.
+5. **Round 1 always calls a tool.** Unit test for the fixed sentence;
+   the build's report states whether `tool_choice: "required"` reaches
+   llama.cpp and is honoured (the request as llama.cpp logs it, or its
+   behaviour on one try).
+6. **Nothing else moved.** `voice_replay.py --label m43-post` against
+   m43-pre: no row that passed fails, or each is named with cause and
+   graded. Playback, now playing, rate, taste and "play something else"
+   still run with no model, on the routes in scope 6.
+7. **Follow-up.** Typed on `/dev/` chat: "play the album Pulse by Pink
+   Floyd" then "play that album in the basement" plays Pulse (dry run),
+   as M36 made it.
+8. **Config.** With `prompts/music.md` absent, `scripts/config_check.py`
+   on a copy of production's live directory passes with the warning;
+   `/dev/settings` shows the music prompt as the code default; an invalid
+   present file is still an error (unit tests). `deploy_tag.sh plan`
+   for the tag shows the warning and refuses nothing.
+9. **Blueprint.** `tests/test_blueprint_handoff.py` passes for each type
+   in and out of `kronk_plans_types` and for the empty default; the file
+   parses as HA reads it (the existing test's loader). Not installed in HA
+   by the build or test agent: the coordinator installs it at promotion.
+10. **Docs.** `docs/features/voice-music-control.md` describes the one
+    path, the music agent, candidates, the input and its rollback;
+    `docs/features/music-measurement.md` names the bench option;
+    `README.md`'s agent table gains the music agent. The plan's status
+    header names M43.
+11. The suite passes (`./scripts/run_tests.sh`).
+
+## At promotion (the coordinator's, named here)
+
+- Deploy the tag; both shims; one handed-off sentence on production's
+  `/voice/api/chat` is **not** sent (it would play). One sample of
+  criterion 2 on dev instead.
+- With nothing playing and no puck busy: `docker cp` the blueprint into
+  HA, `automation.reload`, then set `kronk_plans_types` to `track`,
+  `album` on `automation.kronk_music_assistant_voice_device_first` through
+  HA's automation config API. **No HA or MA restart.** Rollback: the input
+  back to empty (seconds), then the old blueprint file.
+- Drew's spoken test (owed, listed last in the report): "Okay Nabu, play
+  the song Spirit on the Water by Bob Dylan" in the kitchen.
+- Leftovers: the live home prompt; the second rollout stage with its rule;
+  #114 if still unseen.
