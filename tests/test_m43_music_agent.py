@@ -182,7 +182,8 @@ def test_every_music_round_is_required_and_other_agents_send_auto():
     model = Model([_call("play_music", {"query": "Spirit on the Water", "artist": "Bob Dylan"})],
                   [_call("play_music", {"query": "Spirit on the Water", "artist": "Bob Dylan", "pick": 1})])
     _run(MUSIC, model, ToolService(UNDECIDED, PLAYED))
-    assert [c["kw"] for c in model.calls] == [{"tool_choice": "required"}] * 2
+    # M44 step 1: music's calls also go with reasoning off (tuning agent_loop.thinking).
+    assert [c["kw"] for c in model.calls] == [{"tool_choice": "required", "thinking": False}] * 2
     other = Model("It is sunny.")
     _run(agents.AGENTS["home"], other, ToolService())
     assert "tool_choice" not in other.calls[0]["kw"]
@@ -498,6 +499,10 @@ def live_copy(tmp_path):
     t = d / "tuning.yaml"
     t.write_text(t.read_text().replace("    # The music agent: one play_music call, and one more when the search\n"
                                        "    # answered with numbered candidates (M43).\n    music: 2\n", ""))
+    # The live directories lack M44 step 1's agent_loop.thinking block too.
+    text = t.read_text()
+    t.write_text(text[:text.index("  # Whether an agent's model calls reason")]
+                 + text[text.index("  # A tool called this many times"):])
     assert "\n    music:" not in t.read_text()
     return d
 

@@ -353,6 +353,8 @@ def test_every_problem_is_reported_not_just_the_first(cfgdir):
 def test_max_rounds_names_are_the_agents():
     names = set(config_loader.MaxRounds.model_fields) - {"default"}
     assert names == set(agents.AGENTS) | {"coordinator"}
+    # M44 step 1: agent_loop.thinking has the same names.
+    assert set(config_loader.Thinking.model_fields) == set(config_loader.MaxRounds.model_fields)
     assert set(prompt_defaults.PROMPTS) == set(agents.AGENTS) | {"coordinator"}
 
 

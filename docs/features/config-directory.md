@@ -101,10 +101,11 @@ them with fixtures written from the tree before the move.
   atomic write (write a new file, rename it into place) closes that.
 - **Schema.** pydantic models with `extra="forbid"` and `strict=True`:
   an unknown key, a wrong type (`"8"` is not `8`, `true` is not `1`) and a
-  number outside its bounds are errors. Round budgets and per-tool
-  timeouts are one field per agent or tool, so a misspelt name is an
-  unknown key; tests check the field names against `AGENTS` and
-  `tools.TOOL_DEFINITIONS`. Duplicate YAML keys are errors. A key left out
+  number outside its bounds are errors. Round budgets
+  (`agent_loop.max_rounds`), reasoning switches (`agent_loop.thinking`,
+  work item M44 step 1) and per-tool timeouts are one field per agent or
+  tool, so a misspelt name is an unknown key; tests check the field names
+  against `AGENTS` and `tools.TOOL_DEFINITIONS`. Duplicate YAML keys are errors. A key left out
   takes its built-in default.
 - **Prompt files.** Each starts with a `<!-- … -->` header (what the
   prompt is for, which agent), which is stripped. The rest, minus leading
