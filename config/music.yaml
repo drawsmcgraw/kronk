@@ -17,6 +17,15 @@ verify:
   # Keep it below the orchestrator's tool_timeouts for the music tools
   # (tuning.yaml). More than 0, at most 60.
   timeout_s: 8
+  # Seconds between the play verify's reads of the player's state. The
+  # first read runs as soon as the play call returns, then one every poll_s
+  # until timeout_s. Was a fixed one-second wait before every read: on
+  # production (2026-11-17 to 11-28, 20 plays) the poll's own time,
+  # verify_lag, was p50 1,003 / p90 1,004 ms, and every verified play was
+  # seen on the first read, one second after the call. Only the play
+  # verify reads this; pause, resume, volume and skip still poll once a
+  # second. Rollback: poll_s: 1 here and a reload. More than 0, at most 2.
+  poll_s: 0.25
 
 # Matching a named request ("Destiny Waving by Ulrich Schnauss") against
 # Music Assistant's search results: music_resolve.score() gives every

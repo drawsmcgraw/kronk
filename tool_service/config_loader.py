@@ -118,6 +118,10 @@ class Verify(_Strict):
     # skip) before it reports failure. int | float so 8 stays 8 in the
     # sentence that names it ("within 8s").
     timeout_s: int | float = Field(8, gt=0, le=60)
+    # Seconds between the play verify's state reads (_play_verified_inner):
+    # the first read runs as soon as play_media returns, then one every
+    # poll_s until timeout_s. Work item M44 step 2.
+    poll_s: int | float = Field(0.25, gt=0, le=2)
 
 
 _SCORE = dict(ge=0.0, le=1.0)

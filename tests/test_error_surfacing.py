@@ -299,18 +299,22 @@ def test_music_resolve_miss_fails_without_the_verify_poll(music_env):
 
 
 def test_music_other_failure_still_polls(music_env):
-    """Only the resolve miss skips the poll; a 500 can still start playback."""
+    """Only the resolve miss skips the poll; a 500 can still start playback.
+    Counted as state reads after the call, not sleeps: since M44 step 2 the
+    first read runs at once, so a zero deadline reads once and never sleeps."""
     music_env.fail = MA_MSG
-    polls = []
+    reads = []
+    get_state = ts._get_state
 
-    async def counting_sleep(secs):
-        polls.append(secs)
+    async def counting_get_state(client, headers, entity):
+        reads.append(len(music_env.calls))           # play_media calls made so far
+        return await get_state(client, headers, entity)
 
     with patch.object(ts.config_loader.current().music.verify, "timeout_s", 0), \
-         patch.object(ts.asyncio, "sleep", new=counting_sleep):
+         patch.object(ts, "_get_state", new=counting_get_state):
         resp = TestClient(ts.app).post("/music", json={"query": "jazz"})
     assert resp.status_code == 502
-    assert polls
+    assert [n for n in reads if n >= 1]               # read after the failed call
 
 
 # ── Pandora station: named, and whether this play created it (2026-10-21) ──

@@ -135,7 +135,7 @@ the duration (ms):
 | `ma_searches` | first to last `ma.command` under those three (count, longest); the M11 shadow's after the reply are excluded |
 | `play_call` | `ha.call_service` `play_media` (Kronk) or `ha.music_assistant.play_media` (blueprint) |
 | `verify` | `music.play_verified` (contains `play_call`: do not add the two) or `bp.wait` (0 ms: `music_assistant.play_media` returns after the player has changed, so the blueprint's time is in `play_call`) |
-| `verify_lag` | verify end minus the `play_media` call's end (Kronk path): the poll's own time |
+| `verify_lag` | verify end minus the `play_media` call's end (Kronk path): the poll's own time. Before M44 step 2 the poll slept a second before its first read, so this read p50 1,003 / p90 1,004 ms on production (2026-11-17 to 11-28, n 20). Since then the first read runs as soon as the call returns and the next every `verify.poll_s` (0.25 s), so a player already playing reads about 0 ms and one that starts later reads within 0.25 s of starting |
 
 Then end of speech to `playing` with its source, and the verdict. A Kronk
 root's end is never a stage end (a joined root ran 607 s while its

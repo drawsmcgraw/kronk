@@ -2035,10 +2035,16 @@ async def _play_verified_inner(client, headers, entities, service_data, seen: di
     # play_media, so nothing can start, and the poll only added
     # the verify timeout to every "no such radio"
     # (INVESTIGATION_2026-10-21_radio_miss_latency.md).
-    deadline = asyncio.get_event_loop().time() + _verify_timeout_s()
+    # Cadence (work item M44 step 2): the first read runs as soon as the
+    # call returns, then one every verify.poll_s, the last at the deadline.
+    # A fixed one-second sleep before every read made each verified play a
+    # second slower than the player (production verify_lag p50 1,003 ms,
+    # every play seen on the first read).
+    clock = asyncio.get_event_loop()
+    deadline = clock.time() + _verify_timeout_s()
+    poll_s = config_loader.current().music.verify.poll_s
     same_item: dict | None = None
     while not (failure and _RESOLVE_MISS_RE.search(failure)):
-        await asyncio.sleep(1)
         for entity in entities:
             state = await _get_state(client, headers, entity)
             if state.get("state") != "playing":
@@ -2049,12 +2055,14 @@ async def _play_verified_inner(client, headers, entities, service_data, seen: di
                                    failure_kind(failure), telemetry.text(failure, 300))
                 return (entity, state), failure
             same_item = same_item or state
-        if asyncio.get_event_loop().time() >= deadline:
+        now = clock.time()
+        if now >= deadline:
             if same_item is not None and failure is None:
                 if seen is not None:
                     seen["same_item"] = True
                 return (entities[0], same_item), None
             break
+        await asyncio.sleep(min(poll_s, deadline - now))
     return None, failure
 
 

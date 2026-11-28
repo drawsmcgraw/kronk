@@ -380,6 +380,23 @@ providers → audio on the player. The route:
    failure instead of a silent no-play. Every play carries `enqueue:
    replace` (below).
 
+**The play verify's cadence (work item M44 step 2, 2026-11-28).**
+`_play_verified_inner` reads each target's state as soon as `play_media`
+returns, then every `verify.poll_s` (`config/music.yaml`, 0.25 s) until
+`verify.timeout_s` (8 s); the last read lands on the deadline. Success is
+unchanged: a target in `playing` with an item other than the one it had
+before the call; a resolve miss skips the reads; a player left on the same
+item is accepted at the deadline. Until this step the loop slept a fixed
+second before every read. On production (Kronk path, 2026-11-17 to 11-28,
+20 plays) the poll's own time, `verify_lag`, was p50 1,003 / p90 1,004 ms:
+every verified play was seen on the first read, a second after the call,
+so the wait was a second added to every play. At 0.25 s a target that
+never starts costs 33 state reads against HA's loopback REST API instead
+of 8. Rollback: `verify.poll_s: 1` in the live `music.yaml` and a reload,
+which brings back one read a second (the first read stays immediate).
+The pause, resume, volume and skip verifies and the shuffle settle still
+sleep a second before each read; they are the next candidate.
+
 **Every play replaces the queue (sprint M23, 2026-11-21).** Music
 Assistant's per-queue default enqueue option is `replace` for every media
 type except a track, whose default is `play`: insert at the current
