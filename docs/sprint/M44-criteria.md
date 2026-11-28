@@ -267,3 +267,39 @@ Every finding taken, each checked against the code it names:
 - 2.6 (the rollback adds a block; on production it is not an agent's):
   scope 1 reworded.
 - 2.3, 2.5, 2.8, 2.10, 2.11: nothing to decide; the build follows them.
+
+## Rulings on the test (coordinator, 2026-11-28)
+
+`docs/sprint/M44-e2e.md`: FAILS, graded the same. Criteria 2 (p90 23,490
+ms against at most 1,953), 3 (8 regressions against at most 1) and 4 (16
+rows with no `play_music` call against 3; 8 with no query against 1; 15
+round-1 calls over 10 s against 1) fail; criterion 5 fails in ordinary
+use (a typed play in a chat session with history ran 90 s, 2 of 2). Each
+of the test's findings 1 to 4 happens in the bench data or ordinary use.
+The p50 did drop as expected (1,731 to 724 ms; a clean call about 0.5 s).
+
+- **Revert, no fix round.** The cause is the model and server, not the
+  build: with `enable_thinking: false`, gemma-4-E4B on llama.cpp b9611
+  still opens a thought on some calls, writes the call as text in Gemma's
+  call syntax, and the `tool_choice: "required"` grammar does not hold it
+  (finding 5). A fix inside Kronk would be prompt work or a cap that bounds
+  the time but not the missing call (tenet 5). By this file's stop rule a
+  change that needs a llama.cpp build is its own item. A fix agent reverts
+  `a62d328` whole (code, tests, `config/tuning.yaml`, the two docs'
+  paragraphs) and adds one short paragraph to
+  `docs/features/voice-music-control.md` saying what was tried, the
+  figures, and why it was reverted, pointing at this report. Production
+  never ran the build (it runs item-M43), so nothing live changes. Step 1
+  is not promoted, tagged or deployed.
+- **The check of the revert.** The code after the revert must equal
+  item-M43's for every path the build touched (`git diff item-M43 --
+  orchestrator config tests` empty); the fix agent runs the suite. A
+  fresh test agent would test item-M43's tested code again, so none is
+  run; this is stated to Drew in the report.
+- **Recorded:** a leftover for the llama.cpp-build question beside decision
+  #110 (reasoning off breaks tool calls on b9611; retest on any new
+  build); the bench's lack of a history row (finding 7) and the missing
+  output tokens on a cancelled round (finding 6) as leftovers.
+- **Next:** step 2, the play verify poll's fixed first sleep
+  (`tool_service/main.py:2041`, `verify_lag` p50 1,003 / p90 1,004 ms on
+  production), as split item `M44-step2` with its own criteria file.
