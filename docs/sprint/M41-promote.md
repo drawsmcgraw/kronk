@@ -6,7 +6,7 @@ no deploy: the scripts run from the working tree.
 
 | Check | Result |
 | :-- | :-- |
-| Suite on the tagged tree | see the commit that carries this file (run before the tag) |
+| Suite on the tagged tree | `8669 passed, 3 skipped, 62 xfailed` |
 | Criterion 7: WORKFLOW.md "Clearing the coordinator between items" against what was built | matches: when to arm, `arm`'s refusals (off, item under way, no startable item, next waits on Drew, escape watch, six a day, agent working, outside herdr, a file already there), the unit's 15-minute wait for an idle pane with an empty input line, the new-session check, `RESUME_PROMPT`, on/off and `cancel`, what a push means |
 | The handoff in the live database | off: `work.py handoff` gives `"on": false`, `resume` prints "== Handoff …: off; last fired never; no handoff armed" |
 | Units and workspaces | `systemctl --user list-units --all 'kronk-coord-handoff*'`: 0 loaded units; herdr: only `kronk-claude` |
