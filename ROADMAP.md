@@ -61,7 +61,7 @@ Conventions:
   first (M42, shipped 2026-11-28: `docs/features/music-measurement.md`,
   baselines in `docs/bench/music_stages_2026-11-28_*`), then the path
   (M43, shipped 2026-11-28 for track and album; the other blueprint types
-  follow as a second stage), then speed by the measured breakdown (M44). The M11 parser stays in shadow until it retires.
+  follow as a second stage), then speed by the measured breakdown (M44, shipped 2026-11-28: the play verify reads at once, then every 0.25 s; reasoning off for the music agent tried and reverted, it breaks tool calls on llama.cpp b9611). The M11 parser stays in shadow until it retires.
   `docs/plans/MUSIC_ONE_PATH_PLAN.md`.
   *Why: the blueprint's grammar keeps playing the wrong item and calling it
   success ("Spirit on the Water", 2026-11-28).*
