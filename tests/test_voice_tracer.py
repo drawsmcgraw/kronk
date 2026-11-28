@@ -280,14 +280,23 @@ def test_catchall_handoff_still_looks_up_the_kronk_trace(run, automation, tmp_pa
     tracer.recent_bp[tr["run_id"]] = bp
     tracer.pending_voice[RUN_ID] = {"specs": voice, "ends_at": 0, "attempt": 0, "key": f"pipeline:{RUN_ID}"}
 
+    queries = []
+
     def handler(request):
-        return httpx.Response(200, json={"traces": [{"traceID": "abc", "startTimeUnixNano": str(int((s + 0.5) * 1e9))}]})
+        # M42: a hand-off joins to the voice-shim span with no device id
+        # inside the blueprint run (conversation.process carries no device)
+        queries.append(request.url.params.get("q", ""))
+        span = {"name": "pipeline.shim", "startTimeUnixNano": str(int((s + 0.5) * 1e9)),
+                "attributes": [{"key": "kronk.transport", "value": {"stringValue": "voice"}}]}
+        return httpx.Response(200, json={"traces": [{"traceID": "abc", "startTimeUnixNano": str(int((s + 0.5) * 1e9)),
+                                                     "spanSets": [{"spans": [span]}]}]})
 
     async def go():
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
             await tracer.resolve_joins(c)
 
     asyncio.run(go())
+    assert 'span.kronk.transport = "voice"' in queries[0] and "device_id =" not in queries[0]
     assert RUN_ID not in tracer.pending_voice                     # emitted
     assert voice[0].attrs["voice.handled_by"] == "blueprint_then_kronk"
     assert voice[0].attrs["kronk.trace_id"] == "abc".zfill(32)

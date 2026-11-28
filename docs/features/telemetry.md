@@ -23,6 +23,11 @@ Every interaction is one trace, end to end:
   emits them as traces. A voice run that Kronk answered is linked to Kronk's
   trace by satellite device id and intent time window; a blueprint run is
   linked to the voice run it ran inside.
+- **Music requests per stage** (work item M42, `music-measurement.md`):
+  llama.cpp's own prompt and decode figures on every `llm.*` span, the
+  blueprint hand-off joined to its Kronk trace, end of speech to the
+  player `playing` and a played-against-asked verdict on each music
+  `voice.run`, a report and a dev bench (`scripts/music_stages.py`).
 - **Storage and UI**: Grafana Tempo (single binary, local disk, 90-day
   retention) and Grafana with four provisioned dashboards — Overview,
   Stages (p50/p95 per stage over time), Slowest requests, Music.

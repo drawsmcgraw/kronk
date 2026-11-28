@@ -645,23 +645,44 @@ def kronk_facts(instant: datetime | None = None) -> str:
     )
 
 
-def _cached_tokens(usage: dict) -> int | None:
-    """Prompt tokens llama.cpp took from its cache for this generation, as
-    LiteLLM passes them through (usage.prompt_tokens_details.cached_tokens;
-    prompt_tokens minus this is what the server evaluated). None when the
-    server did not say (sprint M9: cache reuse is measured per generation)."""
-    details = usage.get("prompt_tokens_details") or {}
-    n = details.get("cached_tokens") if isinstance(details, dict) else None
-    return n if isinstance(n, int) else None
+# llama.cpp's own figures for one call, as its finish chunk carries them
+# (llm._stream_body, work item M42), and the span attribute each goes to.
+TIMINGS_ATTRS = {
+    "prompt_n": "llama.prompt_n",                 # prompt tokens evaluated
+    "prompt_ms": "llama.prompt_ms",
+    "cache_n": "llama.cache_n",                   # prompt tokens taken from the cache
+    "predicted_n": "llama.predicted_n",           # tokens generated
+    "predicted_ms": "llama.predicted_ms",
+    "draft_n": "llama.draft_n",                   # MTP drafts proposed / accepted
+    "draft_n_accepted": "llama.draft_n_accepted",
+}
 
 
-def _usage(usage: dict) -> dict:
-    """Token counts for a generation span: input, output, cached."""
-    return {
-        "input":  usage.get("prompt_tokens", 0),
-        "output": usage.get("completion_tokens", 0),
-        "cached": _cached_tokens(usage),
-    }
+def _num(v):
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def _counts(timings: dict | None) -> dict:
+    """Token counts for a generation, from llama.cpp's `timings`: input =
+    prompt_n + cache_n (llama.cpp's n_prompt_tokens, what usage.prompt_tokens
+    was), cached = cache_n, output = predicted_n. All None when the stream
+    carried no timings: unknown, never estimated (work item M42)."""
+    t = timings or {}
+    p, c, o = _num(t.get("prompt_n")), _num(t.get("cache_n")), _num(t.get("predicted_n"))
+    return {"input": p + c if p is not None and c is not None else None,
+            "output": o, "cached": c}
+
+
+def _end_generation(gen, timings: dict | None, **end_kw) -> dict:
+    """End an llm.* span with llama.cpp's figures on it, or with
+    kronk.timings_missing when the stream carried none. Returns the counts."""
+    counts = _counts(timings)
+    if timings:
+        gen.set(**{attr: _num(timings.get(k)) for k, attr in TIMINGS_ATTRS.items()})
+    else:
+        gen.set(**{"kronk.timings_missing": True})
+    gen.end(usage=counts if timings else None, **end_kw)
+    return counts
 
 
 def _empty_reply(agent: "AgentConfig", style: str) -> str:
@@ -754,7 +775,7 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
 
     seen_calls: set[str] = set()
     tool_call_counts: dict[str, int] = {}
-    last_usage: dict = {}
+    last_timings: dict | None = None
     # The reply-length cap on the speech mount (M24, config/voice.yaml
     # max_reply_tokens): Talkie generates about 8 tokens a second on the
     # CPU, so an uncapped long answer passes the voice deadline. Sent only
@@ -778,6 +799,7 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
             round_content: list[str] = []
             round_tool_calls: list[dict] = []
             finish_reason: str | None = None
+            last_timings = None
             t_llm = time.monotonic()
             gen = agent_span.child_generation(
                 f"llm.{agent.model}", model=agent.model, input=messages,
@@ -797,8 +819,8 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                                 # so this is NOT a first-token signal — don't mark TTFT here
                                 # or pure-tool rounds report TTFT ≈ full round duration.
                                 round_tool_calls = chunk["tool_calls"]
-                            elif "usage" in chunk:
-                                last_usage = chunk["usage"]
+                            elif "timings" in chunk:
+                                last_timings = chunk["timings"]
                             elif "finish_reason" in chunk:
                                 finish_reason = chunk["finish_reason"]
             except (asyncio.CancelledError, GeneratorExit):
@@ -813,12 +835,12 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                 return
 
             phase = "synthesis" if not round_tool_calls else f"plan_{round_idx + 1}"
-            gen.end(
+            counts = _end_generation(
+                gen, last_timings,
                 output={
                     "content":    "".join(round_content),
                     "tool_calls": [tc["function"]["name"] for tc in round_tool_calls],
                 },
-                usage=_usage(last_usage),
                 metadata={"phase": phase},
             )
             emit(
@@ -827,15 +849,16 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                 model=agent.model,
                 phase=phase,
                 duration_s=round(time.monotonic() - t_llm, 2),
-                prompt_tokens=last_usage.get("prompt_tokens"),
-                cached_tokens=_cached_tokens(last_usage),
-                completion_tokens=last_usage.get("completion_tokens"),
+                prompt_tokens=counts["input"],
+                cached_tokens=counts["cached"],
+                completion_tokens=counts["output"],
+                **({} if last_timings else {"timings_missing": True}),
             )
             metrics.record(
                 agent=agent.name,
                 model=agent.model,
-                prompt_tokens=last_usage.get("prompt_tokens", 0),
-                completion_tokens=last_usage.get("completion_tokens", 0),
+                prompt_tokens=counts["input"],
+                completion_tokens=counts["output"],
                 eval_duration_ns=0,
             )
 
@@ -1023,6 +1046,7 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
         })
         t_llm = time.monotonic()
         final_content: list[str] = []
+        last_timings = None
         gen = agent_span.child_generation(
             f"llm.{agent.model}", model=agent.model, input=messages,
             metadata={"round": max_rounds + 1, "phase": "synthesis_forced"},
@@ -1034,8 +1058,8 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                         if "token" in chunk:
                             gen.first_token()
                             final_content.append(chunk["token"])
-                        elif "usage" in chunk:
-                            last_usage = chunk["usage"]
+                        elif "timings" in chunk:
+                            last_timings = chunk["timings"]
         except (asyncio.CancelledError, GeneratorExit):
             gen.end(status_message="stopped: the request ended (deadline or client gone)")
             raise
@@ -1059,25 +1083,23 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
             yield {"type": "token", "text": final_text}
         final_content = [final_text] if final_text else []
 
-        gen.end(
-            output=final_text,
-            usage=_usage(last_usage),
-        )
+        counts = _end_generation(gen, last_timings, output=final_text)
         emit(
             "agent_round",
             agent=agent.name,
             model=agent.model,
             phase="synthesis_forced",
             duration_s=round(time.monotonic() - t_llm, 2),
-            prompt_tokens=last_usage.get("prompt_tokens"),
-            cached_tokens=_cached_tokens(last_usage),
-            completion_tokens=last_usage.get("completion_tokens"),
+            prompt_tokens=counts["input"],
+            cached_tokens=counts["cached"],
+            completion_tokens=counts["output"],
+            **({} if last_timings else {"timings_missing": True}),
         )
         metrics.record(
             agent=agent.name,
             model=agent.model,
-            prompt_tokens=last_usage.get("prompt_tokens", 0),
-            completion_tokens=last_usage.get("completion_tokens", 0),
+            prompt_tokens=counts["input"],
+            completion_tokens=counts["output"],
             eval_duration_ns=0,
         )
 

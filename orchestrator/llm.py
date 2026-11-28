@@ -49,9 +49,17 @@ async def _stream_body(
     Yields:
       {"token": str}          — incremental content delta
       {"tool_calls": [...]}   — accumulated tool_calls (once, at end of stream, if any)
-      {"usage": {...}}        — token counts (sent by include_usage, usually last)
+      {"timings": {...}}      — llama.cpp's own figures for the call (prompt_n,
+                                prompt_ms, cache_n, predicted_n, predicted_ms,
+                                draft_n, draft_n_accepted), from the finish chunk
       {"finish_reason": str}  — why the generation stopped ("length": max_tokens)
     Terminates when the server sends [DONE] or the connection closes.
+
+    No stream_options.include_usage (work item M42): with it, llama.cpp
+    puts `timings` on a last chunk with no choices, and LiteLLM v1.88.1
+    drops that chunk's extra fields; without it, `timings` rides on the
+    finish chunk, which LiteLLM passes through. The token counts come from
+    `timings` (the same llama.cpp counters `usage` reported).
 
     The tool_call accumulator merges streamed deltas keyed by their `index`:
     `id` and `function.name` arrive in the first delta(s) for an index; subsequent
@@ -62,7 +70,6 @@ async def _stream_body(
         "model": model,
         "messages": messages,
         "stream": True,
-        "stream_options": {"include_usage": True},
     }
     if tools:
         payload["tools"] = tools
@@ -104,9 +111,8 @@ async def _stream_body(
                 except json.JSONDecodeError:
                     continue
 
-                if chunk.get("usage"):
-                    yield {"usage": chunk["usage"]}
-                    continue
+                if isinstance(chunk.get("timings"), dict):
+                    yield {"timings": chunk["timings"]}
 
                 choices = chunk.get("choices") or []
                 if not choices:

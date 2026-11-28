@@ -53,7 +53,7 @@ Orchestrator (`resource.service.name = "kronk-orchestrator"`):
 | `pipeline.message` / `pipeline.shim` | One pipeline run, request in → last token | `kronk.rid`, `kronk.transport` (webui / openai / ollama / voice), `kronk.route`, `kronk.origin.device_id`, `kronk.origin.area`, `kronk.error` |
 | `routing.decide` | Shortcut router | `kronk.rule` |
 | `agent.<name>` | A specialist's (or the coordinator's) whole tool loop | `kronk.agent`, `kronk.model` |
-| `llm.<model>` | One LLM round | `kronk.round`, `kronk.phase` (`plan_N` / `synthesis` / `synthesis_forced`), `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `kronk.ttft_ms`, `kronk.tokens_per_sec`, `kronk.tool_calls`; event `first_token` |
+| `llm.<model>` | One LLM round | `kronk.round`, `kronk.phase` (`plan_N` / `synthesis` / `synthesis_forced`), `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `kronk.cached_tokens` (all from llama.cpp's `timings`; `kronk.timings_missing` when a stream carried none), `llama.prompt_n`, `llama.prompt_ms`, `llama.cache_n`, `llama.predicted_n`, `llama.predicted_ms`, `llama.draft_n`, `llama.draft_n_accepted` (M42, `features/music-measurement.md`), `kronk.ttft_ms`, `kronk.tokens_per_sec`, `kronk.tool_calls`; event `first_token` |
 | `tool.<name>` | One tool call (including `ask_<agent>` delegations, whose `agent.<name>` nests inside) | `kronk.tool`, `kronk.args_keys`, `kronk.output_chars` |
 | `GET` / `POST` (client) | httpx calls: LiteLLM, tool_service, health/finance services (auto) | `http.url`, `http.status_code` |
 
@@ -65,7 +65,7 @@ tool_service (`kronk-tool-service`):
 | `music.resolve` | MA search + scoring for a named request | `music.media_type`, `music.stage`, `music.candidates`, `music.best_score`, `music.outcome` (winner / below_threshold / nothing) |
 | `music.pandora_station` | MA name lookup for a radio request | `outcome` (owned / created / not_pandora / no_item / ma_error) |
 | `music.genre_plan` | Taste-based picks for a genre request | `music.forced`, `music.picks`, `music.outcome` |
-| `music.play_verified` | HA `play_media` + the wait for the player to change | `music.outcome` (started / started_after_failure / failed / resolve_miss / no_start), `music.failure_kind` (resolve_miss / ha_unreachable / ha_websocket / ha_auth / ha_error), `music.failure` (HA's message; text, only with `TELEMETRY_RECORD_TEXT=true`) |
+| `music.play_verified` | HA `play_media` + the wait for the player to change | `music.outcome` (started / started_after_failure / same_item / failed / resolve_miss / no_start), `music.entity` (the target that started), `music.failure_kind` (resolve_miss / ha_unreachable / ha_websocket / ha_auth / ha_error), `music.failure` (HA's message; text, only with `TELEMETRY_RECORD_TEXT=true`) |
 | `ma.command` | One Music Assistant websocket command | `ma.command` |
 | `ha.call_service` | One HA service call over the websocket | `ha.domain`, `ha.service`, `ha.entity_id` |
 | `ssh.exec` | MagicMirror / ops SSH subprocess | `ssh.program`, `ssh.target`, `ssh.exit_code` |

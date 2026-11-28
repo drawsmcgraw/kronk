@@ -267,7 +267,7 @@
      "sort": "desc"
     }
    },
-   "description": "started / started_after_failure / failed / resolve_miss / no_start"
+   "description": "started / started_after_failure / same_item / failed / resolve_miss / no_start"
   },
   {
    "id": 6,
@@ -590,6 +590,257 @@
      }
     ]
    }
+  },
+  {
+   "id": 12,
+   "type": "text",
+   "title": "",
+   "gridPos": {
+    "x": 0,
+    "y": 45,
+    "w": 24,
+    "h": 3
+   },
+   "options": {
+    "mode": "markdown",
+    "content": "**Measured per stage (M42).** End of speech (end of `voice.stt.listen`) to the target player `playing`, per voice run, from the voice tracer: `player_state` (the player's own state change), `bp_wait` (the blueprint's event-driven wait) or `verifier` (Kronk's `music.play_verified`, up to 1 s late by its poll). llama.cpp's own prompt and decode times per LLM call. Played against asked, per music run. Per-run rows and the baseline: `scripts/music_stages.py`. Production services only."
+   }
+  },
+  {
+   "id": 13,
+   "type": "timeseries",
+   "title": "End of speech to playing p50 / p90 by path",
+   "datasource": {
+    "type": "tempo",
+    "uid": "tempo"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 48,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "tempo",
+      "uid": "tempo"
+     },
+     "queryType": "traceql",
+     "query": "{ resource.service.name = \"kronk-voice-tracer\" && name = \"voice.run\" && span.music.speech_to_playing_ms != nil } | quantile_over_time(span.music.speech_to_playing_ms, .5, .9) by (span.voice.handled_by)",
+     "filters": [],
+     "limit": 20,
+     "tableType": "traces",
+     "metricsQueryType": "range",
+     "step": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "spanNulls": true,
+      "showPoints": "auto",
+      "pointSize": 4
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "description": "blueprint / blueprint_then_kronk / kronk; source on each run (music.speech_to_playing_source)"
+  },
+  {
+   "id": 14,
+   "type": "timeseries",
+   "title": "LLM prompt and decode ms p50 / p90 (llama.cpp timings)",
+   "datasource": {
+    "type": "tempo",
+    "uid": "tempo"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 48,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "tempo",
+      "uid": "tempo"
+     },
+     "queryType": "traceql",
+     "query": "{ resource.service.name = \"kronk-orchestrator\" && name =~ \"llm\\\\..*\" } | quantile_over_time(span.llama.prompt_ms, .5, .9)",
+     "filters": [],
+     "limit": 20,
+     "tableType": "traces",
+     "metricsQueryType": "range",
+     "step": ""
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "tempo",
+      "uid": "tempo"
+     },
+     "queryType": "traceql",
+     "query": "{ resource.service.name = \"kronk-orchestrator\" && name =~ \"llm\\\\..*\" } | quantile_over_time(span.llama.predicted_ms, .5, .9)",
+     "filters": [],
+     "limit": 20,
+     "tableType": "traces",
+     "metricsQueryType": "range",
+     "step": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ms",
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "spanNulls": true,
+      "showPoints": "auto",
+      "pointSize": 4
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "description": "A = prompt evaluation (llama.prompt_ms, uncached tokens only); B = decode (llama.predicted_ms)"
+  },
+  {
+   "id": 15,
+   "type": "timeseries",
+   "title": "Played against asked over time",
+   "datasource": {
+    "type": "tempo",
+    "uid": "tempo"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 56,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "tempo",
+      "uid": "tempo"
+     },
+     "queryType": "traceql",
+     "query": "{ resource.service.name = \"kronk-voice-tracer\" && name = \"voice.run\" && span.music.verdict != nil } | count_over_time() by (span.music.verdict)",
+     "filters": [],
+     "limit": 20,
+     "tableType": "traces",
+     "metricsQueryType": "range",
+     "step": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "spanNulls": true,
+      "showPoints": "auto",
+      "pointSize": 4
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "description": "title_or_album / artist_only = match; none = suspected wrong success (counts on track and album requests); radio / playlist / genre = MA shows the track, not the name; no_text / no_state"
+  },
+  {
+   "id": 16,
+   "type": "timeseries",
+   "title": "Music runs with no playing figure, by reason",
+   "datasource": {
+    "type": "tempo",
+    "uid": "tempo"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 56,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "tempo",
+      "uid": "tempo"
+     },
+     "queryType": "traceql",
+     "query": "{ resource.service.name = \"kronk-voice-tracer\" && name = \"voice.run\" && span.music.no_playing != nil } | count_over_time() by (span.music.no_playing)",
+     "filters": [],
+     "limit": 20,
+     "tableType": "traces",
+     "metricsQueryType": "range",
+     "step": ""
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "lineWidth": 1,
+      "fillOpacity": 8,
+      "spanNulls": true,
+      "showPoints": "auto",
+      "pointSize": 4
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "description": "no_play_verified, same_item, not_started:<outcome>, wait_not_completed, no_kronk_trace"
   }
  ],
  "links": [

@@ -16,6 +16,8 @@ DS = {"type": "tempo", "uid": "tempo"}
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboards")
 
 PIPELINE = r'name =~ "pipeline\\..*"'
+PROD_TRACER = 'resource.service.name = "kronk-voice-tracer"'
+PROD_KRONK = 'resource.service.name = "kronk-orchestrator"'
 
 
 def q(query, ref="A", **kw):
@@ -199,7 +201,7 @@ music = dashboard("kronk-music", "Kronk — Music", [
     panel("play_media inside HA/MA (ha.call_service)", [q(p50p95('name = "ha.call_service" && span.ha.service = "play_media"'))],
           0, 11, 12, 8, unit="s", desc="HA blocks until MA resolved and queued; the 61 s of the Anime Pop incident lived here"),
     panel("Verify wait outcomes over time", [q(count('name = "music.play_verified"', "span.music.outcome"))],
-          12, 11, 12, 8, desc="started / started_after_failure / failed / resolve_miss / no_start"),
+          12, 11, 12, 8, desc="started / started_after_failure / same_item / failed / resolve_miss / no_start"),
     panel("Resolver outcomes over time", [q(count('name = "music.resolve"', "span.music.outcome"))],
           0, 19, 12, 8, desc="winner / below_threshold / nothing"),
     panel("Resolver: candidates and best score", [
@@ -211,6 +213,33 @@ music = dashboard("kronk-music", "Kronk — Music", [
           12, 27, 12, 8),
     panel("Recent Kronk music requests", [search('{ name = "tool.play_music" }')], 0, 35, 12, 10, "table"),
     panel("Recent blueprint runs", [search('{ name = "blueprint.run" }')], 12, 35, 12, 10, "table"),
+
+    # Work item M42 (docs/features/music-measurement.md). Production only:
+    # the dev bench and dev voice runs would otherwise land here.
+    text("**Measured per stage (M42).** End of speech (end of `voice.stt.listen`) to the target "
+         "player `playing`, per voice run, from the voice tracer: `player_state` (the player's own "
+         "state change), `bp_wait` (the blueprint's event-driven wait) or `verifier` (Kronk's "
+         "`music.play_verified`, up to 1 s late by its poll). llama.cpp's own prompt and decode "
+         "times per LLM call. Played against asked, per music run. Per-run rows and the baseline: "
+         "`scripts/music_stages.py`. Production services only.", 0, 45, 24, 3),
+    panel("End of speech to playing p50 / p90 by path", [q(
+        f'{{ {PROD_TRACER} && name = "voice.run" && span.music.speech_to_playing_ms != nil }} '
+        '| quantile_over_time(span.music.speech_to_playing_ms, .5, .9) by (span.voice.handled_by)')],
+          0, 48, 12, 8, unit="ms",
+          desc="blueprint / blueprint_then_kronk / kronk; source on each run (music.speech_to_playing_source)"),
+    panel("LLM prompt and decode ms p50 / p90 (llama.cpp timings)", [
+        q(f'{{ {PROD_KRONK} && name =~ "llm\\\\..*" }} | quantile_over_time(span.llama.prompt_ms, .5, .9)', "A"),
+        q(f'{{ {PROD_KRONK} && name =~ "llm\\\\..*" }} | quantile_over_time(span.llama.predicted_ms, .5, .9)', "B"),
+    ], 12, 48, 12, 8, unit="ms",
+          desc="A = prompt evaluation (llama.prompt_ms, uncached tokens only); B = decode (llama.predicted_ms)"),
+    panel("Played against asked over time", [q(count(
+        f'{PROD_TRACER} && name = "voice.run" && span.music.verdict != nil', "span.music.verdict"))],
+          0, 56, 12, 8,
+          desc="title_or_album / artist_only = match; none = suspected wrong success (counts on track and album "
+               "requests); radio / playlist / genre = MA shows the track, not the name; no_text / no_state"),
+    panel("Music runs with no playing figure, by reason", [q(count(
+        f'{PROD_TRACER} && name = "voice.run" && span.music.no_playing != nil', "span.music.no_playing"))],
+          12, 56, 12, 8, desc="no_play_verified, same_item, not_started:<outcome>, wait_not_completed, no_kronk_trace"),
 ])
 
 if __name__ == "__main__":

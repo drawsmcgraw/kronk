@@ -1,0 +1,760 @@
+#!/usr/bin/env python3
+"""Music requests, measured per stage (work item M42).
+
+Two modes, one row shape (docs/features/music-measurement.md):
+
+    python3 scripts/music_stages.py report --since 2026-11-17 [--until 2026-11-28] \\
+        [--service prod|dev] --out docs/bench/music_stages_<date>_prod-baseline.json [--summary <md>]
+    python3 scripts/music_stages.py bench --out docs/bench/music_stages_<date>_dev-baseline.json \\
+        [--summary <md>] [--id ROW ...] [--limit N]
+
+report: every voice run in the range, read from Tempo only (voice.run traces
+from the voice tracer, the blueprint run and the Kronk trace each joins to).
+A music run is a voice run the blueprint took or handed off, or a Kronk run
+whose trace has tool.play_music (M42 rulings, "Music run"). Each gets its
+stages in time order, offsets from end of speech (the end of
+voice.stt.listen), end of speech to `playing` with its source, and the
+played-against-asked verdict (from the tracer for runs it measured live;
+for older runs the proxy: was the run corrected, voice.corrected_by).
+Hand-offs are joined here with the same rule the tracer uses live
+(voice_tracer/convert.py select_handoff), so runs recorded before the
+change are joined too.
+
+bench: each corpus row whose expect.tool is play_music goes to the dev
+Kronk's /dev/voice/api/chat, one at a time, under music dry run, as a
+stand-in for the text the blueprint hand-off sends (the row's text, plus
+" in the <origin.area>" when the area is set and the sentence names no
+player or room). Its stages come from the dev trace; its verdict from the
+music.dry_run span's resolved item. Gates before every row: dry run on
+(voice_replay.require_dry_run), no assist satellite busy, no Music
+Assistant player playing, no production Kronk pipeline span in Tempo in the
+last five minutes (the two orchestrators share one llama.cpp server). A
+row that overlapped a production span is flagged afterwards, not retried.
+Never pipeline_bench.sh; clears no history.
+
+Read-only: Tempo, HA's state API (bench gates), the dev containers' logs
+(voice_replay.kronk_evidence). Writes only --out and --summary.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "voice_tracer"))
+sys.path.insert(0, str(ROOT / "scripts"))
+import convert            # noqa: E402  the join, playing and verdict rules (shared with the tracer)
+import voice_replay as vr  # noqa: E402  the dev target, dry-run gate, player snapshot, request evidence
+
+TEMPO = os.environ.get("TEMPO_URL", "http://localhost:3200").rstrip("/")
+SERVICES = {"prod": {"tracer": "kronk-voice-tracer", "kronk": "kronk-orchestrator"},
+            "dev": {"tracer": "kronk-voice-tracer-dev", "kronk": "kronk-orchestrator-dev"}}
+HANDOFF_SERVICE = "kronk-orchestrator"     # the blueprint always hands to production Kronk
+VERIFY_TIMEOUT_S = 8.0                     # config/music.yaml verify.timeout_s (pre-M42 same-item hint)
+DEVICE_SLACK_S = 5.0                       # the tracer's device-id join slack
+# M11 shadow spans run after the reply; their MA commands are not the request's
+SHADOW = ("music.decide", "music.shadow")
+SEARCH_PARENTS = ("music.resolve", "music.pandora_station", "music.genre_plan")
+MUSIC_INTERNALS = ("music.genre_plan", "music.resolve", "music.pandora_station")
+QUIET_S = 300                              # bench: no production pipeline span this recently
+BENCH_STAND_IN = ("Text is a stand-in for the blueprint hand-off: the row's text, plus ' in the "
+                  "<origin.area>' when the area is set and the sentence names no player or room "
+                  "(the blueprint picks its phrase from the live players). No device id is attached.")
+
+
+# ── Tempo (read-only) ────────────────────────────────────────────────────────
+
+def tempo_get(path: str, params: dict | None = None, timeout: float = 30):
+    url = f"{TEMPO}{path}" + (f"?{urllib.parse.urlencode(params)}" if params else "")
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return None
+        raise
+
+
+def tempo_search(q: str, start: float, end: float, limit: int = 500, spss: int = 3) -> dict:
+    return tempo_get("/api/search", {"q": q, "start": int(start), "end": int(math.ceil(end)) + 1,
+                                     "limit": limit, "spss": spss}) or {}
+
+
+def tempo_trace(trace_id: str) -> dict | None:
+    return tempo_get(f"/api/v2/traces/{trace_id}")
+
+
+# ── stats ────────────────────────────────────────────────────────────────────
+
+def pct(values: list[float], p: float) -> float | None:
+    """Nearest-rank percentile (p in 0..100)."""
+    v = sorted(x for x in values if x is not None)
+    if not v:
+        return None
+    k = max(1, math.ceil(p / 100 * len(v)))
+    return v[k - 1]
+
+
+def dist(values: list[float]) -> dict:
+    v = [x for x in values if x is not None]
+    return {"n": len(v), "p50": pct(v, 50), "p90": pct(v, 90)}
+
+
+# ── stages from spans ────────────────────────────────────────────────────────
+
+def _stage(name: str, s0: float, s1: float, ref: float, **extra) -> dict:
+    return {"stage": name, "start_ms": round((s0 - ref) * 1000), "ms": round((s1 - s0) * 1000),
+            **{k: v for k, v in extra.items() if v is not None}}
+
+
+def _ancestors(span: dict, by_id: dict) -> list[str]:
+    out, seen = [], set()
+    cur = by_id.get(span.get("parent_id"))
+    while cur is not None and cur["span_id"] not in seen:
+        seen.add(cur["span_id"])
+        out.append(cur["name"])
+        cur = by_id.get(cur.get("parent_id"))
+    return out
+
+
+LLM_FIGURES = ("llama.prompt_n", "llama.prompt_ms", "llama.cache_n", "llama.predicted_n",
+               "llama.predicted_ms", "llama.draft_n", "llama.draft_n_accepted")
+
+
+def kronk_stages(ks: list[dict], ref: float) -> list[dict]:
+    """Routing, each LLM round (with llama.cpp's figures and its lock wait
+    inside it), each tool, the tool service's music steps, MA searches, the
+    play call and the verify, from one Kronk trace."""
+    by_id = {s["span_id"]: s for s in ks if s.get("span_id")}
+    out: list[dict] = []
+    shadow = lambda s: s["name"] in SHADOW or any(a in SHADOW for a in _ancestors(s, by_id))  # noqa: E731
+    for s in ks:
+        n, a = s["name"], s["attrs"]
+        if n == "routing.decide":
+            out.append(_stage("routing", s["start_s"], s["end_s"], ref, rule=a.get("kronk.rule")))
+        elif n.startswith("llm."):
+            lock = next((c for c in ks if c.get("parent_id") == s["span_id"] and c["name"] == "lock.wait"), None)
+            figs = {k.split(".", 1)[1]: a.get(k) for k in LLM_FIGURES if a.get(k) is not None}
+            out.append(_stage(f"llm_round_{a.get('kronk.round', '?')}", s["start_s"], s["end_s"], ref,
+                              model=a.get("gen_ai.request.model"), phase=a.get("kronk.phase"),
+                              input_tokens=a.get("gen_ai.usage.input_tokens"),
+                              cached_tokens=a.get("kronk.cached_tokens"),
+                              output_tokens=a.get("gen_ai.usage.output_tokens"),
+                              timings=figs or None,
+                              timings_missing=a.get("kronk.timings_missing"),
+                              lock_wait_ms=(a.get("kronk.wait_ms") if lock is None else
+                                            lock["attrs"].get("kronk.wait_ms",
+                                                              round((lock["end_s"] - lock["start_s"]) * 1000)))))
+        elif n.startswith("tool."):
+            out.append(_stage(n, s["start_s"], s["end_s"], ref))
+        elif n in MUSIC_INTERNALS and not shadow(s):
+            out.append(_stage(n, s["start_s"], s["end_s"], ref, outcome=a.get("music.outcome")))
+    searches = [s for s in ks if s["name"] == "ma.command" and not shadow(s)
+                and any(p in SEARCH_PARENTS for p in _ancestors(s, by_id))]
+    if searches:
+        s0, s1 = min(x["start_s"] for x in searches), max(x["end_s"] for x in searches)
+        out.append(_stage("ma_searches", s0, s1, ref, n=len(searches),
+                          longest_ms=round(max(x["end_s"] - x["start_s"] for x in searches) * 1000)))
+    for s in ks:
+        if s["name"] == "music.play_verified":
+            call = next((c for c in ks if c.get("parent_id") == s["span_id"] and c["name"] == "ha.call_service"
+                         and c["attrs"].get("ha.service") == "play_media"), None)
+            if call:
+                out.append(_stage("play_call", call["start_s"], call["end_s"], ref))
+            out.append(_stage("verify", s["start_s"], s["end_s"], ref, outcome=s["attrs"].get("music.outcome"),
+                              target=s["attrs"].get("music.entity")))
+    return sorted(out, key=lambda x: x["start_ms"])
+
+
+def _pipeline_span(ks: list[dict]) -> dict | None:
+    return next((s for s in ks if s["name"].startswith("pipeline.")), None)
+
+
+def _phrase(s: str | None) -> str:
+    return " ".join(convert.norm_words(s))
+
+
+def join_check(heard: str | None, heard_chars: int | None, ks: list[dict] | None) -> dict:
+    """Criterion 1: the joined trace's kronk.input holds the heard sentence
+    (normalized containment), or, before text recording, input_chars >= heard_chars."""
+    p = _pipeline_span(ks or [])
+    if p is None:
+        return {"holds": None, "check": "no_trace"}
+    inp = p["attrs"].get("kronk.input")
+    if inp is not None and heard:
+        return {"holds": _phrase(heard) in _phrase(inp), "check": "containment"}
+    ic = p["attrs"].get("kronk.input_chars")
+    if ic is not None and heard_chars is not None:
+        return {"holds": ic >= heard_chars, "check": "chars", "input_chars": ic, "heard_chars": heard_chars}
+    return {"holds": None, "check": "no_text"}
+
+
+# ── report: one voice run ────────────────────────────────────────────────────
+
+def find_handoff(bp_spans: list[dict]) -> tuple[list[str], dict | None]:
+    root = next((s for s in bp_spans if s["name"] == "blueprint.run"), None)
+    if root is None:
+        return [], None
+    payload = tempo_search(convert.handoff_query(HANDOFF_SERVICE), root["start_s"] - 1,
+                           root["end_s"] + 1, limit=20, spss=10)
+    return convert.select_handoff(convert.search_candidates(payload), root["start_s"], root["end_s"]), root
+
+
+def find_by_device(device: str, intent: dict, service: str) -> list[str]:
+    q = (f'{{ resource.service.name = "{service}" && name =~ "pipeline\\\\..*" '
+         f'&& span.kronk.origin.device_id = "{device}" }}')
+    s0, s1 = intent["start_s"] - DEVICE_SLACK_S, intent["end_s"] + DEVICE_SLACK_S
+    out = []
+    for tid, t0, _ in convert.search_candidates(tempo_search(q, s0, s1, limit=10)):
+        if s0 <= t0 <= s1 and tid not in out:
+            out.append(tid)
+    return out
+
+
+def measure_run(voice_payload: dict, service: str, fetch=tempo_trace, handoff=find_handoff,
+                by_device=find_by_device) -> dict:
+    """One voice run's row. The fetchers are seams for the tests."""
+    vs = convert.flat_spans(voice_payload)
+    root = next((s for s in vs if s["name"] == "voice.run"), None)
+    if root is None:
+        return {"error": "no voice.run span"}
+    a = root["attrs"]
+    handled = a.get("voice.handled_by")
+    heard = a.get("voice.transcript")
+    row: dict = {"run_id": a.get("ha.pipeline_run_id"), "voice_trace_id": None, "path": handled,
+                 "pipeline": a.get("ha.pipeline_name"),
+                 "start": dt.datetime.fromtimestamp(root["start_s"], dt.timezone.utc).isoformat(timespec="seconds"),
+                 "heard_chars": a.get("voice.transcript_chars")}
+    intent = next((s for s in vs if s["name"] == "voice.intent"), None)
+    listen_end = convert.listen_end_s(vs)
+    ref = listen_end if listen_end is not None else root["start_s"]
+    if listen_end is None:
+        row["ref"] = "voice.run start (no voice.stt.listen)"
+
+    bp_spans = None
+    if a.get("ha.blueprint_trace_id"):
+        bp_payload = fetch(a["ha.blueprint_trace_id"])
+        bp_spans = convert.flat_spans(bp_payload) if bp_payload else None
+
+    kronk_ids: list[str] = []
+    if handled == "blueprint_then_kronk":
+        kronk_ids, _ = handoff(bp_spans or [])
+        row["join"] = {"rule": "handoff", "matches": len(kronk_ids), "trace_ids": kronk_ids}
+        if not bp_spans:
+            row["join"]["reason"] = "no blueprint trace"
+    elif handled == "kronk":
+        if a.get("kronk.trace_id"):
+            kronk_ids = [a["kronk.trace_id"]] + [t for t in (a.get("kronk.trace_ids") or []) if t != a["kronk.trace_id"]]
+            row["join"] = {"rule": "device_id (recorded)", "matches": a.get("kronk.join_matches", len(kronk_ids)),
+                           "trace_ids": kronk_ids}
+        elif a.get("kronk.origin.device_id") and intent:
+            kronk_ids = by_device(a["kronk.origin.device_id"], intent, service)
+            row["join"] = {"rule": "device_id (searched)", "matches": len(kronk_ids), "trace_ids": kronk_ids}
+    ks = None
+    if kronk_ids:
+        kp = fetch(kronk_ids[0])
+        ks = convert.flat_spans(kp) if kp else None
+    if row.get("join") is not None and len(kronk_ids) > 1:
+        row["join"]["ambiguous"] = True
+
+    tools = [s["name"][5:] for s in ks or [] if s["name"].startswith("tool.")]
+    row["music_run"] = handled in ("blueprint", "blueprint_then_kronk") or \
+        (handled == "kronk" and "play_music" in tools)
+    if not row["music_run"]:
+        return row
+    if handled == "blueprint_then_kronk":
+        row["join"].update(join_check(heard, a.get("voice.transcript_chars"), ks))
+
+    # stages, in time order
+    st: list[dict] = []
+    for name in ("voice.stt.listen", "voice.stt.transcribe"):
+        s = next((x for x in vs if x["name"] == name), None)
+        if s:
+            st.append(_stage(name.rsplit(".", 1)[1], s["start_s"], s["end_s"], ref))
+    p = _pipeline_span(ks or [])
+    bp_root = next((s for s in bp_spans or [] if s["name"] == "blueprint.run"), None)
+    if handled == "blueprint" and bp_spans:
+        if intent and bp_root:
+            st.append(_stage("ha_intent_before_blueprint", intent["start_s"], bp_root["start_s"], ref))
+        for s in bp_spans:
+            if s["name"] == "ha.music_assistant.play_media":
+                st.append(_stage("play_call", s["start_s"], s["end_s"], ref))
+            elif s["name"] == "bp.wait":
+                st.append(_stage("verify", s["start_s"], s["end_s"], ref, completed=s["attrs"].get("bp.wait_completed")))
+    elif p is not None and intent is not None:
+        attempt = None
+        if handled == "blueprint_then_kronk" and bp_spans and bp_root:
+            hand = next((s for s in bp_spans if s["name"] == "bp.handoff_kronk"), None)
+            played_first = any(s["name"] == "ha.music_assistant.play_media" for s in bp_spans)
+            if hand and played_first:      # album / radio trigger: the blueprint tried first
+                attempt = _stage("blueprint_attempt", bp_root["start_s"], hand["start_s"], ref,
+                                 trigger=bp_root["attrs"].get("bp.trigger_id"))
+        before = _stage("ha_intent_before_handoff" if handled == "blueprint_then_kronk" else "ha_intent_before_kronk",
+                        intent["start_s"], p["start_s"], ref)
+        if attempt:
+            before["ms"] -= attempt["ms"]
+            before["excludes"] = "blueprint_attempt"
+            st.append(attempt)
+        st.append(before)
+    if ks:
+        st.extend(kronk_stages(ks, ref))
+        roots = [s for s in ks if not s["parent_id"]] or [min(ks, key=lambda s: s["start_s"])]
+        # a cross-check only (criterion 3), never a stage end: a root can run on long after the reply
+        row["kronk_root_end_from_speech_ms"] = round((max(s["end_s"] for s in roots) - ref) * 1000)
+    row["stages"] = sorted(st, key=lambda x: x["start_ms"])
+
+    # end of speech to playing
+    m = convert.blueprint_music(bp_spans or []) if handled == "blueprint" else \
+        (convert.kronk_music(ks, VERIFY_TIMEOUT_S) if ks else {"path": "kronk", "reason": "no_kronk_trace"})
+    row["media_type"] = m.get("media_type")
+    row["target"] = m.get("target")
+    fig: dict = {}
+    if a.get("music.speech_to_playing_ms") is not None:      # measured live by the tracer (M42)
+        fig = {"ms": a["music.speech_to_playing_ms"], "source": a.get("music.speech_to_playing_source")}
+        if a.get("music.verifier_speech_to_playing_ms") is not None:
+            fig["verifier_ms"] = a["music.verifier_speech_to_playing_ms"]
+    elif listen_end is not None and m.get("verifier_end_s") is not None:
+        ms = round((m["verifier_end_s"] - listen_end) * 1000)
+        fig = {"ms": ms, "source": "bp_wait" if m["path"] == "blueprint" else "verifier", "verifier_ms": ms}
+    else:
+        fig = {"ms": None, "reason": a.get("music.no_playing") or m.get("reason") or
+               ("no_listen_end" if listen_end is None else "unknown")}
+    if m.get("suspect_same_item"):
+        fig["suspect_same_item"] = True
+    row["speech_to_playing"] = fig
+
+    # played against asked
+    if a.get("music.verdict"):
+        row["verdict"] = {"verdict": a["music.verdict"], "source": "tracer"}
+    else:
+        row["verdict"] = {"verdict": None, "source": "proxy_corrected_by",
+                          "corrected": bool(a.get("voice.corrected_by")),
+                          "corrected_by": a.get("voice.corrected_by")}
+    return row
+
+
+def _utc(s: str) -> float:
+    """YYYY-MM-DD (midnight UTC) or an ISO time (UTC when it names no zone)."""
+    t = dt.datetime.fromisoformat(s + "T00:00:00" if len(s) == 10 else s)
+    return (t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)).timestamp()
+
+
+def voice_traces(tracer_service: str, since: float, until: float, step_s: int = 6 * 3600) -> list[tuple[str, float]]:
+    q = f'{{ resource.service.name = "{tracer_service}" && name = "voice.run" }}'
+    found: dict[str, float] = {}
+    t = since
+    while t < until:
+        end = min(t + step_s, until)
+        for tr in tempo_search(q, t, end, limit=1000, spss=1).get("traces") or []:
+            tid = str(tr["traceID"]).lower().zfill(32)
+            found.setdefault(tid, int(tr.get("startTimeUnixNano", 0)) / 1e9)
+        t = end
+    return sorted(((tid, t0) for tid, t0 in found.items() if since <= t0 < until), key=lambda x: x[1])
+
+
+def summarize(runs: list[dict]) -> dict:
+    out: dict = {}
+    for path in ("blueprint", "blueprint_then_kronk", "kronk"):
+        rs = [r for r in runs if r.get("music_run") and r.get("path") == path]
+        stages: dict[str, list] = {}
+        llm: dict[str, list] = {"prompt_ms": [], "predicted_ms": [], "prompt_n": [], "cache_n": []}
+        for r in rs:
+            for s in r.get("stages") or []:
+                stages.setdefault(s["stage"], []).append(s["ms"])
+                if s["stage"].startswith("llm_round_"):
+                    stages.setdefault("llm_round_any", []).append(s["ms"])
+                    for k in llm:
+                        if (s.get("timings") or {}).get(k) is not None:
+                            llm[k].append(s["timings"][k])
+                    if s.get("lock_wait_ms") is not None:
+                        stages.setdefault("lock_wait (inside rounds)", []).append(s["lock_wait_ms"])
+        figs = [r["speech_to_playing"] for r in rs if r.get("speech_to_playing", {}).get("ms") is not None]
+        by_src: dict[str, list] = {}
+        for f in figs:
+            by_src.setdefault(f["source"], []).append(f["ms"])
+        verdicts: dict[str, int] = {}
+        proxy = {"music_runs": 0, "corrected": 0}
+        wrong_track_album = 0
+        for r in rs:
+            v = r.get("verdict") or {}
+            if v.get("source") == "tracer":
+                verdicts[v["verdict"]] = verdicts.get(v["verdict"], 0) + 1
+                if v["verdict"] == "none" and r.get("media_type") in ("track", "album"):
+                    wrong_track_album += 1
+            else:
+                proxy["music_runs"] += 1
+                proxy["corrected"] += bool(v.get("corrected"))
+        no_fig: dict[str, int] = {}
+        for r in rs:
+            f = r.get("speech_to_playing") or {}
+            if f.get("ms") is None:
+                no_fig[f.get("reason") or "unknown"] = no_fig.get(f.get("reason") or "unknown", 0) + 1
+        out[path] = {
+            "runs": len(rs),
+            "stages": {k: dist(v) for k, v in stages.items()},
+            "llm_timings": {k: dist(v) for k, v in llm.items()},
+            "speech_to_playing": {"all": dist([f["ms"] for f in figs]),
+                                  **{f"source={k}": dist(v) for k, v in by_src.items()}},
+            "no_playing_figure": no_fig,
+            "verdicts": verdicts,
+            "suspected_wrong_successes_track_album": wrong_track_album,
+            "verdict_proxy (corrected runs among music runs)": proxy,
+        }
+    return out
+
+
+def report(args) -> int:
+    svc = SERVICES[args.service]
+    since = _utc(args.since)
+    until = (_utc(args.until) + (86400 if len(args.until) == 10 else 0)) if args.until else time.time()
+    found = voice_traces(svc["tracer"], since, until)
+    print(f"music_stages report: {len(found)} voice runs from {svc['tracer']} "
+          f"{dt.datetime.fromtimestamp(since, dt.timezone.utc):%Y-%m-%d} .. "
+          f"{dt.datetime.fromtimestamp(until, dt.timezone.utc):%Y-%m-%d %H:%M} UTC")
+    runs, tiers = [], {}
+    for i, (tid, _) in enumerate(found):
+        payload = tempo_trace(tid)
+        if not payload:
+            runs.append({"voice_trace_id": tid, "error": "trace not found"})
+            continue
+        row = measure_run(payload, svc["kronk"])
+        row["voice_trace_id"] = tid
+        tiers[row.get("path")] = tiers.get(row.get("path"), 0) + 1
+        runs.append(row)
+        if (i + 1) % 20 == 0:
+            print(f"  {i + 1}/{len(found)}")
+    music = [r for r in runs if r.get("music_run")]
+    result = {
+        "meta": {"mode": "report", "service": args.service, "tracer_service": svc["tracer"],
+                 "since": args.since, "until": args.until or "now",
+                 "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                 "git_commit": _git_commit(), "tempo": TEMPO,
+                 "voice_runs_by_tier": tiers,
+                 "music_runs_by_path": {p: sum(1 for r in music if r["path"] == p)
+                                        for p in ("blueprint", "blueprint_then_kronk", "kronk")},
+                 "notes": ["offsets are from end of speech (end of voice.stt.listen)",
+                           "percentiles are nearest-rank",
+                           "verdict source 'tracer' is measured live (M42 tracer); "
+                           "'proxy_corrected_by' is the stand-in for runs recorded before it",
+                           "lock_wait is inside its LLM round, not added to it",
+                           "MA searches are ma.command spans under music.resolve, music.pandora_station "
+                           "or music.genre_plan; the M11 shadow's are excluded"]},
+        "summary": summarize(runs),
+        "runs": music,
+        "not_music": [{"run_id": r.get("run_id"), "path": r.get("path"), "start": r.get("start")}
+                      for r in runs if not r.get("music_run")],
+    }
+    _write(args, result)
+    return 0
+
+
+# ── bench (dev only, dry run) ────────────────────────────────────────────────
+
+def bench_rows(corpus: Path, ids: list[str] | None = None) -> tuple[list[dict], list[dict]]:
+    rows = [json.loads(line) for line in corpus.read_text().splitlines() if line.strip()]
+    rows = [r for r in rows if (r.get("expect") or {}).get("tool") == "play_music"]
+    if ids:
+        rows = [r for r in rows if r["id"] in set(ids)]
+    keep, skipped = [], []
+    for r in rows:
+        tags = set(r.get("tags") or [])
+        if r.get("history"):
+            skipped.append({"id": r["id"], "reason": "has a history (voice_replay --history covers it)"})
+        elif tags & {"needs-context", "url"}:
+            skipped.append({"id": r["id"], "reason": f"tagged {sorted(tags & {'needs-context', 'url'})}"})
+        else:
+            keep.append(r)
+    return keep, skipped
+
+
+def bench_text(row: dict, places: list[str]) -> str:
+    """The stand-in for the blueprint hand-off's text (M42 rulings, "Bench")."""
+    text = row["text"]
+    area = (row.get("origin") or {}).get("area")
+    said = _phrase(text)
+    names_place = any(_phrase(p) and f" {_phrase(p)} " in f" {said} " for p in places)
+    if area and not names_place:
+        return text.rstrip() + f" in the {area}"
+    return text
+
+
+def known_places(corpus_rows: list[dict], states: list[dict]) -> list[str]:
+    out = {(r.get("origin") or {}).get("area") for r in corpus_rows} - {None}
+    out |= {a.split()[0] for a in list(out)}
+    for s in states:
+        if s["entity_id"].startswith("media_player."):
+            fn = (s.get("attributes") or {}).get("friendly_name")
+            if fn:
+                out.add(fn)
+    return sorted(out)
+
+
+def ma_playing(states: list[dict]) -> list[str]:
+    """Music Assistant queues that are playing (a TV app on a Shield is not music)."""
+    return [s["entity_id"] for s in states if s["entity_id"].startswith("media_player.")
+            and s.get("state") in vr.ACTIVE_STATES
+            and (s.get("attributes") or {}).get("app_id") == "music_assistant"]
+
+
+def busy_satellites(states: list[dict]) -> list[str]:
+    return [s["entity_id"] for s in states if s["entity_id"].startswith("assist_satellite.")
+            and s.get("state") not in ("idle", "unavailable", "unknown")]
+
+
+def prod_pipeline_spans(start: float, end: float) -> list[tuple[float, float]]:
+    q = f'{{ resource.service.name = "{HANDOFF_SERVICE}" && name =~ "pipeline\\\\..*" }}'
+    out = []
+    for tr in tempo_search(q, start, end, limit=200, spss=3).get("traces") or []:
+        for ss in tr.get("spanSets") or ([tr["spanSet"]] if tr.get("spanSet") else []):
+            for sp in ss.get("spans") or []:
+                t0 = int(sp.get("startTimeUnixNano") or 0) / 1e9
+                out.append((t0, t0 + int(sp.get("durationNanos") or 0) / 1e9))
+    return sorted(set(out))
+
+
+def gate(target: dict, token: str) -> list[str]:
+    """Why a row may not be sent now; empty when it may."""
+    vr.require_dry_run(target)                         # raises Refused
+    states = vr.http_json(f"{vr.HA_REST}/api/states", token)
+    why = []
+    if busy_satellites(states):
+        why.append(f"assist satellite busy: {busy_satellites(states)}")
+    if ma_playing(states):
+        why.append(f"Music Assistant playing: {ma_playing(states)}")
+    now = time.time()
+    recent = prod_pipeline_spans(now - QUIET_S, now)
+    if recent:
+        why.append(f"production Kronk pipeline span {now - recent[-1][0]:.0f}s ago")
+    return why
+
+
+def wait_for_trace(trace_id: str, timeout: float = 30) -> list[dict] | None:
+    deadline = time.monotonic() + timeout
+    last = -1
+    while time.monotonic() < deadline:
+        payload = tempo_trace(trace_id)
+        spans = convert.flat_spans(payload) if payload else []
+        if _pipeline_span(spans) and len(spans) == last:
+            return spans
+        last = len(spans)
+        time.sleep(1.5)
+    return convert.flat_spans(tempo_trace(trace_id) or {}) or None
+
+
+def bench_verdict(text: str, ks: list[dict]) -> dict:
+    dry = [s for s in ks if s["name"] == "music.dry_run"]
+    if not dry:
+        played = any(s["name"] == "tool.play_music" for s in ks)
+        status = [s["attrs"].get("http.status_code") for s in ks if s["name"] == "POST /music"]
+        why = (f" (POST /music answered {status[-1]})" if status and status[-1] != 200 else
+               "" if played else " (no play_music call)")
+        return {"verdict": None, "reason": "no music.dry_run span" + why}
+    d = dry[-1]["attrs"]
+    genre = d.get("music.pick_kind") is not None or any(
+        s["name"] == "music.genre_plan" and s["attrs"].get("music.outcome") == "picks" for s in ks)
+    station = d.get("music.station")
+    mt = "genre" if genre else "radio" if station else (d.get("music.resolved_type") or d.get("music.would_media_type"))
+    name, artist = d.get("music.resolved_name"), d.get("music.resolved_artist")
+    out = {"media_type": mt, "resolved_name": name, "resolved_artist": artist, "station": station}
+    if mt in convert.NAMED_VERDICT_TYPES:
+        out["verdict"] = mt
+    elif not name:
+        out["verdict"] = "no_state"
+        out["reason"] = "nothing resolved (MA's top hit would play)"
+    else:
+        out["verdict"] = convert.played_verdict(
+            text, mt, title=name if mt not in ("album", "artist") else None,
+            album=name if mt == "album" else None, artist=artist or (name if mt == "artist" else None))
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def bench(args) -> int:
+    target = vr.history_target(args.kronk_url)
+    ts = vr.require_dry_run(target)
+    vr.require_text_logs(target)
+    token = vr.ha_token()
+    corpus = Path(args.corpus) if args.corpus else vr.CORPUS
+    all_rows = [json.loads(line) for line in corpus.read_text().splitlines() if line.strip()]
+    rows, skipped = bench_rows(corpus, args.id)
+    if args.limit:
+        rows = rows[:args.limit]
+    states = vr.http_json(f"{vr.HA_REST}/api/states", token)
+    places = known_places(all_rows, states)
+    before = vr.player_snapshot(token)
+    ma_before = {e: before[e] for e in before if e in {s["entity_id"] for s in states
+                 if (s.get("attributes") or {}).get("app_id") == "music_assistant"}}
+    started = time.time()
+    result = {"meta": {"mode": "bench", "started": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                       "target": target, "tool_service_health": ts, "corpus": str(corpus),
+                       "git_commit": _git_commit(), "rows": len(rows), "skipped": skipped,
+                       "stand_in": BENCH_STAND_IN,
+                       "notes": ["offsets are from the start of the dev pipeline span",
+                                 "no listen, transcribe, HA intent, play call, verify or playing: dry run",
+                                 "percentiles are nearest-rank"]},
+             "runs": []}
+    print(f"music_stages bench: {target['kronk_url']}/voice/api/chat, dry run on, {len(rows)} rows "
+          f"({len(skipped)} skipped)")
+    code = 0
+    try:
+        for row in rows:
+            waited = 0.0
+            while (why := gate(target, token)):
+                if waited >= args.gate_wait:
+                    raise vr.Stopped(f"gate still closed before {row['id']} after {waited:.0f}s: {'; '.join(why)}")
+                print(f"  waiting ({'; '.join(why)})")
+                time.sleep(30)
+                waited += 30
+            text = bench_text(row, places)
+            t_start = time.time()
+            t0 = time.monotonic()
+            try:
+                http, body = vr.post_json(target["kronk_url"] + "/voice/api/chat",
+                                          {"model": "kronk", "messages": [{"role": "user", "content": text}],
+                                           "stream": False}, timeout=args.timeout)
+            except (OSError, ValueError) as e:
+                http, body = 0, {"error": str(e)[:200]}
+            latency = round(time.monotonic() - t0, 2)
+            t_end = time.time()
+            reply = ((body or {}).get("message") or {}).get("content") or ""
+            kev = vr.kronk_evidence(target["orchestrator"], target["tool_service"], t_start, text)
+            rec = {"id": row["id"], "text_sent": text, "stand_in": text != row["text"], "http": http,
+                   "latency_s": latency, "reply": reply[:300], "trace_id": kev["trace_id"],
+                   "rule": f"{kev['route']}/{kev['rule']}", "tools": kev["tools"],
+                   "expect": {k: row["expect"].get(k) for k in ("media_type", "kind", "name") if row["expect"].get(k)},
+                   "window": [t_start, t_end]}
+            ks = wait_for_trace(kev["trace_id"]) if kev["trace_id"] else None
+            if ks:
+                p = _pipeline_span(ks)
+                rec["stages"] = kronk_stages(ks, p["start_s"])
+                rec["verdict"] = bench_verdict(row["text"], ks)
+            else:
+                rec["stages"] = []
+                rec["verdict"] = {"verdict": None, "reason": "no trace" if not kev["trace_id"] else "trace not in Tempo"}
+            result["runs"].append(rec)
+            v = rec["verdict"].get("verdict") or rec["verdict"].get("reason")
+            print(f"  {row['id']:40s} {latency:5.1f}s  {rec['rule']:22s} verdict {v}")
+            after = vr.player_snapshot(token)
+            changed = vr.snapshot_diff(ma_before, {e: after.get(e) for e in ma_before})
+            if changed:
+                raise vr.Stopped(f"a Music Assistant player changed after {row['id']}: {changed}")
+    except vr.Stopped as e:
+        result["meta"]["stopped"] = str(e)
+        print(f"music_stages bench: STOPPED: {e}")
+        code = 3
+    # flag rows that overlapped production work on the shared llama.cpp server
+    if result["runs"]:
+        prod = prod_pipeline_spans(started - 5, time.time())
+        for rec in result["runs"]:
+            a, b = rec.pop("window")
+            hits = [p for p in prod if p[0] < b and p[1] > a]
+            if hits:
+                rec["overlapped_production"] = len(hits)
+    result["meta"]["finished"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+    result["summary"] = bench_summary(result["runs"])
+    _write(args, result)
+    return code
+
+
+def bench_summary(runs: list[dict]) -> dict:
+    stages: dict[str, list] = {}
+    llm: dict[str, list] = {"prompt_ms": [], "predicted_ms": [], "prompt_n": [], "cache_n": []}
+    verdicts: dict[str, int] = {}
+    for r in runs:
+        for s in r.get("stages") or []:
+            stages.setdefault(s["stage"], []).append(s["ms"])
+            for k in llm:
+                if (s.get("timings") or {}).get(k) is not None:
+                    llm[k].append(s["timings"][k])
+        v = (r.get("verdict") or {}).get("verdict") or f"none: {(r.get('verdict') or {}).get('reason')}"
+        verdicts[v] = verdicts.get(v, 0) + 1
+    return {"rows": len(runs), "latency_s": dist([r.get("latency_s") for r in runs]),
+            "stages": {k: dist(v) for k, v in stages.items()},
+            "llm_timings": {k: dist(v) for k, v in llm.items()}, "verdicts": verdicts,
+            "overlapped_production": sum(1 for r in runs if r.get("overlapped_production"))}
+
+
+# ── output ───────────────────────────────────────────────────────────────────
+
+def _git_commit() -> str:
+    return subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
+                          capture_output=True, text=True).stdout.strip()
+
+
+def markdown(result: dict) -> str:
+    m = result["meta"]
+    lines = [f"# music_stages {m['mode']}: {m.get('since', m.get('started'))} .. {m.get('until', m.get('finished'))}",
+             "", f"Generated by `scripts/music_stages.py {m['mode']}` at commit {m.get('git_commit')}. "
+             "Times in ms; percentiles nearest-rank. JSON beside this file.", ""]
+    if m["mode"] == "report":
+        lines += [f"Voice runs by tier: {json.dumps(m['voice_runs_by_tier'])}. "
+                  f"Music runs by path: {json.dumps(m['music_runs_by_path'])}.", ""]
+        for path, s in result["summary"].items():
+            lines += [f"## {path} ({s['runs']} runs)", "", "| stage | n | p50 | p90 |", "|---|---|---|---|"]
+            for k, d in s["stages"].items():
+                lines.append(f"| {k} | {d['n']} | {d['p50']} | {d['p90']} |")
+            for k, d in s["speech_to_playing"].items():
+                lines.append(f"| end of speech to playing ({k}) | {d['n']} | {d['p50']} | {d['p90']} |")
+            for k, d in s["llm_timings"].items():
+                if d["n"]:
+                    lines.append(f"| llama.cpp {k} | {d['n']} | {d['p50']} | {d['p90']} |")
+            lines += ["", f"No playing figure: {json.dumps(s['no_playing_figure'])}. "
+                      f"Verdicts (tracer): {json.dumps(s['verdicts'])}. "
+                      f"Proxy (corrected among music runs): {json.dumps(s['verdict_proxy (corrected runs among music runs)'])}.", ""]
+    else:
+        s = result["summary"]
+        lines += [m["stand_in"], "", f"Rows {s['rows']}, skipped {len(m['skipped'])}, overlapped production "
+                  f"{s['overlapped_production']}.", "", "| stage | n | p50 | p90 |", "|---|---|---|---|"]
+        for k, d in s["stages"].items():
+            lines.append(f"| {k} | {d['n']} | {d['p50']} | {d['p90']} |")
+        for k, d in s["llm_timings"].items():
+            if d["n"]:
+                lines.append(f"| llama.cpp {k} | {d['n']} | {d['p50']} | {d['p90']} |")
+        lines += ["", f"Verdicts: {json.dumps(s['verdicts'])}.", ""]
+    return "\n".join(lines)
+
+
+def _write(args, result: dict) -> None:
+    Path(args.out).write_text(json.dumps(result, indent=1, default=str) + "\n")
+    print(f"wrote {args.out}")
+    if args.summary:
+        Path(args.summary).write_text(markdown(result) + "\n")
+        print(f"wrote {args.summary}")
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="mode", required=True)
+    r = sub.add_parser("report", help="per-stage rows for voice runs in Tempo (read-only)")
+    r.add_argument("--since", required=True, help="YYYY-MM-DD (UTC) or an ISO time")
+    r.add_argument("--until", help="YYYY-MM-DD (UTC, inclusive); default now")
+    r.add_argument("--service", choices=sorted(SERVICES), default="prod")
+    b = sub.add_parser("bench", help="corpus play_music rows through the dev Kronk, dry run")
+    b.add_argument("--kronk-url", default="http://localhost/dev")
+    b.add_argument("--corpus")
+    b.add_argument("--id", action="append")
+    b.add_argument("--limit", type=int)
+    b.add_argument("--timeout", type=float, default=90)
+    b.add_argument("--gate-wait", type=float, default=600, help="seconds to wait for a closed gate before stopping")
+    for p in (r, b):
+        p.add_argument("--out", required=True)
+        p.add_argument("--summary", help="markdown summary path")
+    args = ap.parse_args(argv)
+    try:
+        return report(args) if args.mode == "report" else bench(args)
+    except vr.Refused as e:
+        print(f"music_stages: REFUSED: {e}")
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

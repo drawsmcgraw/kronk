@@ -16,7 +16,17 @@ Each run becomes one trace (convert.py). Runs that Kronk handled are
 joined to Kronk's own trace by the satellite's device id and the intent
 time window (Tempo search API): a span link plus `kronk.trace_id` on the
 voice.intent span. A blueprint run that started inside a voice run's
-intent window is linked to it the same way.
+intent window is linked to it the same way. A blueprint hand-off
+(`conversation.process` carries no device id) joins to the production
+Kronk voice-shim span that started inside the blueprint run (work item
+M42, convert.select_handoff).
+
+Music runs (M42, docs/features/music-measurement.md) get end of speech to
+`playing` on their voice.run span: from the verifier (bp.wait, or Kronk's
+music.play_verified), and, when the tracer's buffer of media_player
+changes covers the play call, from the player's own state change; plus the
+played-against-asked verdict. The transcript and media names stay in
+memory; only the figures and the verdict go on the span.
 
 Timing: Tempo makes a trace searchable once the live-store cuts its block
 (~30–90 s after ingest), so the join is attempted at increasing delays and
@@ -75,6 +85,7 @@ Env:
 from __future__ import annotations
 
 import asyncio
+import collections
 import contextlib
 import dataclasses
 import json
@@ -249,6 +260,18 @@ async def find_kronk_traces(client: httpx.AsyncClient, device_id: str, start_s: 
     return out
 
 
+async def find_handoff_traces(client: httpx.AsyncClient, start_s: float, end_s: float,
+                              service: str = KRONK_SERVICE) -> list[str]:
+    """Trace ids of the Kronk voice-shim spans a blueprint hand-off started
+    (convert.select_handoff over a Tempo search of the blueprint run's span)."""
+    j = convert.HANDOFF_JITTER_S
+    params = {"q": convert.handoff_query(service), "start": int(start_s - j) - 1,
+              "end": int(end_s + j) + 2, "limit": 20, "spss": 10}
+    r = await client.get(f"{TEMPO_URL}/api/search", params=params, timeout=20)
+    r.raise_for_status()
+    return convert.select_handoff(convert.search_candidates(r.json()), start_s, end_s)
+
+
 # ── HA websocket client (read-only) ─────────────────────────────────────────
 
 class HAClient:
@@ -306,6 +329,86 @@ class HAClient:
 
 # ── The tracer ──────────────────────────────────────────────────────────────
 
+def _verify_timeout_s() -> float | None:
+    """The music verify timeout, to flag a pre-M42 same-item verify; unset
+    is fine (the flag is a hint, the live figure does not need it)."""
+    try:
+        return float(os.getenv("VOICE_TRACER_VERIFY_TIMEOUT_S", "8"))
+    except ValueError:
+        return None
+
+
+def music_figures(voice_spans: list[dict], bp_spans: list[dict] | None, kronk_spans: list[dict] | None,
+                  handled_by: str | None, player_events: list[dict] | None, player_since_s: float | None,
+                  heard: str | None) -> dict:
+    """End of speech to `playing` and the verdict for one music run, as
+    voice.run attributes (M42 rulings, "Playing" and "Verdicts"). Pure: the
+    caller passes the joined traces, the media_player buffer and the time
+    it has covered since, and the transcript (in memory)."""
+    out: dict = {"music.run": True}
+    if handled_by == "blueprint":
+        m = convert.blueprint_music(bp_spans or [])
+    elif kronk_spans:
+        m = convert.kronk_music(kronk_spans, _verify_timeout_s())
+    else:
+        m = {"path": "kronk", "reason": "no_kronk_trace"}
+    out["music.path"] = m["path"]
+    out["music.media_type"] = m.get("media_type")
+    out["music.target"] = m.get("target")
+    listen_end = convert.listen_end_s(voice_spans)
+    reasons = []
+    if listen_end is None:
+        reasons.append("no_listen_end")
+    if m.get("reason"):
+        reasons.append(m["reason"])
+    verifier = None
+    if listen_end is not None and m.get("verifier_end_s") is not None:
+        verifier = round((m["verifier_end_s"] - listen_end) * 1000)
+        out["music.verifier_speech_to_playing_ms"] = verifier
+        out["music.verifier_source"] = "bp_wait" if m["path"] == "blueprint" else "verifier"
+        if m.get("suspect_same_item"):
+            out["music.suspect_same_item"] = True
+    hit = None
+    covered = (player_since_s is not None and m.get("play_start_s") is not None
+               and m.get("target") and m["play_start_s"] >= player_since_s)
+    if covered:
+        hit = convert.first_playing(player_events or [], m["target"], m["play_start_s"])
+    if m["path"] == "blueprint":
+        if verifier is not None:                   # bp.wait ends on the same state change
+            out["music.speech_to_playing_ms"] = verifier
+            out["music.speech_to_playing_source"] = "bp_wait"
+    else:
+        if hit is not None and listen_end is not None and m.get("reason") is None:
+            ps = round((hit["t"] - listen_end) * 1000)
+            out["music.player_state_speech_to_playing_ms"] = ps
+            out["music.speech_to_playing_ms"] = ps
+            out["music.speech_to_playing_source"] = "player_state"
+        elif verifier is not None:
+            out["music.speech_to_playing_ms"] = verifier
+            out["music.speech_to_playing_source"] = "verifier"
+        if not covered and m.get("play_start_s") is not None and m.get("target"):
+            out["music.player_state"] = "not_covered"
+        elif covered and hit is None:
+            out["music.player_state"] = "never_playing"
+    if "music.speech_to_playing_ms" not in out and reasons:
+        out["music.no_playing"] = reasons[0]
+    if hit is not None:
+        out["music.verdict"] = convert.played_verdict(heard, m.get("media_type"), hit.get("title"),
+                                                      hit.get("album"), hit.get("artist"))
+    elif m.get("media_type") in convert.NAMED_VERDICT_TYPES and heard:
+        out["music.verdict"] = m["media_type"]
+    else:
+        out["music.verdict"] = "no_text" if not heard else "no_state"
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def is_music_run(handled_by: str | None, tools: list[str] | None) -> bool:
+    """M42 rulings, "Music run": the blueprint took it or handed it off, or
+    Kronk answered with play_music."""
+    return handled_by in ("blueprint", "blueprint_then_kronk") or \
+        (handled_by == "kronk" and "play_music" in (tools or []))
+
+
 class VoiceTracer:
     def __init__(self, emitter: Emitter | None, dev_emitter: Emitter | None = None):
         self.emitter = emitter
@@ -322,6 +425,11 @@ class VoiceTracer:
         self.emitted_runs: set[str] = set()       # run ids exported this process (late-mark check)
         self.prev_held: set[str] = set()          # held at the last save, from the state file
         self.cut: set[str] = set()                # exported with the window cut short; facts kept
+        # M42: media_player changes from the state_changed subscription, kept
+        # PLAYER_BUFFER_S; player_since is when the current subscription began
+        # (None while HA is away), so a play call before it is not covered.
+        self.player_events: collections.deque = collections.deque()
+        self.player_since: float | None = None
         self._load_state()
 
     # state
@@ -426,7 +534,10 @@ class VoiceTracer:
                 self.facts[rid] = facts
                 self.pending_voice[rid] = {"specs": specs, "ends_at": specs[0].end_ns / 1e9,
                                            "attempt": 0, "key": key,
-                                           "holdable": facts.satellite is not None}
+                                           "holdable": facts.satellite is not None,
+                                           # M42 verdict; in memory only, never on a span
+                                           # unless TELEMETRY_RECORD_TEXT put it there
+                                           "transcript": convert.transcript_of(g)}
                 logger.info("voice run %s (%s): %s, handled_by=%s", rid, pname,
                             specs[0].attrs.get("voice.stages"), specs[0].attrs.get("voice.handled_by"))
 
@@ -503,36 +614,92 @@ class VoiceTracer:
             if not final and now - p["ends_at"] < JOIN_DELAYS_S[attempt]:
                 continue
             p["attempt"] = attempt + 1
-            win = convert.intent_window(specs)
-            if not win or not win[0]:
-                specs[0].attrs["kronk.join"] = "no_device_id"
-                self._finish_voice(rid, p, [])
-                continue
-            dev, s, e = win
-            try:
-                ids = await find_kronk_traces(http, dev, s, e, service=(
-                    KRONK_DEV_SERVICE if is_dev_run(specs) else KRONK_SERVICE))
-            except Exception as ex:
-                logger.warning("tempo search failed (attempt %d): %s", p["attempt"], ex)
-                ids = []
+            if handled == "blueprint_then_kronk":
+                # M42: the hand-off's Kronk span has no device id. Always
+                # production Kronk: the blueprint hands to HA's kronk_agent,
+                # even for a run that came through the dev pipeline.
+                bp_specs = self.recent_bp.get(specs[0].attrs.get("ha.blueprint_run_id") or "")
+                win = convert.handoff_window(bp_specs)
+                if not win:
+                    specs[0].attrs["kronk.join"] = "no_blueprint_run"
+                    self._finish_voice(rid, p, [])
+                    continue
+                try:
+                    ids = await find_handoff_traces(http, *win)
+                except Exception as ex:
+                    logger.warning("tempo search failed (attempt %d): %s", p["attempt"], ex)
+                    ids = []
+            else:
+                win = convert.intent_window(specs)
+                if not win or not win[0]:
+                    specs[0].attrs["kronk.join"] = "no_device_id"
+                    self._finish_voice(rid, p, [])
+                    continue
+                dev, s, e = win
+                try:
+                    ids = await find_kronk_traces(http, dev, s, e, service=(
+                        KRONK_DEV_SERVICE if is_dev_run(specs) else KRONK_SERVICE))
+                except Exception as ex:
+                    logger.warning("tempo search failed (attempt %d): %s", p["attempt"], ex)
+                    ids = []
             if ids:
                 p["kronk_ids"] = ids
-                p["routing"] = await self.kronk_routing(http, ids[0])
+                payload = await self.kronk_trace(http, ids[0])
+                p["routing"] = marks.routing_from_trace(payload) if payload else {}
+                if payload:
+                    p["kronk_spans"] = convert.flat_spans(payload)
                 self._finish_voice(rid, p, ids)
             elif final:
                 self._finish_voice(rid, p, [])
         self.flush_held()
 
-    async def kronk_routing(self, http: httpx.AsyncClient, trace_id: str) -> dict:
-        """The joined Kronk trace's routing rule, direct choice and tools
-        (marks.routing_from_trace). Never text. {} when Tempo fails."""
+    async def kronk_trace(self, http: httpx.AsyncClient, trace_id: str) -> dict | None:
+        """The joined Kronk trace, fetched once: its routing rule, direct
+        choice and tools (marks.routing_from_trace, never text) and, for a
+        music run, its play (M42). None when Tempo fails."""
         try:
             r = await http.get(f"{TEMPO_URL}/api/v2/traces/{trace_id}", timeout=10)
             r.raise_for_status()
-            return marks.routing_from_trace(r.json())
+            return r.json()
         except Exception as e:
             logger.warning("tempo trace %s for routing failed: %s", trace_id, e)
-            return {}
+            return None
+
+    async def kronk_routing(self, http: httpx.AsyncClient, trace_id: str) -> dict:
+        """marks.routing_from_trace of the trace; {} when Tempo fails."""
+        payload = await self.kronk_trace(http, trace_id)
+        return marks.routing_from_trace(payload) if payload else {}
+
+    # M42: media_player changes, for end of speech to `playing`
+    def note_player_event(self, event: dict, now: float | None = None) -> None:
+        pe = convert.player_event(event)
+        if pe is None:
+            return
+        self.player_events.append(pe)
+        cut = (time.time() if now is None else now) - convert.PLAYER_BUFFER_S
+        while self.player_events and self.player_events[0]["t"] < cut:
+            self.player_events.popleft()
+
+    def _apply_music(self, rid: str, specs: list[convert.SpanSpec], p: dict) -> None:
+        root = specs[0]
+        handled = root.attrs.get("voice.handled_by")
+        tools = (p.get("routing") or {}).get("tools") or []
+        if not is_music_run(handled, tools):
+            return
+        bp_specs = self.recent_bp.get(root.attrs.get("ha.blueprint_run_id") or "")
+        try:
+            attrs = music_figures(convert.specs_as_spans(specs),
+                                  convert.specs_as_spans(bp_specs) if bp_specs else None,
+                                  p.get("kronk_spans"), handled, list(self.player_events), self.player_since,
+                                  p.get("transcript"))
+        except Exception as e:                 # a measurement never costs the run its export
+            logger.warning("music figures for %s failed: %s", rid, e)
+            return
+        root.attrs.update(attrs)
+        logger.info("voice run %s music: path=%s speech_to_playing=%s (%s) verdict=%s", rid,
+                    attrs.get("music.path"), attrs.get("music.speech_to_playing_ms", "-"),
+                    attrs.get("music.speech_to_playing_source") or attrs.get("music.no_playing"),
+                    attrs.get("music.verdict"))
 
     def _finish_voice(self, rid: str, p: dict, kronk_ids: list[str]) -> None:
         specs = p["specs"]
@@ -551,6 +718,7 @@ class VoiceTracer:
                 break
         self.recent_voice[rid] = specs
         self._apply_routing(rid, specs, p.get("routing") or {})
+        self._apply_music(rid, specs, p)
         self._mark_corrections(rid, specs)
         self.pending_voice.pop(rid, None)
         facts = self.facts.get(rid)
@@ -750,6 +918,7 @@ class VoiceTracer:
             await self.refresh_pipelines(ha)
             await self.refresh_automation_ids(ha)
             await ha.result(type="subscribe_events", event_type="state_changed")
+            self.player_since = time.time()
             logger.info("connected to HA; pipelines=%s automations=%s",
                         list(self.pipelines.values()), list(self._automation_ids))
             since = time.time() - BACKFILL_S
@@ -776,7 +945,9 @@ class VoiceTracer:
                         eid = d.get("entity_id", "")
                         new = d.get("new_state") or {}
                         old = d.get("old_state") or {}
-                        if eid.startswith("assist_satellite.") and new.get("state") == "idle" \
+                        if eid.startswith("media_player."):
+                            self.note_player_event(ev, now)
+                        elif eid.startswith("assist_satellite.") and new.get("state") == "idle" \
                                 and old.get("state") not in (None, "idle", "unavailable"):
                             fetch_voice_at = now + 2.0
                         elif eid in self._automation_ids:
@@ -801,6 +972,7 @@ class VoiceTracer:
                         self.flush_held()
         finally:
             HEALTH["connected"] = False
+            self.player_since = None          # changes while HA is away are not seen
             reader.cancel()
             await ha.close()
 

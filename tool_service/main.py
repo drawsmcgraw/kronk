@@ -1233,11 +1233,24 @@ MUSIC_DRY_RUN = os.getenv("MUSIC_DRY_RUN", "").strip().lower() in ("1", "true", 
 
 
 def _dry_run_result(action: str, label: str, entities: list[str], detail: str, **extra) -> dict:
-    """The answer for a request MUSIC_DRY_RUN suppressed, with its trace mark."""
+    """The answer for a request MUSIC_DRY_RUN suppressed, with its trace mark.
+    What would have played rides on the span too (work item M42: the dev
+    bench's played-against-asked check reads it there, not from the
+    sentence): the resolved item's name, artist and type, the station, the
+    genre pick's kind. Names are text (telemetry.text)."""
+    resolved = extra.get("resolved") or {}
+    station = extra.get("station") or {}
+    pick = extra.get("pick") or {}
     with telemetry.span("music.dry_run", **{"music.dry_run": True, "music.action": action,
                                             "music.targets": entities,
                                             "music.media_id": telemetry.text(
-                                                (extra.get("would_play") or {}).get("media_id"), 200)}):
+                                                (extra.get("would_play") or {}).get("media_id"), 200),
+                                            "music.would_media_type": (extra.get("would_play") or {}).get("media_type"),
+                                            "music.resolved_name": telemetry.text(resolved.get("name"), 200),
+                                            "music.resolved_artist": telemetry.text(resolved.get("artist"), 200),
+                                            "music.resolved_type": resolved.get("media_type"),
+                                            "music.station": telemetry.text(station.get("name"), 200),
+                                            "music.pick_kind": pick.get("kind")}):
         logger.info("music dry run: %s on %s: %s", action, entities, telemetry.text(detail, 300))
     return {"status": "dry_run", "dry_run": True, "action": action, "player": label,
             "targets": entities, "detail": detail, **extra}
@@ -1900,17 +1913,26 @@ async def _play_verified(client: httpx.AsyncClient, headers: dict, entities: lis
         sent.update(service_data=dict(service_data), entities=list(entities))
     with telemetry.span("music.play_verified", **{"music.media_type": service_data.get("media_type"),
                                                   "music.targets": len(entities)}) as sp:
-        started, failure = await _play_verified_inner(client, headers, entities, service_data)
-        sp.set(**{"music.outcome": ("started" if started and not failure else
+        seen: dict = {}
+        started, failure = await _play_verified_inner(client, headers, entities, service_data, seen)
+        # music.entity: the target the verify saw start (work item M42: the
+        # voice tracer times end of speech to that player's `playing`).
+        # same_item: asked for what was already playing, accepted at the
+        # deadline, so the span's end is the timeout, not the start.
+        sp.set(**{"music.outcome": ("same_item" if started and seen.get("same_item") else
+                                    "started" if started and not failure else
                                     "started_after_failure" if started else
                                     "resolve_miss" if failure and _RESOLVE_MISS_RE.search(failure) else
                                     "failed" if failure else "no_start"),
+                  "music.entity": started[0] if started else None,
                   "music.failure_kind": failure_kind(failure),
                   "music.failure": telemetry.text(failure or None, 200)})
         return started, failure
 
 
-async def _play_verified_inner(client, headers, entities, service_data):
+async def _play_verified_inner(client, headers, entities, service_data, seen: dict | None = None):
+    """The play and its verify. `seen` (optional) gets same_item=True when
+    the result is a target accepted at the deadline on the same item."""
     # What each target is doing before the call. Success is the player
     # *changing* to something new, not merely being in `playing`: with
     # music already on, a failed call left the old track playing and the
@@ -1951,6 +1973,8 @@ async def _play_verified_inner(client, headers, entities, service_data):
             same_item = same_item or state
         if asyncio.get_event_loop().time() >= deadline:
             if same_item is not None and failure is None:
+                if seen is not None:
+                    seen["same_item"] = True
                 return (entities[0], same_item), None
             break
     return None, failure
