@@ -326,11 +326,18 @@ criteria 2, 3, 4, 6, 7 live.
 
 ## Suite
 
-`./scripts/run_tests.sh` on the committed tree, last line:
+`./scripts/run_tests.sh` on the committed tree (this report included),
+last line:
 
 ```
-SUITE_LAST_LINE
+8843 passed, 3 skipped, 62 xfailed, 6 warnings in 230.38s (0:03:50)
 ```
+
+A run with this file present but not yet committed failed one test,
+`test_m34_work_db.py::test_criterion_2_every_difference_from_the_old_reader_has_a_class`
+(`{'GONE': ['items[M43].steps[M43-build.md]']}`): it imports the work
+state at HEAD and reads the working tree, so an uncommitted step file
+differs. Committed, it passes.
 
 ## Not settled
 
