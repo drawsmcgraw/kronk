@@ -370,3 +370,56 @@ amend the scope and criteria above; where they differ, these win.
   `--reasoning-budget 256`) is measured, not graded; M44's to weigh.
 - **A spurious `pick` on round 1** is counted by the test agent across the
   after-bench and its live tries; it is a blocker only if it happens.
+
+## Rulings on test round 1 (coordinator, 2026-11-28)
+
+`docs/sprint/M43-e2e.md`, verdict FAIL. Graded by WORKFLOW.md "a blocker is
+something that happens"; the report gives the counts and every case is a
+corpus row from a household request or a live try of one.
+
+- **F1, blocker, fixed in fix round 1.** A candidate round always picks;
+  5 of 8 picks were wrong, and before M43 each was an honest "couldn't
+  find … the closest I found was …". The fix: the model can answer "none
+  of these" (a pick value that means none, named in the tool text as the
+  right answer when no candidate is what the user named), and "none" ends
+  on today's not-found sentence with the closest name. In addition, if the
+  scores of the 10 observed candidate rounds separate the right picks from
+  the wrong ones, a candidate floor above `hint_min_score` in `music.yaml`
+  (shipped default; production takes the field default) offers candidates
+  only above it, the rest staying today's 502. The fix report gives the
+  scores either way. A floor is set only on that evidence.
+- **F2, blocker, fixed in fix round 1.** With `artist` passed separately
+  the combined "title by artist" text is no longer searched, and a wrong
+  title wins (3 of 17 "by" rows, all right before). The fix: a request
+  that carries `artist` is searched as it was when the artist came in the
+  query (the combined text and the bare title), on the music agent's path;
+  `/music/voice` keeps its behaviour byte for byte unless the fix shows the
+  same change is right there and says so. Checked on Destiny Waving
+  (inc-1019, both rows), "top songs by Weird Al Yankovic" and "Lunch Lady
+  Lane by Adam Sandler".
+- **F3, blocker, fixed in fix round 1.** The coordinator still sends some
+  plays to `ask_home` (2 of 27 coordinator-handled plays): one false
+  "Playing …" with no play call, one 25 s timeout. Editing the live home
+  prompt would not stop the delegation. **The decision "Home keeps no
+  `play_music`" is reversed:** home gets `play_music` back, terminal and
+  verified as before M43, without the candidate mode (home's loop speaks
+  model text, so a candidate round on home could lie; its `/music` posts
+  keep today's 502). Routing still pins every play the table catches to
+  `music`; only the coordinator's delegations can reach home's copy. The
+  home description and shipped prompt carry the play line again. The
+  M21-pins and routing deltas shrink to match.
+- **F4, pick-round part, fixed in fix round 1** (the report's should-fix,
+  raised: on production a hand-off's room lives only in the words, so a
+  pick that drops the player plays in the wrong room; 4 of 10 second-round
+  calls). A pick inherits round 1's `player` (and `shuffle`) from the turn
+  when it carries none. The coordinator-rewrite and in-the-query parts
+  (1 of 27, 1 of 77) are left over.
+- **F5, F6:** notes. F5 is left over; F6 needs nothing.
+- **The bench's radio verdict** scores any played station as `radio`, so
+  F1's wrong stations read as improvements. Left over (M42's tool, for
+  M44's measurements).
+
+The fix agent checks on dev only what it cannot build without: the F1 and
+F2 rows above, one try each. Then a fresh narrow test (tier 3): the diff,
+the criteria it touches (3, 4, 6), and the after-bench again, since F2
+changes search for every row that names an artist.
