@@ -494,6 +494,10 @@ brief carries these, in full:
   request, check that nothing is playing and that `MUSIC_DRY_RUN=1`; never
   turn dry-run off. No STT or wake-stage run (audio capture is on). Do not
   run `scripts/pipeline_bench.sh`.
+- Leave the Shields alone, always (Drew, 2026-11-28): no command of any
+  kind to `media_player.upper_shield`, `upper_shield_2`, `shield` or
+  `shield_2` (or the TVs behind them), through HA, adb or anything else.
+  Reading their state is fine.
 - Send no notification to anyone's phone. A by-hand backup run carries
   `--no-notify` and `--dest <scratch>`; `/mnt/nas-backup` is really
   mounted.
