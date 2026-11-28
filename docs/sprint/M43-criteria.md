@@ -260,3 +260,101 @@ end-to-end number; it is measured and reported.
   the song Spirit on the Water by Bob Dylan" in the kitchen.
 - Leftovers: the live home prompt; the second rollout stage with its rule;
   #114 if still unseen.
+
+## Rulings on the design review (coordinator, 2026-11-28)
+
+`docs/sprint/M43-review.md`, verdict "build with named changes". The
+coordinator checked the citations it rests on (`agents.py` duplicate-call
+and forced-synthesis branches, `settings_save.py` base-blob compare,
+`tests/fixtures/m21/README.md` "Do not regenerate", the corpus rule table,
+the blueprint's rung 1, the request log line) and they hold. These rulings
+amend the scope and criteria above; where they differ, these win.
+
+1. **Blueprint rung 1** (review change 1, accepted). In `kronk_text`,
+   rung 1 applies only when the named target resolved
+   (`player_entity_id_by_player_name or player_entity_id_by_area_name` not
+   empty); otherwise rungs 2 to 5. `tests/test_blueprint_handoff.py` gets
+   the incident sentence from the kitchen satellite and asserts the text
+   ends "in the Kitchen" (the kitchen room's name as HA has it). The input
+   is read through a variable (`plans: !input kronk_plans_types`); the
+   harness is extended to render the two `if` conditions it changes.
+2. **Every music round is `tool_choice: "required"`, and the music agent
+   has a code-written answer in place of forced synthesis** (review
+   change 2 and its simpler design, accepted; replaces scope 5). Two
+   `AgentConfig` fields, `tools_required` and `no_answer`, default off, set
+   only on `music`. No round of the music agent speaks model text: every
+   exit is a terminal `play_music` result, `escalate` on a pinned run, or
+   the code-written sentence. A round with no tool call, a duplicate call
+   or an exhausted budget ends on "I didn't catch what to play." before
+   any candidate list, and on the "I couldn't tell which one you meant.
+   The closest were …" sentence (built from the turn's state) after one. A
+   distinct event, `music_no_tool_call`, carries the cause and the model's
+   text through `telemetry.text`.
+3. **Turn state** (change 3, accepted). The loop creates one small per-run
+   object and passes it to `tools.execute`; only `play_music`'s handler
+   reads or writes it. The `ToolResult` field (`continue_turn`, default
+   False) keeps every existing result terminal; the loop keeps the
+   `ToolResult` rather than unpacking it before the terminal check.
+4. **`/music` interface** (change 4, accepted). An opt-in request field
+   asks for candidates: below `play_min_score` with candidates at or above
+   `hint_min_score`, `/music` answers 200 with `status: "undecided"` and
+   the ranked list (up to 5). Below `hint_min_score`, today's not-found. A
+   pick field plays a given URI and media type with resolve skipped and
+   verify kept. Neither is set by `/music/voice`, direct dispatch or the
+   shadow, which see today's behaviour byte for byte. The M11 shadow skips
+   a pick request (one shadow record per utterance); say so in
+   `music-measurement.md`.
+5. **Pick by number, not URI** (change 5, accepted). Candidates are
+   numbered 1 to 5; `play_music` takes `pick` (integer); the handler maps
+   it through the turn's state. A pick with no candidate list in the turn,
+   or out of range, is terminal with the "I couldn't tell" sentence. The
+   plan's "by URI" was the coordinator's wording, not Drew's; his
+   condition (a second round only when the search cannot decide) holds.
+   Scope 2's `uri` property is replaced by `pick`.
+6. **Small rules** (change 6, accepted): a refused pick is terminal (as
+   5); candidates only at or above `hint_min_score`; a trailing
+   " by <artist>" is stripped from `query` when it equals `artist` (unit
+   test), and the tool description says `query` is the title or name,
+   never the artist; the `/music` request log line gains `artist=`. Two
+   `play_music` calls in one round (parallel tool calls) are covered by
+   the same per-turn rules, in the unit tests.
+7. **Missing prompt file** (change 7, accepted). `Config` records which
+   prompts were defaulted, and `/settings` shows those as the code
+   default per file; `settings_save` treats absent-and-absent as no
+   conflict; the editor for an absent prompt starts from the release's
+   shipped `config/prompts/<name>.md`, header included. Nobody saves the
+   music prompt on `/dev/settings` during build and test (dev measures the
+   code default). The stronger reason for scope 7, recorded: a load with
+   any problem makes the whole config fall back to code defaults at
+   startup, so a new agent's missing prompt would otherwise drop every live
+   edit if it got past the plan check.
+8. **`tests/test_m21_pins.py`** (change 8, not as recommended). The
+   fixtures' README says "Do not regenerate", a standing rule from M21;
+   M36 and M37 kept the fixtures and taught the test their delta. M43 does
+   the same: the fixtures stay, the test states M43's delta explicitly
+   (the new `music` agent, the changed `home*` and coordinator keys, by
+   name), and the build report lists every key whose expected value M43
+   changed. If that cannot be done without rewriting the test's structure,
+   the build stops and says so; changing the rule is Drew's.
+9. **`music_stages.py`** (change 9, accepted): the row carries
+   `bp_trigger` (from `bp.trigger_id`), and `summarize` splits
+   `blueprint_then_kronk` into planned and other. Unit test.
+10. **`audiobook` is not an option of `kronk_plans_types`** (change 10,
+    accepted): the input offers `album`, `track`, `artist`, `radio`,
+    `playlist`. `radio_mode` ("artist … using radio mode") has no tool
+    argument; named in the second-stage leftover.
+11. **Criterion fixes** (change 11, accepted). Criterion 2 reads the
+    `tool.play_music` span input and the `artist=` request line.
+    Criterion 5 becomes: two direct LiteLLM calls on dev's LiteLLM route
+    with the music agent's tool menu and "hello there", `required` returns
+    a tool call and `auto` returns text; no tool executed, nothing plays.
+    Criterion 6: taste still pins home (it has no direct call); and three
+    messy play sentences (rule `messy`) on dev reach `ask_music`, not
+    `ask_home`, with `tool_rejected agent=home tool=play_music` counted
+    across the after-runs. Criterion 8's `deploy_tag.sh plan` moves to the
+    promotion; the build runs `scripts/config_check.py` against a copy of
+    production's live directory.
+12. **Rollback note** (change 12, accepted). The promotion's checks name
+    the two things that block a rollback to item-M42 once they exist live,
+    `prompts/music.md` and a `music:` line in `tuning.yaml`, and their undo
+    (a revert commit in `kronk-config/prod`).
