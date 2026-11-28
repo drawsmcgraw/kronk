@@ -58,8 +58,9 @@ Conventions:
 - **One music path: the model plans every play** *(Drew, 2026-11-28)* —
   every spoken play goes to a Kronk music agent that searches and plays
   through tools; the HA blueprint only hands the sentence over. Measure
-  first (M42), then the path (M43), then speed by the measured breakdown
-  (M44). The M11 parser stays in shadow until it retires.
+  first (M42, shipped 2026-11-28: `docs/features/music-measurement.md`,
+  baselines in `docs/bench/music_stages_2026-11-28_*`), then the path
+  (M43), then speed by the measured breakdown (M44). The M11 parser stays in shadow until it retires.
   `docs/plans/MUSIC_ONE_PATH_PLAN.md`.
   *Why: the blueprint's grammar keeps playing the wrong item and calling it
   success ("Spirit on the Water", 2026-11-28).*

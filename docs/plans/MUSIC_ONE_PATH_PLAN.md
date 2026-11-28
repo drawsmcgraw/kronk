@@ -1,7 +1,8 @@
 # One music path: the model plans every play — Plan
 
-Status: **agreed 2026-11-28, not started.** Three work items, queued after
-M39 and M40: M42 (measure), M43 (one path: a music agent), M44 (speed).
+Status: **agreed 2026-11-28; M42 shipped 2026-11-28 (tag item-M42,
+`docs/features/music-measurement.md`); M43 and M44 queued.** Three work
+items: M42 (measure), M43 (one path: a music agent), M44 (speed).
 Each item's criteria file is written when it comes up; this file is the
 source for all three.
 
