@@ -1,0 +1,4466 @@
+{
+ "meta": {
+  "mode": "report",
+  "service": "prod",
+  "tracer_service": "kronk-voice-tracer",
+  "since": "2026-11-17",
+  "until": "2026-11-28",
+  "generated": "2026-11-28T15:50:51+00:00",
+  "git_commit": "6cf45fa",
+  "tempo": "http://localhost:3200",
+  "voice_runs_by_tier": {
+   "blueprint_then_kronk": 28,
+   "ha_local": 25,
+   "kronk": 36,
+   "blueprint": 15,
+   "unknown": 1
+  },
+  "music_runs_by_path": {
+   "blueprint": 15,
+   "blueprint_then_kronk": 28,
+   "kronk": 4
+  },
+  "notes": [
+   "offsets are from end of speech (end of voice.stt.listen)",
+   "percentiles are nearest-rank",
+   "verdict source 'tracer' is measured live (M42 tracer); 'proxy_corrected_by' is the stand-in for runs recorded before it",
+   "lock_wait is inside its LLM round, not added to it",
+   "MA searches are ma.command spans under music.resolve, music.pandora_station or music.genre_plan; the M11 shadow's are excluded"
+  ]
+ },
+ "summary": {
+  "blueprint": {
+   "runs": 15,
+   "stages": {
+    "listen": {
+     "n": 15,
+     "p50": 4078,
+     "p90": 5169
+    },
+    "transcribe": {
+     "n": 15,
+     "p50": 337,
+     "p90": 353
+    },
+    "ha_intent_before_blueprint": {
+     "n": 15,
+     "p50": 1,
+     "p90": 4
+    },
+    "play_call": {
+     "n": 13,
+     "p50": 1408,
+     "p90": 4655
+    },
+    "verify": {
+     "n": 13,
+     "p50": 0,
+     "p90": 0
+    }
+   },
+   "llm_timings": {
+    "prompt_ms": {
+     "n": 0,
+     "p50": null,
+     "p90": null
+    },
+    "predicted_ms": {
+     "n": 0,
+     "p50": null,
+     "p90": null
+    },
+    "prompt_n": {
+     "n": 0,
+     "p50": null,
+     "p90": null
+    },
+    "cache_n": {
+     "n": 0,
+     "p50": null,
+     "p90": null
+    }
+   },
+   "speech_to_playing": {
+    "all": {
+     "n": 13,
+     "p50": 1752,
+     "p90": 5020
+    },
+    "source=bp_wait": {
+     "n": 13,
+     "p50": 1752,
+     "p90": 5020
+    }
+   },
+   "no_playing_figure": {
+    "no_wait": 2
+   },
+   "verdicts": {},
+   "suspected_wrong_successes_track_album": 0,
+   "verdict_proxy (corrected runs among music runs)": {
+    "music_runs": 15,
+    "corrected": 1
+   }
+  },
+  "blueprint_then_kronk": {
+   "runs": 28,
+   "stages": {
+    "listen": {
+     "n": 28,
+     "p50": 4123,
+     "p90": 5289
+    },
+    "transcribe": {
+     "n": 28,
+     "p50": 337,
+     "p90": 370
+    },
+    "ha_intent_before_handoff": {
+     "n": 28,
+     "p50": 10,
+     "p90": 12
+    },
+    "routing": {
+     "n": 28,
+     "p50": 0,
+     "p90": 0
+    },
+    "llm_round_1": {
+     "n": 31,
+     "p50": 4568,
+     "p90": 5413
+    },
+    "llm_round_any": {
+     "n": 31,
+     "p50": 4568,
+     "p90": 5413
+    },
+    "tool.play_music": {
+     "n": 27,
+     "p50": 2301,
+     "p90": 7671
+    },
+    "music.pandora_station": {
+     "n": 9,
+     "p50": 508,
+     "p90": 1474
+    },
+    "ma_searches": {
+     "n": 24,
+     "p50": 758,
+     "p90": 1451
+    },
+    "verify": {
+     "n": 20,
+     "p50": 2318,
+     "p90": 6392
+    },
+    "play_call": {
+     "n": 20,
+     "p50": 1313,
+     "p90": 5388
+    },
+    "tool.ask_home": {
+     "n": 3,
+     "p50": 8099,
+     "p90": 11272
+    },
+    "lock_wait (inside rounds)": {
+     "n": 28,
+     "p50": 0,
+     "p90": 0
+    },
+    "music.resolve": {
+     "n": 18,
+     "p50": 591,
+     "p90": 1250
+    },
+    "blueprint_attempt": {
+     "n": 7,
+     "p50": 449,
+     "p90": 18195
+    },
+    "music.genre_plan": {
+     "n": 11,
+     "p50": 12,
+     "p90": 25
+    }
+   },
+   "llm_timings": {
+    "prompt_ms": {
+     "n": 0,
+     "p50": null,
+     "p90": null
+    },
+    "predicted_ms": {
+     "n": 0,
+     "p50": null,
+     "p90": null
+    },
+    "prompt_n": {
+     "n": 0,
+     "p50": null,
+     "p90": null
+    },
+    "cache_n": {
+     "n": 0,
+     "p50": null,
+     "p90": null
+    }
+   },
+   "speech_to_playing": {
+    "all": {
+     "n": 18,
+     "p50": 8365,
+     "p90": 13498
+    },
+    "source=verifier": {
+     "n": 18,
+     "p50": 8365,
+     "p90": 13498
+    }
+   },
+   "no_playing_figure": {
+    "no_play_verified": 8,
+    "not_started:resolve_miss": 2
+   },
+   "verdicts": {},
+   "suspected_wrong_successes_track_album": 0,
+   "verdict_proxy (corrected runs among music runs)": {
+    "music_runs": 28,
+    "corrected": 1
+   }
+  },
+  "kronk": {
+   "runs": 4,
+   "stages": {
+    "listen": {
+     "n": 4,
+     "p50": 3890,
+     "p90": 4648
+    },
+    "transcribe": {
+     "n": 4,
+     "p50": 332,
+     "p90": 377
+    },
+    "ha_intent_before_kronk": {
+     "n": 4,
+     "p50": 12,
+     "p90": 15
+    },
+    "routing": {
+     "n": 4,
+     "p50": 0,
+     "p90": 0
+    },
+    "llm_round_1": {
+     "n": 8,
+     "p50": 4362,
+     "p90": 5297
+    },
+    "llm_round_any": {
+     "n": 8,
+     "p50": 4362,
+     "p90": 5297
+    },
+    "lock_wait (inside rounds)": {
+     "n": 8,
+     "p50": 0,
+     "p90": 0
+    },
+    "tool.ask_home": {
+     "n": 4,
+     "p50": 6781,
+     "p90": 9143
+    },
+    "tool.play_music": {
+     "n": 4,
+     "p50": 1853,
+     "p90": 4189
+    },
+    "music.pandora_station": {
+     "n": 3,
+     "p50": 1733,
+     "p90": 2195
+    },
+    "ma_searches": {
+     "n": 4,
+     "p50": 1154,
+     "p90": 2195
+    },
+    "verify": {
+     "n": 2,
+     "p50": 1743,
+     "p90": 1968
+    },
+    "play_call": {
+     "n": 2,
+     "p50": 737,
+     "p90": 964
+    },
+    "music.resolve": {
+     "n": 2,
+     "p50": 23,
+     "p90": 99
+    }
+   },
+   "llm_timings": {
+    "prompt_ms": {
+     "n": 0,
+     "p50": null,
+     "p90": null
+    },
+    "predicted_ms": {
+     "n": 0,
+     "p50": null,
+     "p90": null
+    },
+    "prompt_n": {
+     "n": 0,
+     "p50": null,
+     "p90": null
+    },
+    "cache_n": {
+     "n": 0,
+     "p50": null,
+     "p90": null
+    }
+   },
+   "speech_to_playing": {
+    "all": {
+     "n": 2,
+     "p50": 11898,
+     "p90": 12869
+    },
+    "source=verifier": {
+     "n": 2,
+     "p50": 11898,
+     "p90": 12869
+    }
+   },
+   "no_playing_figure": {
+    "no_play_verified": 2
+   },
+   "verdicts": {},
+   "suspected_wrong_successes_track_album": 0,
+   "verdict_proxy (corrected runs among music runs)": {
+    "music_runs": 4,
+    "corrected": 0
+   }
+  }
+ },
+ "runs": [
+  {
+   "run_id": "01M7MKCM12HMMPSJJGFNS09SNA",
+   "voice_trace_id": "699de8a79d2b288f6529ecf5f299ff2a",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-17T11:13:33+00:00",
+   "heard_chars": 39,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "e2397ac6f02da72160984a9cd565d13a"
+    ],
+    "holds": true,
+    "check": "chars",
+    "input_chars": 53,
+    "heard_chars": 39
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 9727,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3747,
+     "ms": 3747
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 330
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 330,
+     "ms": 14
+    },
+    {
+     "stage": "routing",
+     "start_ms": 352,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 358,
+     "ms": 3825,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 3938,
+     "output_tokens": 163
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4208,
+     "ms": 5518
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 4228,
+     "ms": 20
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 4228,
+     "ms": 20,
+     "n": 1,
+     "longest_ms": 20
+    },
+    {
+     "stage": "verify",
+     "start_ms": 4250,
+     "ms": 5468,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 4251,
+     "ms": 4463
+    }
+   ],
+   "media_type": "radio",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 9718,
+    "source": "verifier",
+    "verifier_ms": 9718
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7N7T7PNHKTYSZEZ6TWQJ6XW",
+   "voice_trace_id": "0ab4b3d566f71b48e0225cdd9a3f295c",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-17T17:10:30+00:00",
+   "heard_chars": 65,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "7cd7b3a6874765aef14b6476cd28f90e"
+    ],
+    "holds": true,
+    "check": "chars",
+    "input_chars": 79,
+    "heard_chars": 65
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 11685,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -5008,
+     "ms": 5008
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 362
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 362,
+     "ms": 12
+    },
+    {
+     "stage": "routing",
+     "start_ms": 382,
+     "ms": 0,
+     "rule": "messy"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 383,
+     "ms": 3191,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2069,
+     "output_tokens": 241
+    },
+    {
+     "stage": "tool.ask_home",
+     "start_ms": 3586,
+     "ms": 8099
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 3601,
+     "ms": 5371,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 3749,
+     "output_tokens": 290
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 8984,
+     "ms": 2701
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 9004,
+     "ms": 23
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 9004,
+     "ms": 23,
+     "n": 1,
+     "longest_ms": 23
+    },
+    {
+     "stage": "verify",
+     "start_ms": 9035,
+     "ms": 2645,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 9036,
+     "ms": 1641
+    }
+   ],
+   "media_type": "radio",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 11680,
+    "source": "verifier",
+    "verifier_ms": 11680
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7NQG5SY57FFBFZXYT3MB2M2",
+   "voice_trace_id": "bc6bd400a84434f03a797347d9b8be0f",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-17T21:44:38+00:00",
+   "heard_chars": 31,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "39ac6e385c813bc6ff69e80575a9354d"
+    ],
+    "holds": true,
+    "check": "chars",
+    "input_chars": 45,
+    "heard_chars": 31
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 7948,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3942,
+     "ms": 3942
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 316
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 316,
+     "ms": 11
+    },
+    {
+     "stage": "routing",
+     "start_ms": 336,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 344,
+     "ms": 5276,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 3934,
+     "cached_tokens": 0,
+     "output_tokens": 291,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5646,
+     "ms": 2301
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 5664,
+     "ms": 944,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 5664,
+     "ms": 938,
+     "n": 2,
+     "longest_ms": 931
+    },
+    {
+     "stage": "verify",
+     "start_ms": 6614,
+     "ms": 1331,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 6616,
+     "ms": 326
+    }
+   ],
+   "media_type": "playlist",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 7945,
+    "source": "verifier",
+    "verifier_ms": 7945
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7Q8TM5AE8G6P127QCM77TDQ",
+   "voice_trace_id": "49da5e98e24d703951c0bb32c34315c3",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-18T12:06:41+00:00",
+   "heard_chars": 43,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3898,
+     "ms": 3898
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 337
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 337,
+     "ms": 1
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 343,
+     "ms": 1090
+    },
+    {
+     "stage": "verify",
+     "start_ms": 1433,
+     "ms": 1,
+     "completed": true
+    }
+   ],
+   "media_type": "radio",
+   "target": "media_player.home_assistant_voice_0ac919_pe_01",
+   "speech_to_playing": {
+    "ms": 1434,
+    "source": "bp_wait",
+    "verifier_ms": 1434
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7QDQG3AMDMP7NTQ9CPBTWKT",
+   "voice_trace_id": "e5d0704aca5a55f68343f89d280584cd",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-18T13:32:21+00:00",
+   "heard_chars": 30,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3788,
+     "ms": 3788
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 330
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 331,
+     "ms": 1
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 337,
+     "ms": 1300
+    },
+    {
+     "stage": "verify",
+     "start_ms": 1637,
+     "ms": 0,
+     "completed": true
+    }
+   ],
+   "media_type": "radio",
+   "target": "media_player.home_assistant_voice_0ac919_pe_01",
+   "speech_to_playing": {
+    "ms": 1637,
+    "source": "bp_wait",
+    "verifier_ms": 1637
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7ST0TK2DZ4T20CR2PQYJAAQ",
+   "voice_trace_id": "036d556d936ebb6ea3c73aff6a6162cf",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-19T11:45:38+00:00",
+   "heard_chars": 56,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -5169,
+     "ms": 5169
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 353
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 353,
+     "ms": 1
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 364,
+     "ms": 4655
+    },
+    {
+     "stage": "verify",
+     "start_ms": 5020,
+     "ms": 0,
+     "completed": true
+    }
+   ],
+   "media_type": "playlist",
+   "target": "media_player.home_assistant_voice_0ac919_pe_01",
+   "speech_to_playing": {
+    "ms": 5020,
+    "source": "bp_wait",
+    "verifier_ms": 5020
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7SWWBH2V597B6FXCAD0V797",
+   "voice_trace_id": "c0f5f2af8197b5609d2154915e820843",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-19T12:35:38+00:00",
+   "heard_chars": 31,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "a97bba09db945772327aa6d19407fcbd"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 7162,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3783,
+     "ms": 3783
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 316
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 317,
+     "ms": 8,
+     "excludes": "blueprint_attempt"
+    },
+    {
+     "stage": "blueprint_attempt",
+     "start_ms": 318,
+     "ms": 1166,
+     "trigger": "radio"
+    },
+    {
+     "stage": "routing",
+     "start_ms": 1499,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 1506,
+     "ms": 4232,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 3988,
+     "cached_tokens": 0,
+     "output_tokens": 223,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5764,
+     "ms": 1397
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 5782,
+     "ms": 508
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 5782,
+     "ms": 1365,
+     "n": 4,
+     "longest_ms": 849
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 6291,
+     "ms": 869,
+     "outcome": "below_threshold"
+    }
+   ],
+   "media_type": "radio",
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "no_play_verified"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": true,
+    "corrected_by": "near_repeat"
+   }
+  },
+  {
+   "run_id": "01M7SWWZZN34VF7SE13EV1XD1Z",
+   "voice_trace_id": "c6fdb386d54c219e347023b34e5ed18a",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-19T12:35:59+00:00",
+   "heard_chars": 29,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3798,
+     "ms": 3798
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 337
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 338,
+     "ms": 1
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 341,
+     "ms": 1179
+    },
+    {
+     "stage": "verify",
+     "start_ms": 1520,
+     "ms": 0,
+     "completed": true
+    }
+   ],
+   "media_type": "radio",
+   "target": "media_player.home_assistant_voice_0ac919_pe_01",
+   "speech_to_playing": {
+    "ms": 1520,
+    "source": "bp_wait",
+    "verifier_ms": 1520
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7T3S6DN76GF3B7ERW36P4YQ",
+   "voice_trace_id": "3df6dd34184469fff2b6755753601bac",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-19T14:36:14+00:00",
+   "heard_chars": 40,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "31dc799b602fad030540a0d372cb3600"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 5509,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4206,
+     "ms": 4206
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 343
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 344,
+     "ms": 10,
+     "excludes": "blueprint_attempt"
+    },
+    {
+     "stage": "blueprint_attempt",
+     "start_ms": 345,
+     "ms": 821,
+     "trigger": "album"
+    },
+    {
+     "stage": "routing",
+     "start_ms": 1184,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 1192,
+     "ms": 4285,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 3994,
+     "cached_tokens": 0,
+     "output_tokens": 195,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5489,
+     "ms": 19
+    }
+   ],
+   "media_type": "track",
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "no_play_verified"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7T3T2ZMYBKNEWXT3TJCNSG7",
+   "voice_trace_id": "8c925a5324726f5a66c45a9027f6e96e",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-19T14:36:43+00:00",
+   "heard_chars": 35,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "3c6cedaa204747ccfe6be64c8cd2d606"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 3474,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4921,
+     "ms": 4921
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 339
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 339,
+     "ms": 10
+    },
+    {
+     "stage": "routing",
+     "start_ms": 359,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 366,
+     "ms": 3095,
+     "model": "gemma-4-e4b",
+     "phase": "synthesis",
+     "input_tokens": 3992,
+     "cached_tokens": 3975,
+     "output_tokens": 281,
+     "lock_wait_ms": 0
+    }
+   ],
+   "media_type": null,
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "no_play_verified"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7T3THW45BVXT815AT4S5F5K",
+   "voice_trace_id": "176dd3762770817e15116624c9175177",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-19T14:36:59+00:00",
+   "heard_chars": 40,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4591,
+     "ms": 4591
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 340
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 340,
+     "ms": 1
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 343,
+     "ms": 4250
+    },
+    {
+     "stage": "verify",
+     "start_ms": 4594,
+     "ms": 0,
+     "completed": true
+    }
+   ],
+   "media_type": "album",
+   "target": "media_player.home_assistant_voice_0ab117",
+   "speech_to_playing": {
+    "ms": 4594,
+    "source": "bp_wait",
+    "verifier_ms": 4594
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7TZG2712FRBDT1HEZGYVC9H",
+   "voice_trace_id": "8959502fbf85ac1c71ff5b73ed712783",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-19T22:40:35+00:00",
+   "heard_chars": 31,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3513,
+     "ms": 3513
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 328
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 328,
+     "ms": 1
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 334,
+     "ms": 1516
+    },
+    {
+     "stage": "verify",
+     "start_ms": 1850,
+     "ms": 0,
+     "completed": true
+    }
+   ],
+   "media_type": "radio",
+   "target": "media_player.home_assistant_voice_0ac919_pe_01",
+   "speech_to_playing": {
+    "ms": 1851,
+    "source": "bp_wait",
+    "verifier_ms": 1851
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7W8TZ7BJ5XF0Q3PCHV0P22W",
+   "voice_trace_id": "62cbd9f7e2012d9d35af8424d60f5259",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-20T10:43:04+00:00",
+   "heard_chars": 48,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4500,
+     "ms": 4500
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 336
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 337,
+     "ms": 1
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 343,
+     "ms": 5212
+    },
+    {
+     "stage": "verify",
+     "start_ms": 5556,
+     "ms": 0,
+     "completed": true
+    }
+   ],
+   "media_type": "album",
+   "target": "media_player.home_assistant_voice_0ac919_pe_01",
+   "speech_to_playing": {
+    "ms": 5556,
+    "source": "bp_wait",
+    "verifier_ms": 5556
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7WY35YDZ5ANZ5FNFF0VYQGY",
+   "voice_trace_id": "f86e6dd0ee54025a06abeb3b8171f07a",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-20T16:54:33+00:00",
+   "heard_chars": 32,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3067,
+     "ms": 3067
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 314
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 314,
+     "ms": 4
+    }
+   ],
+   "media_type": null,
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "no_wait"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7WY4M2PMF8SJCGSPE30NVAB",
+   "voice_trace_id": "2ed989af767bd6f2723904f5b5e2c84e",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-20T16:55:20+00:00",
+   "heard_chars": 33,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3791,
+     "ms": 3791
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 343
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 343,
+     "ms": 1
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 349,
+     "ms": 1183
+    },
+    {
+     "stage": "verify",
+     "start_ms": 1532,
+     "ms": 0,
+     "completed": true
+    }
+   ],
+   "media_type": "radio",
+   "target": "media_player.home_assistant_voice_0ac919_pe_01",
+   "speech_to_playing": {
+    "ms": 1532,
+    "source": "bp_wait",
+    "verifier_ms": 1532
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7XBQ563H0TP7HSNHZ6RMKPE",
+   "voice_trace_id": "8583c80793f00090931b292833a88e3e",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-20T20:52:39+00:00",
+   "heard_chars": 38,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "3d135af08b0a4650d5398b06cce8d879"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 6847,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3643,
+     "ms": 3643
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 340
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 340,
+     "ms": 10
+    },
+    {
+     "stage": "routing",
+     "start_ms": 359,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 367,
+     "ms": 5413,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4049,
+     "cached_tokens": 0,
+     "output_tokens": 283,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5792,
+     "ms": 1054
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 5809,
+     "ms": 16,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 5825,
+     "ms": 1019,
+     "outcome": "below_threshold"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 5825,
+     "ms": 1009,
+     "n": 4,
+     "longest_ms": 1009
+    }
+   ],
+   "media_type": null,
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "no_play_verified"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7XBQSXA4V4350B2QM65D3SQ",
+   "voice_trace_id": "e5800e1e53a0b6f7317cec48562dc9dc",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-20T20:53:00+00:00",
+   "heard_chars": 10,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "cf3e770bbe9c4efc3f5f1908872059b1"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 24188,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -2183,
+     "ms": 2183
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 312
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 312,
+     "ms": 11
+    },
+    {
+     "stage": "routing",
+     "start_ms": 330,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 338,
+     "ms": 4569,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4043,
+     "cached_tokens": 893,
+     "output_tokens": 280,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4919,
+     "ms": 19268
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 4935,
+     "ms": 25,
+     "outcome": "picks"
+    },
+    {
+     "stage": "verify",
+     "start_ms": 4961,
+     "ms": 18195,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 4962,
+     "ms": 17190
+    }
+   ],
+   "media_type": "genre",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 23156,
+    "source": "verifier",
+    "verifier_ms": 23156,
+    "suspect_same_item": true
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7Z5D047ZRJCE3NHSS64PFXA",
+   "voice_trace_id": "237631ec3c5aa97df950cf077d0e46ba",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-21T13:40:44+00:00",
+   "heard_chars": 51,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "dbe42d6a5dbb100aa95438fafd5ebaad"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 8958,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4709,
+     "ms": 4709
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 370
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 370,
+     "ms": 10
+    },
+    {
+     "stage": "routing",
+     "start_ms": 388,
+     "ms": 0,
+     "rule": "messy"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 389,
+     "ms": 2216,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2187,
+     "cached_tokens": 0,
+     "output_tokens": 107,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_home",
+     "start_ms": 2617,
+     "ms": 6340
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 2625,
+     "ms": 4950,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 3852,
+     "cached_tokens": 0,
+     "output_tokens": 280,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 7587,
+     "ms": 1370
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 7602,
+     "ms": 18,
+     "outcome": "picks"
+    },
+    {
+     "stage": "verify",
+     "start_ms": 7621,
+     "ms": 1328,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 7622,
+     "ms": 323
+    }
+   ],
+   "media_type": "genre",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 8949,
+    "source": "verifier",
+    "verifier_ms": 8949
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7Z5DTHQKDGDCHEVEKKJC5ZK",
+   "voice_trace_id": "a6afe724faf71595e83c7c8f6f1d9a55",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-21T13:41:11+00:00",
+   "heard_chars": 54,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "a2ec88f8bc872bbf9ab16b1fd1147967"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 10481,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -5167,
+     "ms": 5167
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 363
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 363,
+     "ms": 12
+    },
+    {
+     "stage": "routing",
+     "start_ms": 383,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 390,
+     "ms": 4720,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4053,
+     "cached_tokens": 893,
+     "output_tokens": 267,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5123,
+     "ms": 5357
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 5140,
+     "ms": 957,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 5140,
+     "ms": 951,
+     "n": 2,
+     "longest_ms": 951
+    },
+    {
+     "stage": "verify",
+     "start_ms": 6105,
+     "ms": 4374,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 6106,
+     "ms": 3371
+    }
+   ],
+   "media_type": "track",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 10479,
+    "source": "verifier",
+    "verifier_ms": 10479
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7Z5V1FP6FJBH8HKMP9GXHRZ",
+   "voice_trace_id": "ce7377fa67e7b3570937c0a43cdc62ab",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-21T13:48:24+00:00",
+   "heard_chars": 48,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -5446,
+     "ms": 5446
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 373
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 373,
+     "ms": 1
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 377,
+     "ms": 4053
+    },
+    {
+     "stage": "verify",
+     "start_ms": 4430,
+     "ms": 0,
+     "completed": true
+    }
+   ],
+   "media_type": "track",
+   "target": "media_player.home_assistant_voice_0ac919_pe_01",
+   "speech_to_playing": {
+    "ms": 4431,
+    "source": "bp_wait",
+    "verifier_ms": 4431
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7Z6CTDHFY3NPVX4Q55EGX15",
+   "voice_trace_id": "ba098dbfe6998311a81cccb3dbe9e26d",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-21T13:58:07+00:00",
+   "heard_chars": 41,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "cecbc50b069230a637fa768a6cd3426c"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 11139,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3902,
+     "ms": 3902
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 327
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 327,
+     "ms": 10
+    },
+    {
+     "stage": "routing",
+     "start_ms": 347,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 354,
+     "ms": 3101,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4050,
+     "cached_tokens": 892,
+     "output_tokens": 132,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3467,
+     "ms": 7671
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 3483,
+     "ms": 9,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 3492,
+     "ms": 1250,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 3493,
+     "ms": 1237,
+     "n": 8,
+     "longest_ms": 1236
+    },
+    {
+     "stage": "verify",
+     "start_ms": 4745,
+     "ms": 6392,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 4746,
+     "ms": 5388
+    }
+   ],
+   "media_type": "album",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 11137,
+    "source": "verifier",
+    "verifier_ms": 11137
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7Z73X6DJVSGWZSAK8SP6Z8P",
+   "voice_trace_id": "bf62db1f9285ade4e388361a6bcba9fe",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-21T14:10:43+00:00",
+   "heard_chars": 47,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "8563d3fe2664b768e5cdf200e4b35df5"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 9093,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4767,
+     "ms": 4767
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 352
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 352,
+     "ms": 12
+    },
+    {
+     "stage": "routing",
+     "start_ms": 373,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 380,
+     "ms": 3508,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4051,
+     "cached_tokens": 890,
+     "output_tokens": 175,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3900,
+     "ms": 5192
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 3917,
+     "ms": 12,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 3929,
+     "ms": 1138,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 3929,
+     "ms": 1127,
+     "n": 8,
+     "longest_ms": 1127
+    },
+    {
+     "stage": "verify",
+     "start_ms": 5070,
+     "ms": 4021,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 5071,
+     "ms": 3017
+    }
+   ],
+   "media_type": "track",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 9091,
+    "source": "verifier",
+    "verifier_ms": 9091
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7ZH6DB3C3RZDB70583DJJ79",
+   "voice_trace_id": "cafce623cff0052d2c422898ee714c54",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-21T17:06:51+00:00",
+   "heard_chars": 55,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "41a651077c30ede563f54bc1d71900d2"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 7851,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -5854,
+     "ms": 5854
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 613
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 614,
+     "ms": 11,
+     "excludes": "blueprint_attempt"
+    },
+    {
+     "stage": "blueprint_attempt",
+     "start_ms": 618,
+     "ms": 449,
+     "trigger": "radio"
+    },
+    {
+     "stage": "routing",
+     "start_ms": 1081,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 1086,
+     "ms": 5958,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4040,
+     "cached_tokens": 0,
+     "output_tokens": 279,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 7056,
+     "ms": 794
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 7077,
+     "ms": 678
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 7077,
+     "ms": 758,
+     "n": 3,
+     "longest_ms": 678
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 7755,
+     "ms": 94,
+     "outcome": "below_threshold"
+    }
+   ],
+   "media_type": "radio",
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "no_play_verified"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M7ZMWHTHQF4CY019Z3QBXQ44",
+   "voice_trace_id": "e59d59c5e7df68e26e5a482a4265c92a",
+   "path": "kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-21T18:11:22+00:00",
+   "heard_chars": 26,
+   "join": {
+    "rule": "device_id (recorded)",
+    "matches": 1,
+    "trace_ids": [
+     "7f01e78614b1546442bb71137c3e6966"
+    ]
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 11905,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3063,
+     "ms": 3063
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 309
+    },
+    {
+     "stage": "ha_intent_before_kronk",
+     "start_ms": 309,
+     "ms": 15
+    },
+    {
+     "stage": "routing",
+     "start_ms": 334,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 334,
+     "ms": 2401,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2166,
+     "cached_tokens": 579,
+     "output_tokens": 149,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_home",
+     "start_ms": 2761,
+     "ms": 9143
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 2771,
+     "ms": 4932,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 3845,
+     "cached_tokens": 0,
+     "output_tokens": 283,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 7714,
+     "ms": 4189
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 7732,
+     "ms": 2195
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 7732,
+     "ms": 2195,
+     "n": 1,
+     "longest_ms": 2195
+    },
+    {
+     "stage": "verify",
+     "start_ms": 9929,
+     "ms": 1968,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 9931,
+     "ms": 964
+    }
+   ],
+   "media_type": "radio",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 11898,
+    "source": "verifier",
+    "verifier_ms": 11898
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M803SK2BN2W1FXAH7W9XM7J2",
+   "voice_trace_id": "f3a1cf06f2d973a5f6e97e9dd785daed",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-21T22:31:54+00:00",
+   "heard_chars": 37,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "7af46557ecd249909b027992d6ec5dbc"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 7303,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4562,
+     "ms": 4562
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 337
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 337,
+     "ms": 11
+    },
+    {
+     "stage": "routing",
+     "start_ms": 357,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 364,
+     "ms": 3508,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4038,
+     "cached_tokens": 890,
+     "output_tokens": 180,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3884,
+     "ms": 3418
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 3903,
+     "ms": 1065,
+     "outcome": "picks"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 3934,
+     "ms": 1032,
+     "n": 2,
+     "longest_ms": 1032
+    },
+    {
+     "stage": "verify",
+     "start_ms": 4967,
+     "ms": 2318,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 4970,
+     "ms": 1313
+    }
+   ],
+   "media_type": "genre",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 7285,
+    "source": "verifier",
+    "verifier_ms": 7285
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M80411N9Q73FRAN3404SS05Z",
+   "voice_trace_id": "c5cc8374687641345670f8abfb154896",
+   "path": "kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-21T22:35:58+00:00",
+   "heard_chars": 29,
+   "join": {
+    "rule": "device_id (recorded)",
+    "matches": 1,
+    "trace_ids": [
+     "608f1df55ed9a8be50d7449fb087110d"
+    ]
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 9357,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4648,
+     "ms": 4648
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 332
+    },
+    {
+     "stage": "ha_intent_before_kronk",
+     "start_ms": 332,
+     "ms": 11
+    },
+    {
+     "stage": "routing",
+     "start_ms": 353,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 353,
+     "ms": 2210,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2200,
+     "cached_tokens": 0,
+     "output_tokens": 83,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_home",
+     "start_ms": 2575,
+     "ms": 6781
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 2585,
+     "ms": 4907,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 3847,
+     "cached_tokens": 0,
+     "output_tokens": 285,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 7503,
+     "ms": 1853
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 7521,
+     "ms": 1733
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 7521,
+     "ms": 1825,
+     "n": 3,
+     "longest_ms": 1733
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 9255,
+     "ms": 99,
+     "outcome": "below_threshold"
+    }
+   ],
+   "media_type": "radio",
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "no_play_verified"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8042G19Z7JN81DRQNGZAGG8",
+   "voice_trace_id": "9ab9c8bee807c6d3818a3b32143d48ff",
+   "path": "kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-21T22:36:45+00:00",
+   "heard_chars": 39,
+   "join": {
+    "rule": "device_id (recorded)",
+    "matches": 1,
+    "trace_ids": [
+     "9d0eb8ccc2a0ba99ef773b1000105453"
+    ]
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 12878,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3923,
+     "ms": 3923
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 342
+    },
+    {
+     "stage": "ha_intent_before_kronk",
+     "start_ms": 342,
+     "ms": 12
+    },
+    {
+     "stage": "routing",
+     "start_ms": 364,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 364,
+     "ms": 4362,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2308,
+     "cached_tokens": 0,
+     "output_tokens": 239,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_home",
+     "start_ms": 4738,
+     "ms": 8139
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 4748,
+     "ms": 5192,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 3847,
+     "cached_tokens": 0,
+     "output_tokens": 280,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 9950,
+     "ms": 2927
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 9965,
+     "ms": 1154
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 9965,
+     "ms": 1154,
+     "n": 1,
+     "longest_ms": 1154
+    },
+    {
+     "stage": "verify",
+     "start_ms": 11126,
+     "ms": 1743,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 11129,
+     "ms": 737
+    }
+   ],
+   "media_type": "radio",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 12869,
+    "source": "verifier",
+    "verifier_ms": 12869
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M82F2XZ0D0KNGC267WFM75HB",
+   "voice_trace_id": "3528a4965aebef35aaa76398adcf28dc",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-22T20:27:43+00:00",
+   "heard_chars": 39,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "4f0e1da596676eff080cfdc8128653e0"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 13500,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -5621,
+     "ms": 5621
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 346
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 346,
+     "ms": 10
+    },
+    {
+     "stage": "routing",
+     "start_ms": 367,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 374,
+     "ms": 4498,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4145,
+     "cached_tokens": 0,
+     "output_tokens": 223,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4884,
+     "ms": 8615
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 4903,
+     "ms": 10,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 4913,
+     "ms": 1210,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 4913,
+     "ms": 1197,
+     "n": 4,
+     "longest_ms": 1197
+    },
+    {
+     "stage": "verify",
+     "start_ms": 6130,
+     "ms": 7368,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 6131,
+     "ms": 6363
+    }
+   ],
+   "media_type": "album",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 13498,
+    "source": "verifier",
+    "verifier_ms": 13498
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M82G07R9GJQAGFN0NTQQADTP",
+   "voice_trace_id": "bb559d45375818e0fecfc90824b86fa6",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-22T20:43:43+00:00",
+   "heard_chars": 20,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "ce4920583fe6d69b3675c8255fd52ae0"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 6227,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3070,
+     "ms": 3070
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 324
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 325,
+     "ms": 10
+    },
+    {
+     "stage": "routing",
+     "start_ms": 344,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 351,
+     "ms": 4810,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4137,
+     "cached_tokens": 892,
+     "output_tokens": 283,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5173,
+     "ms": 1053
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 5191,
+     "ms": 10,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 5201,
+     "ms": 1023,
+     "outcome": "below_threshold"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 5201,
+     "ms": 1019,
+     "n": 4,
+     "longest_ms": 1019
+    }
+   ],
+   "media_type": null,
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "no_play_verified"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M82G0THYTBMAJBP9ABHAKRYX",
+   "voice_trace_id": "e4caa12e4e374fdfa8fbe880e5376887",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-22T20:44:03+00:00",
+   "heard_chars": 26,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "0f8dcfe9121a8edc0c791ea998eff160"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 8497,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3896,
+     "ms": 3896
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 318
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 319,
+     "ms": 10
+    },
+    {
+     "stage": "routing",
+     "start_ms": 338,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 346,
+     "ms": 4123,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4138,
+     "cached_tokens": 893,
+     "output_tokens": 217,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4480,
+     "ms": 4016
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 4500,
+     "ms": 1474
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 4500,
+     "ms": 1474,
+     "n": 1,
+     "longest_ms": 1474
+    },
+    {
+     "stage": "verify",
+     "start_ms": 5976,
+     "ms": 2511,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 5978,
+     "ms": 1506
+    }
+   ],
+   "media_type": "radio",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 8488,
+    "source": "verifier",
+    "verifier_ms": 8488
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M845SPH4TFK1SCZ1MR6WPBF7",
+   "voice_trace_id": "87043f7aa327d7a135e957be9d3afc6f",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-23T12:23:52+00:00",
+   "heard_chars": 39,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4078,
+     "ms": 4078
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 337
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 337,
+     "ms": 1
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 343,
+     "ms": 1408
+    },
+    {
+     "stage": "verify",
+     "start_ms": 1752,
+     "ms": 0,
+     "completed": true
+    }
+   ],
+   "media_type": "radio",
+   "target": "media_player.home_assistant_voice_0ac919_pe_01",
+   "speech_to_playing": {
+    "ms": 1752,
+    "source": "bp_wait",
+    "verifier_ms": 1752
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M85BXT9SFT597P90S4ABWHN8",
+   "voice_trace_id": "3d8ba4e4f4ba273f2fe254e0ba443dfb",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-23T23:30:13+00:00",
+   "heard_chars": 35,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "56b68991befd21f5dada7a5a21d0bc0a"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 7635,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3316,
+     "ms": 3316
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 334
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 334,
+     "ms": 11
+    },
+    {
+     "stage": "routing",
+     "start_ms": 354,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 362,
+     "ms": 4986,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4077,
+     "cached_tokens": 0,
+     "output_tokens": 266,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5360,
+     "ms": 2274
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 5378,
+     "ms": 552
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 5378,
+     "ms": 552,
+     "n": 1,
+     "longest_ms": 552
+    },
+    {
+     "stage": "verify",
+     "start_ms": 5937,
+     "ms": 1689,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 5938,
+     "ms": 684
+    }
+   ],
+   "media_type": "radio",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 7627,
+    "source": "verifier",
+    "verifier_ms": 7627
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M87KCZXRYBVZEWMHQSME29TG",
+   "voice_trace_id": "2ce38e2d626f7695014ee4f8aa5bd79b",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-24T20:19:19+00:00",
+   "heard_chars": 129,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "41f032b16196bd4d24bf69fe87a27130"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 36597,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -5289,
+     "ms": 5289
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 811
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 812,
+     "ms": 10,
+     "excludes": "blueprint_attempt"
+    },
+    {
+     "stage": "blueprint_attempt",
+     "start_ms": 813,
+     "ms": 18195,
+     "trigger": "album"
+    },
+    {
+     "stage": "routing",
+     "start_ms": 19024,
+     "ms": 0,
+     "rule": "messy"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 19025,
+     "ms": 6287,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2276,
+     "cached_tokens": 0,
+     "output_tokens": 316,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_home",
+     "start_ms": 25324,
+     "ms": 11272
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 25333,
+     "ms": 7970,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 3956,
+     "cached_tokens": 0,
+     "output_tokens": 321,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 33315,
+     "ms": 3281
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 33342,
+     "ms": 3253,
+     "outcome": "below_threshold"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 33342,
+     "ms": 3215,
+     "n": 3,
+     "longest_ms": 2218
+    }
+   ],
+   "media_type": "album",
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "no_play_verified"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8BTZGBEZSMXC6AJQC4CENJW",
+   "voice_trace_id": "d89d03604620629396ea178207811c86",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-26T11:48:44+00:00",
+   "heard_chars": 39,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "f871cebb4024b2923b3ada68f0173a98"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 8269,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4123,
+     "ms": 4123
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 340
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 340,
+     "ms": 9
+    },
+    {
+     "stage": "routing",
+     "start_ms": 358,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 364,
+     "ms": 4568,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4200,
+     "cached_tokens": 0,
+     "output_tokens": 208,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4945,
+     "ms": 3323
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 4966,
+     "ms": 1451
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 4966,
+     "ms": 1451,
+     "n": 1,
+     "longest_ms": 1451
+    },
+    {
+     "stage": "verify",
+     "start_ms": 6423,
+     "ms": 1837,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 6425,
+     "ms": 832
+    }
+   ],
+   "media_type": "radio",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 8261,
+    "source": "verifier",
+    "verifier_ms": 8261
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8BW81M105VK032JR951G5QF",
+   "voice_trace_id": "99048b13d31f1a04fd516ac3f1c900bf",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-26T12:10:52+00:00",
+   "heard_chars": 36,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "273eb63e1f98eda6818b7fbbec8ebe01"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 6193,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4011,
+     "ms": 4011
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 331
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 332,
+     "ms": 9,
+     "excludes": "blueprint_attempt"
+    },
+    {
+     "stage": "blueprint_attempt",
+     "start_ms": 333,
+     "ms": 26,
+     "trigger": "album"
+    },
+    {
+     "stage": "routing",
+     "start_ms": 379,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 385,
+     "ms": 4602,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4201,
+     "cached_tokens": 0,
+     "output_tokens": 202,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4999,
+     "ms": 1194
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 5011,
+     "ms": 8,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 5011,
+     "ms": 7,
+     "n": 2,
+     "longest_ms": 7
+    },
+    {
+     "stage": "verify",
+     "start_ms": 5023,
+     "ms": 1168,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 5024,
+     "ms": 164
+    }
+   ],
+   "media_type": "album",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 6191,
+    "source": "verifier",
+    "verifier_ms": 6191
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8CJTCJZ1YV6CGMJZPCC9S6W",
+   "voice_trace_id": "7580c8d973dd7c473f58207d90972fe5",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-26T18:45:22+00:00",
+   "heard_chars": 43,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "763f06905840d180b63b982a79cc32f0"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 4698,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -5076,
+     "ms": 5076
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 326
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 327,
+     "ms": 11
+    },
+    {
+     "stage": "routing",
+     "start_ms": 347,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 355,
+     "ms": 4268,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4188,
+     "cached_tokens": 0,
+     "output_tokens": 196,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4634,
+     "ms": 63
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 4655,
+     "ms": 24,
+     "outcome": "nothing"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 4656,
+     "ms": 24,
+     "n": 1,
+     "longest_ms": 24
+    },
+    {
+     "stage": "verify",
+     "start_ms": 4682,
+     "ms": 14,
+     "outcome": "resolve_miss"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 4683,
+     "ms": 13
+    }
+   ],
+   "media_type": "track",
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "not_started:resolve_miss"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8CK52FEHDN7Z1BT3X912HFB",
+   "voice_trace_id": "db95a533813bcb053ca3703242b27271",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-26T18:51:12+00:00",
+   "heard_chars": 21,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "1c0762d147402872452601277173c7dd"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 7427,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3294,
+     "ms": 3294
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 310
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 310,
+     "ms": 10
+    },
+    {
+     "stage": "routing",
+     "start_ms": 329,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 336,
+     "ms": 4094,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4184,
+     "cached_tokens": 892,
+     "output_tokens": 223,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4441,
+     "ms": 2984
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 4460,
+     "ms": 10,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 4469,
+     "ms": 16,
+     "outcome": "nothing"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 4469,
+     "ms": 16,
+     "n": 4,
+     "longest_ms": 15
+    },
+    {
+     "stage": "verify",
+     "start_ms": 4487,
+     "ms": 2937,
+     "outcome": "resolve_miss"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 4488,
+     "ms": 2936
+    }
+   ],
+   "media_type": null,
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "not_started:resolve_miss"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8CK5NAF6S9J5HPVJJP9YAHP",
+   "voice_trace_id": "9958d58cba0d99aa9a6459db38b0da64",
+   "path": "kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-26T18:51:31+00:00",
+   "heard_chars": 42,
+   "join": {
+    "rule": "device_id (recorded)",
+    "matches": 1,
+    "trace_ids": [
+     "c8b6075fe70c89731350a73d1b787add"
+    ]
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 9215,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3890,
+     "ms": 3890
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 377
+    },
+    {
+     "stage": "ha_intent_before_kronk",
+     "start_ms": 377,
+     "ms": 12
+    },
+    {
+     "stage": "routing",
+     "start_ms": 399,
+     "ms": 0,
+     "rule": "messy"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 400,
+     "ms": 3452,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2356,
+     "cached_tokens": 0,
+     "output_tokens": 193,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_home",
+     "start_ms": 3854,
+     "ms": 5360
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 3863,
+     "ms": 5297,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 3993,
+     "cached_tokens": 0,
+     "output_tokens": 289,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 9172,
+     "ms": 42
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 9190,
+     "ms": 23,
+     "outcome": "below_threshold"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 9190,
+     "ms": 18,
+     "n": 2,
+     "longest_ms": 10
+    }
+   ],
+   "media_type": null,
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "no_play_verified"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8CK6E5N473F757H5M8M043M",
+   "voice_trace_id": "0378801602025b6fc09985c28acb9e0a",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-26T18:51:56+00:00",
+   "heard_chars": 32,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "da32102daf6a18cc8d17954da2acd83f"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 6367,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3699,
+     "ms": 3699
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 334
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 335,
+     "ms": 10
+    },
+    {
+     "stage": "routing",
+     "start_ms": 353,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 360,
+     "ms": 4612,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4186,
+     "cached_tokens": 893,
+     "output_tokens": 283,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4985,
+     "ms": 1381
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 5003,
+     "ms": 11,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 5014,
+     "ms": 21,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 5014,
+     "ms": 18,
+     "n": 4,
+     "longest_ms": 18
+    },
+    {
+     "stage": "verify",
+     "start_ms": 5037,
+     "ms": 1328,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 5038,
+     "ms": 324
+    }
+   ],
+   "media_type": "playlist",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 6364,
+    "source": "verifier",
+    "verifier_ms": 6364
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8F0RBVYFYHSW7FRQB8C1084",
+   "voice_trace_id": "e9ee0bdb1cc9ec654b45bc1be2a2d340",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-27T17:27:24+00:00",
+   "heard_chars": 39,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4484,
+     "ms": 4484
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 327
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 327,
+     "ms": 1
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 331,
+     "ms": 1813
+    },
+    {
+     "stage": "verify",
+     "start_ms": 2145,
+     "ms": 0,
+     "completed": true
+    }
+   ],
+   "media_type": "radio",
+   "target": "media_player.home_assistant_voice_0ac919_pe_01",
+   "speech_to_playing": {
+    "ms": 2145,
+    "source": "bp_wait",
+    "verifier_ms": 2145
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8F24NGAPMX4ME14F4WR5GRZ",
+   "voice_trace_id": "eb93d71606a9cd840ab2347c0d0487f5",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-27T17:51:36+00:00",
+   "heard_chars": 36,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "12890ef5bdc2a0f52df7871f6499c677"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 6807,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4381,
+     "ms": 4381
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 340
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 340,
+     "ms": 11
+    },
+    {
+     "stage": "routing",
+     "start_ms": 362,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 376,
+     "ms": 5314,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4049,
+     "cached_tokens": 0,
+     "output_tokens": 298,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5715,
+     "ms": 1091
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 5734,
+     "ms": 14,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 5734,
+     "ms": 14,
+     "n": 2,
+     "longest_ms": 14
+    },
+    {
+     "stage": "verify",
+     "start_ms": 5753,
+     "ms": 1052,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 5754,
+     "ms": 47
+    }
+   ],
+   "media_type": "album",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 6804,
+    "source": "verifier",
+    "verifier_ms": 6804
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8FPZJX5MCVHWFW6ETK4XQBV",
+   "voice_trace_id": "8ea136b8549ca6e669ce1f6ed9190186",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-27T23:55:50+00:00",
+   "heard_chars": 44,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "1581cd8dacf0033b39944397fb203cd7"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 5086,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4289,
+     "ms": 4289
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 349
+    },
+    {
+     "stage": "blueprint_attempt",
+     "start_ms": 350,
+     "ms": 380,
+     "trigger": "radio"
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 350,
+     "ms": 10,
+     "excludes": "blueprint_attempt"
+    },
+    {
+     "stage": "routing",
+     "start_ms": 747,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 753,
+     "ms": 3771,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4025,
+     "cached_tokens": 0,
+     "output_tokens": 158,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4549,
+     "ms": 536
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 4565,
+     "ms": 133
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 4565,
+     "ms": 502,
+     "n": 4,
+     "longest_ms": 362
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 4698,
+     "ms": 386,
+     "outcome": "below_threshold"
+    }
+   ],
+   "media_type": "radio",
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "no_play_verified"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8FQ08M4T4B3EV4MGKTTEXG3",
+   "voice_trace_id": "e031c9b4f7e338908e3ece438d845e4a",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-27T23:56:12+00:00",
+   "heard_chars": 38,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "40bb6d3498d59c203f2c1bc758b662bb"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 8372,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -3992,
+     "ms": 3992
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 328
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 328,
+     "ms": 8,
+     "excludes": "blueprint_attempt"
+    },
+    {
+     "stage": "blueprint_attempt",
+     "start_ms": 329,
+     "ms": 359,
+     "trigger": "radio"
+    },
+    {
+     "stage": "routing",
+     "start_ms": 703,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 710,
+     "ms": 4744,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4023,
+     "cached_tokens": 893,
+     "output_tokens": 291,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5465,
+     "ms": 2906
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 5482,
+     "ms": 144
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 5482,
+     "ms": 514,
+     "n": 4,
+     "longest_ms": 363
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 5626,
+     "ms": 384,
+     "outcome": "winner"
+    },
+    {
+     "stage": "verify",
+     "start_ms": 6011,
+     "ms": 2353,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 6012,
+     "ms": 1350
+    }
+   ],
+   "media_type": "radio",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 8365,
+    "source": "verifier",
+    "verifier_ms": 8365
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8H1VC26VWSQKNEVR6YNQ67V",
+   "voice_trace_id": "e69539df43cd283f119b6e5b038e8f4b",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-28T12:25:00+00:00",
+   "heard_chars": 48,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4275,
+     "ms": 4275
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 338
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 338,
+     "ms": 2
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 346,
+     "ms": 507
+    },
+    {
+     "stage": "verify",
+     "start_ms": 854,
+     "ms": 0,
+     "completed": true
+    }
+   ],
+   "media_type": "track",
+   "target": "media_player.home_assistant_voice_0ac919_pe_01",
+   "speech_to_playing": {
+    "ms": 854,
+    "source": "bp_wait",
+    "verifier_ms": 854
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": true,
+    "corrected_by": "near_repeat"
+   }
+  },
+  {
+   "run_id": "01M8H1VSJ9FF986NRF2NGYCVB3",
+   "voice_trace_id": "ced63099bb2165954558ea9e1344c2bd",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-28T12:25:14+00:00",
+   "heard_chars": 48,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4864,
+     "ms": 4864
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 336
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 336,
+     "ms": 1
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 340,
+     "ms": 45
+    },
+    {
+     "stage": "verify",
+     "start_ms": 385,
+     "ms": 0,
+     "completed": true
+    }
+   ],
+   "media_type": "track",
+   "target": "media_player.home_assistant_voice_0ac919_pe_01",
+   "speech_to_playing": {
+    "ms": 386,
+    "source": "bp_wait",
+    "verifier_ms": 386
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8H1WKFW7X41GJ0QPT5EX3A5",
+   "voice_trace_id": "1fa5b1636c5cf25dbf1d601a5da4d737",
+   "path": "blueprint_then_kronk",
+   "pipeline": "kronk",
+   "start": "2026-11-28T12:25:41+00:00",
+   "heard_chars": 42,
+   "join": {
+    "rule": "handoff",
+    "matches": 1,
+    "trace_ids": [
+     "4191b3a4fa0da66bf873556db58c61f0"
+    ],
+    "holds": true,
+    "check": "containment"
+   },
+   "music_run": true,
+   "kronk_root_end_from_speech_ms": 6599,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -4475,
+     "ms": 4475
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 337
+    },
+    {
+     "stage": "ha_intent_before_handoff",
+     "start_ms": 337,
+     "ms": 12
+    },
+    {
+     "stage": "routing",
+     "start_ms": 358,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_round_1",
+     "start_ms": 366,
+     "ms": 4533,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 4033,
+     "cached_tokens": 0,
+     "output_tokens": 209,
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4911,
+     "ms": 1687
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 4932,
+     "ms": 17,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 4948,
+     "ms": 591,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 4949,
+     "ms": 576,
+     "n": 8,
+     "longest_ms": 575
+    },
+    {
+     "stage": "verify",
+     "start_ms": 5542,
+     "ms": 1055,
+     "outcome": "started"
+    },
+    {
+     "stage": "play_call",
+     "start_ms": 5543,
+     "ms": 50
+    }
+   ],
+   "media_type": "album",
+   "target": null,
+   "speech_to_playing": {
+    "ms": 6597,
+    "source": "verifier",
+    "verifier_ms": 6597
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  },
+  {
+   "run_id": "01M8H2BWWPKQ316YYQP4Y1JD3Y",
+   "voice_trace_id": "e8d7fa221c56fd6634b829f8d7a9437a",
+   "path": "blueprint",
+   "pipeline": "kronk",
+   "start": "2026-11-28T12:34:02+00:00",
+   "heard_chars": 18,
+   "music_run": true,
+   "stages": [
+    {
+     "stage": "listen",
+     "start_ms": -2815,
+     "ms": 2815
+    },
+    {
+     "stage": "transcribe",
+     "start_ms": 0,
+     "ms": 310
+    },
+    {
+     "stage": "ha_intent_before_blueprint",
+     "start_ms": 310,
+     "ms": 4
+    }
+   ],
+   "media_type": null,
+   "target": null,
+   "speech_to_playing": {
+    "ms": null,
+    "reason": "no_wait"
+   },
+   "verdict": {
+    "verdict": null,
+    "source": "proxy_corrected_by",
+    "corrected": false,
+    "corrected_by": null
+   }
+  }
+ ],
+ "not_music": [
+  {
+   "run_id": "01M7N7VSDRGCZVTT4T46KXG7DT",
+   "path": "ha_local",
+   "start": "2026-11-17T17:11:21+00:00"
+  },
+  {
+   "run_id": "01M7N8BBGP14J5CCD3M172F6RP",
+   "path": "kronk",
+   "start": "2026-11-17T17:19:51+00:00"
+  },
+  {
+   "run_id": "01M7N8JSY41E9YHVR7C097BFZ4",
+   "path": "kronk",
+   "start": "2026-11-17T17:23:55+00:00"
+  },
+  {
+   "run_id": "01M7N8KB6KR016B41YWMFE60V4",
+   "path": "ha_local",
+   "start": "2026-11-17T17:24:13+00:00"
+  },
+  {
+   "run_id": "01M7NQQHGWHZHC02ZMJ0EDCJ10",
+   "path": "kronk",
+   "start": "2026-11-17T21:48:39+00:00"
+  },
+  {
+   "run_id": "01M7NS0KP9TQHCYS4P2MK5HVF1",
+   "path": "kronk",
+   "start": "2026-11-17T22:11:05+00:00"
+  },
+  {
+   "run_id": "01M7NW05CKD9W7R0MBG8FB6RAT",
+   "path": "ha_local",
+   "start": "2026-11-17T23:03:16+00:00"
+  },
+  {
+   "run_id": "01M7QDHV8ZM616XT2ZX57E87FF",
+   "path": "kronk",
+   "start": "2026-11-18T13:29:16+00:00"
+  },
+  {
+   "run_id": "01M7QT66GKFF3MWQGJNRQT6KJ5",
+   "path": "kronk",
+   "start": "2026-11-18T17:10:06+00:00"
+  },
+  {
+   "run_id": "01M7R94NDKM9RP8EGSTZ8RZ871",
+   "path": "kronk",
+   "start": "2026-11-18T21:31:24+00:00"
+  },
+  {
+   "run_id": "01M7SS2FKRB432WKXEH7WQ7BA4",
+   "path": "kronk",
+   "start": "2026-11-19T11:29:04+00:00"
+  },
+  {
+   "run_id": "01M7SWBQ0EVQ2R6AVTPKJPD567",
+   "path": "kronk",
+   "start": "2026-11-19T12:26:32+00:00"
+  },
+  {
+   "run_id": "01M7T58Z8YSBBFW70DZAYTGDKZ",
+   "path": "kronk",
+   "start": "2026-11-19T15:02:20+00:00"
+  },
+  {
+   "run_id": "01M7T5ATFYH07611AWH1V2FF1T",
+   "path": "ha_local",
+   "start": "2026-11-19T15:03:20+00:00"
+  },
+  {
+   "run_id": "01M7TG8DKK4E3NDPRN8TPRCA7W",
+   "path": "ha_local",
+   "start": "2026-11-19T18:14:16+00:00"
+  },
+  {
+   "run_id": "01M7V25261S4HSMTF49479YHV5",
+   "path": "kronk",
+   "start": "2026-11-19T23:27:00+00:00"
+  },
+  {
+   "run_id": "01M7V25FHP3QRFKYWW9VBH099R",
+   "path": "ha_local",
+   "start": "2026-11-19T23:27:14+00:00"
+  },
+  {
+   "run_id": "01M7WBJFQ7MZHQWNKR4DBGA35Z",
+   "path": "ha_local",
+   "start": "2026-11-20T11:30:52+00:00"
+  },
+  {
+   "run_id": "01M7WBZMXYJ9F0X2ADRAXKWS38",
+   "path": "ha_local",
+   "start": "2026-11-20T11:38:03+00:00"
+  },
+  {
+   "run_id": "01M7WC4Z5VA9H4CBY03P7KS4C5",
+   "path": "ha_local",
+   "start": "2026-11-20T11:40:57+00:00"
+  },
+  {
+   "run_id": "01M7WKXG6RZD8NDRHD9ANMGE44",
+   "path": "ha_local",
+   "start": "2026-11-20T13:56:41+00:00"
+  },
+  {
+   "run_id": "01M7WMG4Q04QNRW9C0HTF3E0EA",
+   "path": "kronk",
+   "start": "2026-11-20T14:06:52+00:00"
+  },
+  {
+   "run_id": "01M7WMGB659CTG7RBSBWHJFD5E",
+   "path": "kronk",
+   "start": "2026-11-20T14:06:59+00:00"
+  },
+  {
+   "run_id": "01M7X06E4KMSR51E8MS8A0S4Q7",
+   "path": "ha_local",
+   "start": "2026-11-20T17:31:17+00:00"
+  },
+  {
+   "run_id": "01M7ZHX11B1AFRE3W8TNMN4YK9",
+   "path": "kronk",
+   "start": "2026-11-21T17:19:12+00:00"
+  },
+  {
+   "run_id": "01M8035ZPD5H69G5THP8FSMDPP",
+   "path": "kronk",
+   "start": "2026-11-21T22:21:11+00:00"
+  },
+  {
+   "run_id": "01M8041SSWBHKBZB172DY4KQ8A",
+   "path": "kronk",
+   "start": "2026-11-21T22:36:23+00:00"
+  },
+  {
+   "run_id": "01M807QQQD27NYQM6Z6KDTPRMV",
+   "path": "kronk",
+   "start": "2026-11-21T23:40:47+00:00"
+  },
+  {
+   "run_id": "01M807R00CQAZYPDBSBV4D75BQ",
+   "path": "kronk",
+   "start": "2026-11-21T23:40:56+00:00"
+  },
+  {
+   "run_id": "01M82AH23T5EQB6S07W0FP5Y9Q",
+   "path": "kronk",
+   "start": "2026-11-22T19:08:03+00:00"
+  },
+  {
+   "run_id": "01M82G3JPWGA0QF4APJH8VZ0Z2",
+   "path": "ha_local",
+   "start": "2026-11-22T20:45:33+00:00"
+  },
+  {
+   "run_id": "01M82GVMT5N0JJVG8MTHRP1WXS",
+   "path": "ha_local",
+   "start": "2026-11-22T20:58:41+00:00"
+  },
+  {
+   "run_id": "01M837GBG87FR8T79EDF0JTA2F",
+   "path": "ha_local",
+   "start": "2026-11-23T03:34:29+00:00"
+  },
+  {
+   "run_id": "01M845TF3BK2K7XHNMQHBT1RQ2",
+   "path": "kronk",
+   "start": "2026-11-23T12:24:17+00:00"
+  },
+  {
+   "run_id": "01M848EXY6CYE64GEBCSF33NT5",
+   "path": "kronk",
+   "start": "2026-11-23T13:10:25+00:00"
+  },
+  {
+   "run_id": "01M85CBJMFPMHJPNDYMCFTKA53",
+   "path": "kronk",
+   "start": "2026-11-23T23:37:44+00:00"
+  },
+  {
+   "run_id": "01M85DRVA0WM9H6555FAHJWW8F",
+   "path": "unknown",
+   "start": "2026-11-24T00:02:27+00:00"
+  },
+  {
+   "run_id": "01M86SHEGMJ06S3ZD69QQKM8Z6",
+   "path": "kronk",
+   "start": "2026-11-24T12:47:22+00:00"
+  },
+  {
+   "run_id": "01M86SHS31WP4Q3J2HJ529GYXB",
+   "path": "ha_local",
+   "start": "2026-11-24T12:47:33+00:00"
+  },
+  {
+   "run_id": "01M86SZY2EVM07KK0GCXGDEV8H",
+   "path": "kronk",
+   "start": "2026-11-24T12:55:17+00:00"
+  },
+  {
+   "run_id": "01M87B8CJK85J3C8V7QJ7QZ6GT",
+   "path": "ha_local",
+   "start": "2026-11-24T17:57:00+00:00"
+  },
+  {
+   "run_id": "01M87B9ECENJE9STA02T49PBRJ",
+   "path": "ha_local",
+   "start": "2026-11-24T17:57:34+00:00"
+  },
+  {
+   "run_id": "01M87BMTC24R2PZK88M00TGHXW",
+   "path": "kronk",
+   "start": "2026-11-24T18:03:47+00:00"
+  },
+  {
+   "run_id": "01M89DZTS26R9ZQQT8T2XKV01H",
+   "path": "kronk",
+   "start": "2026-11-25T13:23:14+00:00"
+  },
+  {
+   "run_id": "01M89E012BM4P583X54RXGGXT7",
+   "path": "kronk",
+   "start": "2026-11-25T13:23:20+00:00"
+  },
+  {
+   "run_id": "01M89FVCADCH469ZA011QNJZ0V",
+   "path": "kronk",
+   "start": "2026-11-25T13:55:45+00:00"
+  },
+  {
+   "run_id": "01M8BVWSGZMWRWM9N4NCDMPY8D",
+   "path": "ha_local",
+   "start": "2026-11-26T12:04:43+00:00"
+  },
+  {
+   "run_id": "01M8CHDV5XTQKTVJ00189WG6SK",
+   "path": "kronk",
+   "start": "2026-11-26T18:21:02+00:00"
+  },
+  {
+   "run_id": "01M8CKSZ6V0ZS1GZEYEA1P3XG1",
+   "path": "ha_local",
+   "start": "2026-11-26T19:02:37+00:00"
+  },
+  {
+   "run_id": "01M8CKV9WWAR83XJ25T6F3XZP6",
+   "path": "ha_local",
+   "start": "2026-11-26T19:03:20+00:00"
+  },
+  {
+   "run_id": "01M8F1QVY8CR9W14P8H9KZ76QK",
+   "path": "ha_local",
+   "start": "2026-11-27T17:44:37+00:00"
+  },
+  {
+   "run_id": "01M8F24C89HPZR9AAG55SNG0KE",
+   "path": "ha_local",
+   "start": "2026-11-27T17:51:26+00:00"
+  },
+  {
+   "run_id": "01M8F3CNMXPGTMXCJJSDXVM4XV",
+   "path": "kronk",
+   "start": "2026-11-27T18:13:27+00:00"
+  },
+  {
+   "run_id": "01M8F3D9DJYC6D1P6PAVEC02WX",
+   "path": "ha_local",
+   "start": "2026-11-27T18:13:47+00:00"
+  },
+  {
+   "run_id": "01M8FQSANH4W761399Q90T8J7V",
+   "path": "kronk",
+   "start": "2026-11-28T00:09:53+00:00"
+  },
+  {
+   "run_id": "01M8FRE0E1CQACSP669RT2E3C8",
+   "path": "kronk",
+   "start": "2026-11-28T00:21:11+00:00"
+  },
+  {
+   "run_id": "01M8H1X6F5H39VXT2SRZPG4WK2",
+   "path": "ha_local",
+   "start": "2026-11-28T12:26:00+00:00"
+  },
+  {
+   "run_id": "01M8H2C6X9AZ8ZX9WEJX5AZ3SV",
+   "path": "ha_local",
+   "start": "2026-11-28T12:34:12+00:00"
+  }
+ ]
+}
