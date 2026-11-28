@@ -154,6 +154,13 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **Music requests measured per stage** *(2026-11-28, work item M42)* —
+  every spoken music request gets one per-stage record from end of speech
+  to the player playing, on the blueprint and the Kronk path: llama.cpp's
+  own timings on each LLM span, the blueprint hand-off joined to its Kronk
+  run, a played-against-asked verdict, a report, Grafana panels and a dev
+  bench. The baseline M43 and M44 are measured against.
+  `docs/features/music-measurement.md`. `docs/sprint/M42-promote.md`.
 - **The PO-token server matches its plugin** *(2026-11-28, work item
   M40)* — `bgutil-pot-provider` moved from 2.0.0 to 2.0.2, the plugin
   version Music Assistant installs; MA no longer warns of the mismatch
