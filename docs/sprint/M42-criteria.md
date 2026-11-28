@@ -214,3 +214,101 @@ by both orchestrators.
   house only).
 - Promotion: one sample on production; the live music criterion waits
   for the house's next play or Drew's spoken one.
+
+## Rulings
+
+- 2026-11-28, coordinator, on the design review (`M42-review.md`: build
+  with these changes). All nine taken; where the text above differs,
+  this holds.
+  - **Tier 3** (review 1). The LLM timings need a change to the agent
+    loop's LLM request: `orchestrator/llm.py` stops sending
+    `stream_options.include_usage`, so llama.cpp puts `timings` on the
+    finish chunk, which LiteLLM v1.88.1 keeps (it drops them from the
+    choices-empty usage chunk). That touches the agent loop, so M42 is
+    tier 3: after a fix round, a fresh narrow test. The build's first
+    job is a probe on dev, one request each way, confirming on the wire
+    that `timings` is dropped today and kept without `include_usage`;
+    if the probe disagrees with the review, the build stops and reports.
+    Token counts on the span, `metrics.record` and the `agent_round`
+    event come from `timings` (`prompt_n + cache_n` input, `cache_n`
+    cached, `predicted_n` output), which are the same llama.cpp
+    counters `usage` reports. Every reader of the old usage dict keeps
+    working (the build lists them). A call whose stream carries no
+    `timings` records the counts as unknown and flags the span
+    (`kronk.timings_missing`); nothing is estimated or filled. Both
+    models behind LiteLLM are llama.cpp (gemma, Talkie); one Talkie
+    request on dev shows its span carries `timings` too.
+  - **Join** (review 2): every hand-off searches production
+    `kronk-orchestrator`, dev runs included (the blueprint always hands
+    to production Kronk). Window: the blueprint span with the 50 ms
+    jitter `join_blueprint` allows, no 5 s slack. Search `pipeline.*`
+    spans, not the root. The rule is a pure function in `convert.py`
+    over candidates and a window; each caller does its own Tempo search.
+    The record shows `kronk_join_matches` NULL for 19 of the 28 and 0
+    for 9 (the investigation said 0 for all); it does not change the
+    build.
+  - **"Playing"** (review 3, 4) is the blueprint's wait rule
+    (`playing`, and the state, content id or title changed against the
+    snapshot before the play call), computed from each event's old and
+    new state. Blueprint path: `bp.wait` end when `bp.wait_completed`
+    is true, source `bp_wait`; no buffer. Kronk path, hand-offs
+    included: Kronk's target (the entity `music.play_verified` names,
+    a new span attribute) after Kronk's `play_media` call. The tracer
+    keeps qualifying `media_player` events 15 minutes, computes the
+    figure in `_finish_voice`, always records the verifier figure from
+    the joined trace it already fetches, and adds the `player_state`
+    figure when its buffer covers the play call. The tool service marks
+    a same-item verify on the span (`music.outcome` `same_item`), which
+    then gives no verifier figure. "Reached playing" is as review
+    plumbing 2 states; a run with no `music.play_verified` gets no
+    figure, with its reason.
+  - **Verdicts** (review 5) are chosen by the request's media type:
+    track and album by title or album words; artist by artist words
+    (`artist_only` is the match there); `genre`, `playlist` and `radio`
+    named verdicts, with what MA's player shows reported. The summary
+    counts suspected wrong successes (`none`) on track and album
+    requests only. When the qualifying event's title is empty, the
+    first update on that target within a few seconds is used, else
+    `no_state`. The transcript is passed to the verdict in memory, not
+    put on a span.
+  - **Music run** (review 6): a voice run in tier `blueprint` or
+    `blueprint_then_kronk`, or a `kronk` run whose joined trace has
+    `tool.play_music` (15 / 28 / 4 today). MA searches are the
+    `ma.command` spans under `music.resolve`, `music.pandora_station` or
+    `music.genre_plan`; the M11 shadow's after the reply are not
+    counted. On album and radio hand-offs, HA intent before the
+    hand-off is split into the blueprint's own attempt and the rest.
+    `lock.wait` is reported inside its LLM round. The report searches
+    Tempo per run window. A Kronk root's end is never a stage end
+    (criterion 3's Modern Times cross-check excepted).
+  - **Panels** (review 7) filter to production services. Criterion 6
+    checks the LLM timings panel at test time (dev spans allowed for
+    that check only); the end of speech to `playing` and verdict panels
+    are checked at promotion, criterion 9.
+  - **Bench** (review 8): text is the row's text plus " in the
+    <origin.area>" when the area is set and the sentence names no player
+    or room, else the bare text; the bench file says it is a stand-in.
+    It imports `voice_replay.py`'s `history_target`, `require_dry_run`,
+    `player_snapshot` and `kronk_evidence`. Its verdict reads new
+    `music.dry_run` span attributes (resolved name, artist, type,
+    station), not the reply sentence. Its stages: routing, lock wait,
+    LLM rounds, tools, MA searches. Gate before every row: no
+    `assist_satellite` other than idle (HA state API, read-only), no
+    production `kronk-orchestrator` `pipeline.*` span in the last 5
+    minutes, nothing playing. A row that overlapped a production span
+    afterwards is flagged, not retried. Rows tagged `needs-context` or
+    `url`, and rows with `history`, are skipped with the reason.
+  - **Criterion 1** (review 9): "holds" is the normalized heard text
+    contained in `kronk.input`; the three hand-offs before text
+    recording began are checked by `kronk.input_chars >= heard_chars`
+    and named.
+  - **Criterion 2** becomes: one home request on each dev shim and one
+    Talkie request on dev; every LLM span carries `prompt_n`,
+    `prompt_ms`, `cache_n`, `predicted_n`, `predicted_ms` and the draft
+    counts; the span's token counts equal those figures; the reply and
+    the tool calls are what they were before the change (the same
+    request on dev before and after the build, one each).
+  - **Criterion 8**: `orchestrator/llm.py` may change for the
+    `include_usage` line and reading `timings`, nothing else in the
+    request. The voice corpus layer one passes unchanged (it is in the
+    suite). The tool service gets span attributes only.
