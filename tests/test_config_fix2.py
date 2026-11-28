@@ -347,6 +347,12 @@ ONE_LANGUAGE = [
     ("a: " + "1" * 5000 + "\n", ("error", 1, "number too long (5000 digits)")),
     ("a: 1\n" + SURROGATE_DUPLICATE, ("error", 3, "duplicate key \\ud800")),
     ('"\\uD800": 1\n', ("ok", {"\ud800": 1})),
+    # A tab as separation inside [ ] or { }: ruamel accepted it, PyYAML
+    # does not (M43 fix round 1; the generated texts found it).
+    ("a: [1,\t2]\n", ("error", 1, "not valid YAML: found character '\\t' that cannot start any token")),
+    ("a: {b:\t1}\n", ("error", 1, "not valid YAML: found character '\\t' that cannot start any token")),
+    ("a: [1,\n\t2]\n", ("error", 2, "not valid YAML: found character '\\t' that cannot start any token")),
+    ("a: ['x\ty', 2] # a\tb\n", ("ok", {"a": ["x\ty", 2]})),
 ]
 
 

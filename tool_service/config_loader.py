@@ -142,6 +142,7 @@ class Resolver(_Strict):
     library_bonus: float = Field(0.03, **_BONUS)
     type_bonus: TypeBonus = Field(default_factory=TypeBonus)
     hint_min_score: float = Field(0.5, **_SCORE)
+    candidate_min_score: float = Field(0.70, **_SCORE)
 
 
 MediaType = Literal["artist", "album", "track", "playlist", "radio"]
@@ -285,12 +286,40 @@ def _yaml() -> YAML:
     return y
 
 
+_FLOW_OPEN = ("FlowSequenceStartToken", "FlowMappingStartToken")
+_FLOW_CLOSE = ("FlowSequenceEndToken", "FlowMappingEndToken")
+
+
+def _refuse_flow_tabs(text: str) -> None:
+    """A tab between tokens inside [ ] or { } is separation to ruamel and
+    an error to PyYAML ("found character '\\t' that cannot start any
+    token"), so refuse it here as the orchestrator does ("a: [1,\\t2]",
+    found by tests/test_config_fix2.py's generated texts, M43 fix round 1).
+    Tabs in quoted scalars and comments stay allowed in both."""
+    depth, prev_end = 0, 0
+    for tok in _yaml().scan(text):
+        start = tok.start_mark.index
+        if depth > 0:
+            at = prev_end
+            for seg in text[prev_end:start].split("\n"):
+                if "\t" in seg.split("#", 1)[0]:
+                    raise config_files.FileError(text.count("\n", 0, at) + 1,
+                                                 "not valid YAML: found character '\\t' that cannot "
+                                                 "start any token")
+                at += len(seg) + 1
+        name = type(tok).__name__
+        depth += (name in _FLOW_OPEN) - (name in _FLOW_CLOSE)
+        prev_end = tok.end_mark.index
+
+
 def parse_yaml(text: str, rel: str) -> tuple[dict, dict[tuple, int]]:
     """(data, key path -> 1-based line), in the dialect of
     config_files.build (the orchestrator reads tuning.yaml the same way)."""
     try:
         config_files.check_yaml_text(text)
-        return config_files.build(_yaml().parse(text))
+        out = config_files.build(_yaml().parse(text))
+        _refuse_flow_tabs(text)
+        return out
     except config_files.FileError as e:
         raise ConfigInvalid([Problem(rel, e.line, e.message)])
     except MarkedYAMLError as e:
