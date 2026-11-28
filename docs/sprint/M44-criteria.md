@@ -77,21 +77,32 @@ bench.
    `agent_loop.thinking`, the same shape as `agent_loop.max_rounds`: a
    `default` and per-agent lines. `default: true`; `music: false`. Built-in
    default (code) the same, so the change takes effect with the deploy in
-   live directories that lack the key, and the rollback is a live-config
-   edit (`agent_loop.thinking.music: true`, `scripts/config_reload.sh
-   prod`), no deploy. Validated like every tuning key (unknown agent name,
+   live directories that lack the key (neither live `tuning.yaml` has an
+   `agent_loop.thinking` block), and the rollback is adding one to the
+   live file (`thinking:` with `music: true` under `agent_loop`, then
+   `scripts/config_reload.sh prod`), no deploy. On production that edit is
+   Drew's or the coordinator's (a `/settings` save or a commit in
+   `kronk-config/prod`), never an agent's. Validated like every tuning key (unknown agent name,
    wrong type: an error naming file and line). Shown on `/settings`.
 2. For an agent whose value is false, every model call it makes (each
-   round and the forced-synthesis call) is sent with
+   round and, for an agent that has one, the forced-synthesis call; the
+   music agent has none, `agents.py` `no_answer`) is sent with
    `chat_template_kwargs: {"enable_thinking": false}`. For an agent whose
    value is true nothing is added: its request body is byte for byte what
    it is today.
 3. The LLM call's span carries the value (`kronk.thinking`, bool), so a
-   trace and the bench show which calls had it.
-4. Tests: the music agent's request body carries the key on round 1, round
-   2 and forced synthesis; the coordinator's and the home agent's carry
-   no `chat_template_kwargs`; the loader accepts the shipped file and
-   rejects a bad value with file and line.
+   trace shows which calls had it. `music_stages.py` is not changed; the
+   bench's `output_tokens` is the signal there.
+4. Tests: the music agent's request body carries the key on round 1 and
+   round 2 (a stubbed `play_music` answering with candidates); the forced
+   call carries it for another agent name set to `thinking: false` in a
+   temporary config with `max_rounds: 1`; coordinator → `ask_music`
+   (`run_delegated`): the inner body carries the key, the coordinator's
+   does not; the home agent's carries no `chat_template_kwargs`; the
+   loader accepts the shipped file, `load(shipped).tuning.agent_loop.thinking
+   == Thinking()` (shipped file and built-in default agree), the
+   agent-names test that covers `max_rounds` covers the new model's
+   fields, and a bad value is rejected with file and line.
 5. Docs: `docs/features/voice-music-control.md` ("One music path") gets
    the setting, why, the measured before and after, and the rollback;
    `docs/features/config-directory.md` names the new key if it lists
@@ -105,6 +116,11 @@ bench.
 - `--reasoning-budget` or any llama unit flag; a llama.cpp build; the
   prompt cache (decisions #107, #110).
 - The music agent's prompt, tools, round budget, `tool_choice`.
+- The home agent's `play_music` (a play the coordinator hands to
+  `ask_home`): home keeps reasoning. Such rows in the after-bench keep
+  today's speed and are not read as a miss of criterion 2.
+- Talkie: the schema allows `talkie: false`, but the switch was measured on
+  `gemma-4-e4b` only; the feature doc says so.
 - Leftovers #115, #116, #117, #120 (music correctness, not speed). #121
   (a 25 s round 1 with no tool call, 1 of 103) is watched in criterion 4,
   not fixed here.
@@ -116,6 +132,12 @@ bench.
   `AgentConfig` field in code and not a LiteLLM model alias (an alias is a
   second model name for one server: model locks are taken by model name,
   `model_lock.for_model`, and `/resources` joins by name; least surprise).
+- **Where it is read** (review 2.1): once per run, by agent name, from
+  `config_loader.current()`, as `voice.max_reply_tokens.for_agent` is; no
+  `AgentConfig` field. One run's rounds agree across a mid-run reload.
+  `llm.stream` takes `thinking: bool = True` and adds the key to the
+  payload only when false, as `tool_choice` is added; `llm.complete` is
+  left alone (no caller).
 - **The key name** is `thinking`, as in `config/music.yaml`
   `decision.model.thinking`, so one word means one thing across the
   services.
@@ -158,7 +180,8 @@ on the music agent's part only.
    value).
 2. **It is faster by enough to keep.** The after-bench's
    `llm_music_round_1` p50 is at least 700 ms below `m43-post3`'s 1,731
-   (at most 1,031) and its p90 at least 700 ms below 2,653. The
+   (at most 1,031 ms) and its p90 at least 700 ms below 2,653 (at most
+   1,953 ms). The
    bench's end-to-end latency p50 (the "(no area)" row, 2.44 s in
    `m43-post3`) is lower too; reported, not a threshold.
 3. **It plays the same things.** Row by row against `m43-post3`, the
@@ -171,7 +194,8 @@ on the music agent's part only.
    that changed for the better are listed too.
 4. **No new kind of failure.** Rows ending with no `play_music` call, a
    `play_music` with no query, or a 400 from `/music`: no more than in
-   `m43-post3` (3, 0 recorded, 1), each listed. No round-1 call over 10 s
+   `m43-post3` (3 with no `play_music` call; none with no query, as far
+   as its rows record; 1 answered 400), each listed. No round-1 call over 10 s
    (leftover #121 was 25 s).
 5. **Ordinary use on dev.** With nothing playing and `MUSIC_DRY_RUN=1`:
    three typed plays in a dev chat session, one of them a two-turn
@@ -225,3 +249,21 @@ The after-bench is written to `docs/bench/music_stages_<date>_m44-s1-post.md`
   false and its time. Drew's spoken test #123 ("Okay Nabu, play the song
   Spirit on the Water by Bob Dylan" in the kitchen) covers it; it is
   named in the report as Drew's.
+
+## Rulings on the design review (coordinator, 2026-11-28)
+
+`docs/sprint/M44-review.md`: the design works; the key reaches llama.cpp
+on a streaming request with tools and `tool_choice: "required"` (2.18 s,
+294 tokens with reasoning; 0.35 s, 35 tokens without; the same call).
+Every finding taken, each checked against the code it names:
+
+- 1.1 (no forced call for music), 1.2 (no bench reader), 1.3, 1.4: scope
+  2, 3, 4 and criteria 2, 4 reworded above.
+- 2.1 (read once per run by name; no AgentConfig field; the `llm.stream`
+  shape from section 4): added to Decisions.
+- 2.2 (`run_delegated` test), 2.7 (shipped file equals the built-in
+  default; agent-names test): added to scope 4.
+- 2.4 (home agent's plays), 2.9 (Talkie): added to Out of scope.
+- 2.6 (the rollback adds a block; on production it is not an agent's):
+  scope 1 reworded.
+- 2.3, 2.5, 2.8, 2.10, 2.11: nothing to decide; the build follows them.
