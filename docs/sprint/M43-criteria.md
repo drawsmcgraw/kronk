@@ -423,3 +423,25 @@ The fix agent checks on dev only what it cannot build without: the F1 and
 F2 rows above, one try each. Then a fresh narrow test (tier 3): the diff,
 the criteria it touches (3, 4, 6), and the after-bench again, since F2
 changes search for every row that names an artist.
+
+## Rulings on fix round 1 (coordinator, 2026-11-28)
+
+`docs/sprint/M43-fix1.md`. Read against the rulings on test round 1.
+
+- **F1, F2, F3, F4 (pick part)** done as ruled. The candidate floor,
+  `candidate_min_score` 0.70, stands on the evidence the ruling asked for:
+  the eleven logged rounds separate, every right or fair pick at 0.74,
+  every wrong one at 0.50 to 0.66. Nine picks is a small count; the
+  narrow retest's bench is its check.
+- **`/music/voice` keeps the bare-title search** (F2 not applied there).
+  It goes with the second rollout stage's leftover: blueprint hand-offs
+  measured first.
+- **Two commits outside the rulings, accepted.** `f588073` adds the
+  `Verdict: FAILS` line the work export reads to `M43-e2e.md` (a test
+  report the suite checks; no finding changed). `d49c29e` makes
+  tool_service's config loader refuse a tab inside `[ ]` or `{ }`, as the
+  orchestrator's PyYAML does: a pre-existing split between the two loaders
+  that the suite's generated texts reached once `music.yaml` grew. Neither
+  live `music.yaml` has a tab. Code, so the narrow retest reads its diff.
+- **Left over:** the second loader difference (`a: [pandora:]`), and the
+  "putting on that one..." narration for pick 0 (web UI status line only).
