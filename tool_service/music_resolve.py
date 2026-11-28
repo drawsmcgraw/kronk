@@ -171,7 +171,12 @@ def normalize(query: str, artist: str | None = None, *, combine_artist: bool = F
     comes in the query. Without it (the blueprint's /music/voice) the query
     is the name and the artist only re-ranks, as before M43: "Destiny
     Waving" searched alone with artist "Ulrich Schnauss" let a stranger's
-    "DESTINY WAVE" win (docs/sprint/M43-e2e.md, F2)."""
+    "DESTINY WAVE" win (docs/sprint/M43-e2e.md, F2). An artist the query
+    already names (as whole words, folded) is not appended: "Pink Floyd" +
+    "Pink Floyd" read as "Pink Floyd by Pink Floyd" let an album by the band
+    beat the artist, and "Justin Johnson Radio" + "Justin Johnson" fell
+    under the threshold (docs/sprint/M43-e2e2.md, F7); the artist then
+    re-ranks as before M43."""
     raw = (query or "").strip()
     for rx, kind in _URL_RES:
         m = rx.search(raw)
@@ -188,9 +193,11 @@ def normalize(query: str, artist: str | None = None, *, combine_artist: bool = F
         text = text[:m.start()].rstrip(" ,")
     if artist and artist.strip() and combine_artist:
         said = _BY_RE.match(text)
-        if not (said and fold(said.group("artist")) == fold(artist)):
+        if said and fold(said.group("artist")) == fold(artist):
+            artist = None               # read from the text below, as when it was said
+        elif f" {fold(artist)} " not in f" {fold(text)} ":
             text = f"{text} by {artist.strip()}"
-        artist = None                   # read from the text below, as when it was said
+            artist = None               # read from the text below, as when it was said
     q = Query(text=text, provider=provider)
     if artist:
         q.name, q.artist = text, artist.strip()

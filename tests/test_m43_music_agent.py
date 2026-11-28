@@ -20,7 +20,8 @@ Covers, offline (no socket: a stubbed model and tool_service):
   - fix round 1 (the rulings on test round 1): pick 0 for none of them
     and the candidate floor (F1), a separate artist searched as "X by Y"
     on /music only (F2), home's play_music without the candidate round
-    (F3), and a pick inheriting the search's player and shuffle (F4).
+    (F3), and a pick inheriting the search's player and shuffle (F4);
+  - fix round 2: an artist the query already names is not appended (F7).
 music_stages.py's bp_trigger and planned/other split (ruling 9) are in
 tests/test_m42_music_measurement.py, beside the rest of that script's tests.
 """
@@ -666,11 +667,90 @@ def test_normalize_combines_as_if_the_artist_was_said(query, artist):
     assert mr.normalize("Destiny Waving", "Ulrich Schnauss").text == "Destiny Waving"     # the default, as before
 
 
+# F7 (fix round 2): an artist the query already names is not appended.
+
+def _artist(name, uri):
+    return {"name": name, "uri": uri, "media_type": "artist", "provider": "library",
+            "provider_mappings": [{"provider_domain": "filesystem_local"}]}
+
+
+BARE = {   # e2e2's lines: the album by the band won 0.94 / 1.01 over the artist once combined
+    "Pink Floyd": {"artists": [_artist("Pink Floyd", "library://artist/81")],
+                   "albums": [_album("Pink Floyd at Pompeii - MCMLXXII", ["Pink Floyd"], "ytmusic://album/PF")]},
+    "Portishead": {"artists": [_artist("Portishead", "library://artist/40")],
+                   "albums": [_album("Portishead", ["Portishead"], "ytmusic://album/PH")]},
+}
+
+
+@pytest.mark.parametrize("band", ["Pink Floyd", "Portishead"])
+def test_a_bare_artist_passed_as_query_and_artist_plays_the_artist(search_env, band):
+    """F7: {"query": band, "artist": band}, no media_type, was searched as
+    "<band> by <band>" and an album by the band beat the artist."""
+    search_env.search = {band: BARE[band], f"{band} by {band}": BARE[band]}
+    with patch.object(ts.config_loader.current().music.verify, "timeout_s", 5):
+        r = TestClient(ts.app).post("/music", json={"query": band, "artist": band})
+    assert r.status_code == 200, r.text
+    assert r.json()["resolved"]["media_type"] == "artist" and r.json()["resolved"]["name"] == band
+    assert {s[0] for s in search_env.searches} == {band}                   # one search per type, all bare
+
+
+JJ_RADIO = {"radio": [{"name": "Justin Johnson Radio", "uri": "library://radio/252", "media_type": "radio",
+                       "provider": "library", "provider_mappings": [{"provider_domain": "pandora"}]}]}
+
+
+def test_a_station_named_for_its_artist_scores_as_before_fix_1():
+    """F7: "Justin Johnson Radio" + artist "Justin Johnson" fell to 0.74."""
+    mr = ts.music_resolve
+    cands = mr.candidates_from_search(JJ_RADIO)
+    now = mr.rank(cands, mr.normalize("Justin Johnson Radio", "Justin Johnson", combine_artist=True), "radio")
+    before = mr.rank(mr.candidates_from_search(JJ_RADIO), mr.normalize("Justin Johnson Radio", "Justin Johnson"),
+                     "radio")
+    assert now[0].score == before[0].score >= mr.policy().play_min_score
+
+
+def test_a_station_named_for_its_artist_plays(search_env):
+    search_env.station_item = None                     # no exact name: search and score
+    search_env.search = {"Justin Johnson Radio": JJ_RADIO, "Justin Johnson Radio by Justin Johnson": JJ_RADIO}
+    with patch.object(ts.config_loader.current().music.verify, "timeout_s", 5):
+        r = TestClient(ts.app).post("/music", json={"query": "Justin Johnson Radio", "artist": "Justin Johnson",
+                                                    "media_type": "radio"})
+    assert r.status_code == 200, r.text
+    assert search_env.calls[0][2]["media_id"] == "library://radio/252"
+    assert [s[0] for s in search_env.searches] == ["Justin Johnson Radio"]
+
+
+@pytest.mark.parametrize("query,artist,combined", [
+    ("Pink Floyd", "Pink Floyd", False), ("Justin Johnson Radio", "Justin Johnson", False),
+    ("The Beatles", "Beatles", False), ("Portishead Radio", "portishead", False),
+    ("Destiny Waving", "Ulrich Schnauss", True),
+    ("Steels", "Eels", True),                          # whole words, not a substring
+])
+def test_normalize_skips_the_combine_when_the_query_names_the_artist(query, artist, combined):
+    q = ts.music_resolve.normalize(query, artist, combine_artist=True)
+    if combined:
+        assert (q.text, q.name, q.artist) == (f"{query} by {artist}", query, artist)
+    else:
+        assert (q.text, q.name, q.artist) == (query, query, artist)     # as before fix 1
+
+
+def test_the_live_pin_holds_for_the_station_named_for_its_artist(tmp_path):
+    """The pinned row, sent as home sent it in e2e2 (artist apart, no
+    sentence): the same answer and reads as the pin."""
+    row = next(r for r in _PIN_ROWS if r["id"] == "eval-we-play-justin-johnson-radio-on-pandora")
+    body = {k: v for k, v in _snap.live_args(row, _SNAPSHOT).items() if k != "said"}
+    body["artist"] = "Justin Johnson"
+    with _snap.offline_env(_SNAPSHOT, tmp_path) as replay:
+        r = TestClient(ts.app).post("/music", json=body)
+    want = _PINNED[row["id"]]
+    assert (r.status_code, r.json(), [[c, a] for c, a in replay.calls]) == \
+        (want["status"], want["answer"], want["ma_reads"])
+
+
 from tests import music_snapshot as _snap  # noqa: E402
 from tests.test_music_live_pin import PINNED as _PINNED, SNAP as _SNAPSHOT  # noqa: E402
 
-_BY_ROWS = [r for r in _snap.corpus_rows()
-            if r["id"] in _PINNED and r["expect"].get("artist") and _snap.live_args(r, _SNAPSHOT)]
+_PIN_ROWS = [r for r in _snap.corpus_rows() if r["id"] in _PINNED and _snap.live_args(r, _SNAPSHOT)]
+_BY_ROWS = [r for r in _PIN_ROWS if r["expect"].get("artist")]
 
 
 @pytest.mark.parametrize("row", _BY_ROWS, ids=[r["id"] for r in _BY_ROWS])
