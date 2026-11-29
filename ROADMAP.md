@@ -27,13 +27,6 @@ Conventions:
 
 ## Now — in flight
 
-- **Genre requests play what was asked** *(work item M46, Drew
-  2026-11-29)* — "search YouTube Music for some chill hop" played two
-  library tracks by Tosca and stopped: a mapped word rewrote the phrase,
-  broad tags matched, spellings didn't fold, library artists always beat
-  playlists and the named service was dropped.
-  `docs/sprint/M46-criteria.md`.
-
 - **Home Assistant major upgrade** — 2026.5.4 to 2026.11.2, the first
   major under the upgrade cadence. Waits for Drew's greenlight and a
   window: `docs/upgrades/2026-11-18.md`, `docs/runbooks/major-upgrade.md`.
@@ -162,6 +155,14 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **Genre requests play what was asked** *(2026-11-29, work item M46)*
+  — a genre phrase is matched whole, with spellings folded ("lo-fi" =
+  "lofi", "chillhop" = "chill hop"), not rewritten by a mapped word
+  inside it and not matched by a broader tag; a service named in the
+  request leads; a station-seeded artist plays the household's station.
+  "Search YouTube Music for some chill hop" plays a YouTube Music chill
+  hop playlist. `docs/features/music-taste.md`.
+  `docs/sprint/M46-promote.md`.
 - **The gemma server on llama.cpp b12844** *(2026-11-29, work item
   M45)* — the official b12844 Vulkan build replaces b9611 on the same
   flags: uncached prompts processed at 3,363 against 1,578 tok/s; on the
