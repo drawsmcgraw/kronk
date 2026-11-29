@@ -117,6 +117,17 @@ When the fix lands, its commit adds "Search YouTube Music for some chill
 hop." and "Search YouTube music for some lo-fi chill hop and start a radio
 station based on that." to `tests/voice_corpus.jsonl`.
 
+## Status
+
+- 2026-11-29 13:50 UTC, Drew's word (decision #137): MA Don't Stop The Music
+  turned on for the three puck queues (`up20f83b0ac919` kitchen,
+  `up20f83b0ab117`, `up14c19fd8d1bc` satellite 1) through
+  `player_queues/dont_stop_the_music`; every other queue left off. No restart.
+- A fifth fault found while writing the item: `taste.term_matches`
+  (`taste.py:894-897`) accepts a tag that is a subset of the phrase, so
+  "anime pop" matched every "pop" artist (Sublime, 2026-11-08, stopped).
+- The genre-path fixes are work item M46 (`docs/sprint/M46-criteria.md`).
+
 ## What would have caught it sooner
 
 A bench row whose expected outcome includes the queue length, or a check

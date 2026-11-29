@@ -27,6 +27,13 @@ Conventions:
 
 ## Now — in flight
 
+- **Genre requests play what was asked** *(work item M46, Drew
+  2026-11-29)* — "search YouTube Music for some chill hop" played two
+  library tracks by Tosca and stopped: a mapped word rewrote the phrase,
+  broad tags matched, spellings didn't fold, library artists always beat
+  playlists and the named service was dropped.
+  `docs/sprint/M46-criteria.md`.
+
 - **Home Assistant major upgrade** — 2026.5.4 to 2026.11.2, the first
   major under the upgrade cadence. Waits for Drew's greenlight and a
   window: `docs/upgrades/2026-11-18.md`, `docs/runbooks/major-upgrade.md`.
