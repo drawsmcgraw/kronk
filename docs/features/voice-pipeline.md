@@ -80,11 +80,13 @@ Key design decisions (full rationale in the build journal):
   changes more often than the hourly forecast. A request with earlier turns
   a minute after the last one reuses the cached system text and tool
   definitions (home, Boston follow-up on dev: 4,040 of 4,061 cached, against
-  893 before). A request with no earlier turns does not yet: there the time
-  message directly follows the system message, and llama.cpp (b9611)
-  reused only up to the end of the system text, so the tool block is
-  evaluated again (home 1,811 of 4,012; coordinator 1,413 of 2,099;
-  `docs/sprint/M37-build.md`). A system message, not a line at
+  893 before). A request with no earlier turns does not yet (home 1,811 of 4,012;
+  coordinator 1,413 of 2,099; `docs/sprint/M37-build.md`). The cause is
+  not llama.cpp, as first thought: with no tool message in the list,
+  `litellm/hooks.py` merges consecutive same-role messages, so the time
+  message joins the system text and the minute lands before the
+  template's tool block (`docs/sprint/M45-review.md` 2.1). b12844 behaves
+  the same (`docs/sprint/M45-build.md`). A system message, not a line at
   the head of the user's message: Talkie read a bracketed line there as
   text to continue and answered the time 0 of 3; as its own message, 3 of
   3 (`docs/sprint/M37-review.md`). The user message stays the request byte

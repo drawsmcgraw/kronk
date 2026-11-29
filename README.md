@@ -468,7 +468,11 @@ systemctl --user list-units 'llama-*'
 
 The GPU unit's `ExecStart` sets the GGUF path, `--port`, `--ctx-size`,
 `-ngl 99` and `--flash-attn on`, plus the runtime environment, and uses a
-Vulkan build of llama.cpp (see the unit in `systemd/`). Talkie's unit uses a
+Vulkan build of llama.cpp (see the unit in `systemd/`): the official b12844
+tarball since 2026-11-29 (M45; b9611 before it). On the same flags b12844
+processes an uncached prompt at 3,363 tok/s against b9611's 1,578, generates
+about 4% faster per token and idles the GPU the same (0% busy, 600 MHz);
+`docs/sprint/M45-build.md`. Talkie's unit uses a
 ROCm (HIP) build of a llama.cpp fork, the only build that loads its model,
 held off the GPU with `--device none -ngl 0` (an idle ROCm process on the GPU
 spins it: `docs/incidents/INVESTIGATION_2026-06-09_hangs.md`). It still

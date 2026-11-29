@@ -27,12 +27,6 @@ Conventions:
 
 ## Now — in flight
 
-- **llama.cpp b9611 to b12844 for the gemma server** *(work item M45,
-  Drew 2026-11-29)* — the model rounds are the largest slice of a music
-  request (coordinator 2,165 ms, music 1,516 ms on the first play after
-  M44); the new build is benched against b9611 on a spare port, then the
-  unit is swapped. `docs/sprint/M45-criteria.md`.
-
 - **Home Assistant major upgrade** — 2026.5.4 to 2026.11.2, the first
   major under the upgrade cadence. Waits for Drew's greenlight and a
   window: `docs/upgrades/2026-11-18.md`, `docs/runbooks/major-upgrade.md`.
@@ -161,6 +155,12 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **The gemma server on llama.cpp b12844** *(2026-11-29, work item
+  M45)* — the official b12844 Vulkan build replaces b9611 on the same
+  flags: uncached prompts processed at 3,363 against 1,578 tok/s; on the
+  dev music bench coordinator round 1 p50 2,268 to 1,411 ms, music round
+  1 1,731 to 1,396 ms, no-call rows 3 to 0. `README.md`.
+  `docs/sprint/M45-promote.md`.
 - **The play verify sees the player start at once** *(2026-11-28, work
   item M44)* — after the play call
   returns, the verify reads the player at once and then every
