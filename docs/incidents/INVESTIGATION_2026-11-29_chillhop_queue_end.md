@@ -58,18 +58,64 @@ was the end of a two-track queue.
 - The first request asked to "start a radio station" and got an artist's
   library tracks.
 
+## Why it played the wrong kind of music (both requests)
+
+Drew, after the first write-up: "search YouTube music for some lofi
+chillhop … played soulfood. Not bad. Not exactly what I was looking for."
+The model sent the right words both times (`lo-fi chill hop`, `chill
+hop`). Production `tool_service` log:
+
+    genre request 'lo-fi chill hop' -> terms ['deep house', 'downtempo', 'lo fi chill hop'] rule None: 113 picks, first [Pick(artist 'Soulfood' 1.30), …, Pick(artist 'Tosca' 1.30)]
+    genre request 'chill hop' -> terms ['deep house', 'downtempo', 'chill hop'] rule None: 112 picks, first [Pick(artist 'Tosca' 1.30), …]
+
+Four faults, each enough to keep YouTube Music's chillhop playlists out:
+
+1. **"chill" inside "chill hop" takes the household's meaning of chill.**
+   `music_taste.yaml` maps `chill: [deep house, downtempo]`, and
+   `taste.genre_terms` (`tool_service/taste.py:907-909`) adds a mapped
+   word's meaning whenever the word appears in the phrase. Chill hop
+   (lo-fi hip hop beats) became downtempo, and the library's downtempo
+   artists matched: Soulfood (electronica, ambient, downtempo, chillout),
+   Tosca, Kruder & Dorfmeister, Massive Attack & Mad Professor.
+2. **The playlist name filter doesn't fold spellings.** A search result
+   counts only when its name carries a term (`taste.py:1019`). YouTube
+   Music's top results (MA search, read only, 2026-11-29) are spelled
+   "Lofi Chillhop", "Lo-fi Chillhop", "Lofi/Chillhop", "Lofi / Chill Hop".
+   Run through the production functions: for `lo fi chill hop` 0 of 8 pass;
+   for `chill hop` 3 of 8. "lofi"/"lo fi" and "chillhop"/"chill hop" are not
+   the same tokens to it. Chillhop Music's own playlists ("Chillhop Beat
+   Tapes", "Chillhop Radio …") fail on the joined word.
+3. **A library artist always outranks a playlist.** Local artist picks
+   score their profile score, about 1.3 here; a found playlist scores
+   `PLAYLIST_BASE` 0.25, a station 0.28 (`taste.py:999-1000`). Even a
+   playlist that passes the filter can only be tried after every matching
+   library artist fails.
+4. **"Search YouTube Music" is dropped.** `play_music` has no provider
+   argument (`MusicRequest`, `tool_service/main.py:1317`), and the genre
+   path does not read the sentence (`said`) for one.
+
+Then the stop above: the top pick, a library artist, was two tracks long.
+
 ## Fix options (not done; Drew's call)
 
-1. MA "Don't stop the music" on the puck queues (MA UI, per player; no
-   restart). MA fills an ended queue with similar tracks. Changes MA
-   settings, so Drew's.
-2. Kronk: an artist pick with fewer than N library tracks plays as artist
-   radio, or drops below the next pick. Code change, a work item.
-3. Kronk: a named provider ("YouTube Music") ranks that provider's
-   playlists and radio above local artists. Code change, a work item.
+1. **A work item: genre requests play what was asked.** (a) A phrase that
+   is itself a genre ("chill hop", "lo-fi") is not expanded by a mapped
+   word inside it; (b) the name filter folds hyphens, spaces and joined
+   words ("lo-fi" = "lofi" = "lo fi", "chillhop" = "chill hop"); (c) a
+   provider named in the sentence ("YouTube Music", "Pandora") is passed
+   through and its playlists and stations rank first; (d) when no library
+   artist carries the phrase itself (only an expansion), a provider
+   playlist whose name carries the phrase outranks them; (e) an artist
+   pick with only a few library tracks plays as artist radio or drops.
+   Corpus rows for both sentences.
+2. **MA "Don't stop the music" on the puck queues** (MA UI, per player, no
+   restart; Drew's). A safety net for any short queue; with 1 in place a
+   chill hop request plays a playlist of dozens of tracks and would not
+   have stopped.
 
 When the fix lands, its commit adds "Search YouTube Music for some chill
-hop." to `tests/voice_corpus.jsonl`.
+hop." and "Search YouTube music for some lo-fi chill hop and start a radio
+station based on that." to `tests/voice_corpus.jsonl`.
 
 ## What would have caught it sooner
 
