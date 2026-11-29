@@ -42,11 +42,11 @@ by default.
   709 ms for 1,108 tokens, `cache_n` 0); the play call 3,081 ms (MA and
   the player); `verify_lag` 2 ms. Dev, `m43-post3` (b9611): music round 1
   p50 1,731 ms.
-- **Three known b9611 faults wait on a build:** reasoning off breaks tool
-  calls (leftover #124, M44 step 1), "forcing full prompt re-processing
-  (likely due to SWA)" on minute-apart pairs (decision #110), and the
-  no-history request cached only to the end of the first of two system
-  messages (decision #107).
+- **Two known b9611 faults may wait on a build:** reasoning off breaks
+  tool calls (leftover #124, M44 step 1), and "forcing full prompt
+  re-processing (likely due to SWA)" on minute-apart pairs (decision
+  #110). (Corrected after the review: #107 is the LiteLLM hook's merge,
+  not the build; see the rulings.)
 - **Memory:** 92 GB available; a second E4B server on a spare port fits
   (the runbook's step 0 and the coordinator bench's own port 11497).
 
@@ -94,10 +94,11 @@ unless the new build removed or renamed one.
 4. **The swap (the coordinator's, after the build's figures pass the keep
    rule):** the house quiet (every `assist_satellite` idle, no
    `media_player` playing, no spoken request in the last five minutes);
-   the installed unit's `ExecStart` to the new directory,
+   the installed unit's `Environment=LD_LIBRARY_PATH` and `ExecStart`
+   both to the new directory,
    `systemctl --user daemon-reload`, `restart llama-gemma4-e4b`; `/health`
-   200; both production shim paths with a non-music request. Rollback: the
-   unit back to `llama-b9611-vulkan`, daemon-reload, restart.
+   200; both production shim paths with a non-music request. Rollback: both
+   lines back to `llama-b9611-vulkan`, daemon-reload, restart.
 5. **After the swap, the test (dev pair, ordinary use first):** see the
    criteria.
 
@@ -200,3 +201,69 @@ Otherwise no swap; M45 ends with the report and nothing deployed.
   after the swap: one "Okay Nabu" music request and one question.
 - The first production plays read with `music_stages.py report --since
   <swap time>`: model round p50s against the M44 figures above.
+
+## Rulings on the design review (coordinator, 2026-11-29)
+
+`docs/sprint/M45-review.md`. Claims 1.1 and 2.1 checked against the code
+(`systemd/llama-gemma4-e4b.service:11`, RUNPATH `$ORIGIN`;
+`litellm/hooks.py:40-46`, `orchestrator/agents.py:835-842`). These rulings
+override the scope above where they differ.
+
+- **1.1 accepted.** Both unit lines move and roll back together. Every
+  bench process runs with `LD_LIBRARY_PATH` set to its own directory; the
+  report shows the library paths from `/proc/<pid>/maps` for the
+  candidate, the b9611 bench server and production after the swap.
+- **1.2 accepted.** Round time is the median `elapsed_s` over probe runs
+  from the JSON. Prompt rate comes from a cold set: 10 coordinator
+  requests per server with a nonce at the head of the system message.
+- **1.3 accepted: noise bands.** Keep rule 1 passes when no probe is more
+  than 1 run below its b9611 count and the total is within 2; the same
+  band for the music probe's call count (total within 2, no probe set more
+  than 1 below). A larger drop reruns both servers once before the
+  verdict. The 5% of keep rule 3 is on per-token rates (cold prompt,
+  generation); round-time p50 is reported beside output tokens per round.
+- **1.4 accepted.** A production request overlapping the coordinator
+  bench reruns that server's whole bench, or is noted for the coordinator
+  to judge.
+- **1.5 accepted.** Criterion 5's "show the new build" becomes `/props`
+  `build_info` on 11438 and `systemctl --user show -p ExecStart -p
+  Environment llama-gemma4-e4b`. No export change.
+- **1.6 accepted.** The music probe's tasks are the 77 `m43-post3` rows
+  ruled `music/music`, with their recorded `text_sent`.
+- **1.7 accepted.** `--version` reports 12844.
+- **2.1 accepted.** Every direct request (music probe, cache pairs, cold
+  set) is shaped by `hooks._normalize` (imported, not copied), and the
+  music probe streams as `llm.stream` does. #107 is struck from the
+  build's faults; the merge is recorded against decision #107 for its own
+  item (out of scope here, tenet 9).
+- **2.2 accepted.** The report diffs the startup log's slot and cache
+  lines between the builds (slots, `n_ctx` per slot, unified KV, SWA,
+  cache-ram, checkpoints) and `/props` `total_slots`, and names every
+  difference, `checkpoint_min_step` (256 to 8192) among them.
+- **2.3 accepted.** Keep rule 5 adds `draft_n > 0` on every generating
+  round; acceptance (`draft_n_accepted / draft_n`) per server.
+- **2.4 accepted.** Keep rule 4 is judged on the streamed music probe.
+  `POST /apply-template` for one coordinator and one music request,
+  diffed between the builds.
+- **2.5 accepted.** The cache pairs interleave a home and a coordinator
+  conversation; `cache_n` / `prompt_n` and the re-processing log lines per
+  server. Report-only.
+- **2.6 accepted.** The music probe adds M44's two history requests ("play
+  that album in the kitchen", "play some jazz in the kitchen", rebuilt as
+  `M44-e2e.md` did), 5 tries each per server, `max_tokens` 600; they count
+  toward keep rule 2.
+- **2.7 accepted.** The keep rule is an AND, with the bands above. Cache
+  and reasoning-off figures are report-only and decide nothing.
+- **2.8 accepted.** A failure of criterion 3, 4 or 5 that survives the one
+  fix round rolls the unit back.
+- **3 accepted: idle check.** `gpu_busy_percent` and power for 60 s with
+  each bench server loaded and idle, and on production an hour after the
+  swap. An idle candidate busier than b9611 by more than 10 points, or
+  holding a high clock, fails the keep rule (the reason the unit is on
+  Vulkan).
+- **4, the music probe in `coordinator_model_bench.py`: accepted** as the
+  plumbing (one script, one port map, one test file).
+- **4, drop reasoning off: partly.** Measured on the candidate only
+  (b9611's figures are M44's): the 77 rows and the two history requests,
+  once, report-only. It tells Drew whether a reasoning-off item is worth
+  queueing; it decides nothing in M45.
