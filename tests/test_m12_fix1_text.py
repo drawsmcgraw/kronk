@@ -240,14 +240,14 @@ def test_genre_request_log_line_terms(record, monkeypatch, caplog):
         return []
     monkeypatch.setattr(ts, "_ma_search", no_search)
     caplog.set_level(logging.INFO, logger="tool_service")
-    nq = types.SimpleNamespace(text="play some snargleblatx jazz")
+    nq = types.SimpleNamespace(text="play some snargleblatx jazz", provider=None)
     assert asyncio.run(ts._genre_plan_inner(nq, True, None, readonly=True)) is None
     line = next(r.getMessage() for r in caplog.records if r.getMessage().startswith("genre request"))
     if record:
         assert "snargleblatx" in line
     else:
         assert "snargleblatx" not in line
-        assert line == "genre request None -> terms None rule None: 0 picks, first []"
+        assert line == "genre request None -> terms None rule None provider None: 0 picks, first []"
 
 
 # ── F4: music.failure and the three log lines that carry HA's message ──────

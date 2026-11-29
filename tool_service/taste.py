@@ -23,6 +23,7 @@ user-initiated, though, and the build uses that to leave Kronk's own picks
 out of what it learns (kronk_pick_rows, sprint M23).
 """
 import asyncio
+import functools
 import io
 import json
 import logging
@@ -766,6 +767,9 @@ BUILTIN_GENRES = {
     "lofi", "lo fi", "lounge", "metal", "new age", "opera", "pop", "punk", "r and b", "rap", "reggae",
     "rock", "classic rock", "soul", "soundtrack", "synthwave", "techno", "trance", "trip hop", "world",
     "acid jazz", "smooth jazz", "progressive rock", "grunge", "shoegaze", "video game soundtrack",
+    # Genres a mapped word sits inside (M46 ruling 2a): "chill" in "chill hop"
+    # is not the household's chill. No artist here is tagged with them.
+    "chill hop", "chillhop", "lofi hip hop", "jazz hop",
 }
 
 RANDOM = __import__("random").Random()
@@ -887,28 +891,83 @@ def said_request(said: str | None, players: list[dict] | None = None) -> tuple[b
     return False, what
 
 
-def _tokens(s: str) -> set[str]:
-    return set(music_resolve.fold(s).split())
+# ── matching a genre phrase (work item M46) ─────────────────────────────────
+# One match function serves artist tags, household station names and
+# provider result names. The fold is inside it: words after
+# music_resolve.fold plus each pair of adjacent words joined, so "lofi" =
+# "lo-fi" = "lo fi", "chillhop" = "chill hop", "trip-hop" = "triphop" =
+# "trip hop", and "pop" never matches inside "hiphop". Before M46 the tag
+# test also took a tag whose words were a subset of the phrase, so "anime
+# pop" matched every artist tagged "pop" (Sublime, 2026-11-08), and the
+# result-name test compared raw words, so 1 of 10 YouTube Music playlists
+# for "lo fi chill hop" passed (INVESTIGATION_2026-11-29_chillhop_queue_end.md).
+
+@functools.lru_cache(maxsize=16384)
+def _units(s: str) -> tuple[frozenset[str], tuple[str, ...]]:
+    """(the word set with adjacent pairs joined, the words), folded."""
+    w = tuple(music_resolve.fold(s).split())
+    return frozenset(w) | {a + b for a, b in zip(w, w[1:])}, w
+
+
+def carries(text: str, phrase: str) -> bool:
+    """Does `text` (a tag, a station or playlist name) carry the whole of
+    `phrase`? Every word of the phrase must be in the text, alone or joined
+    with its neighbour; order is free ("Best J-pop/Anime Songs" carries
+    "anime pop"). Compared as sets of folded words plus joined pairs."""
+    have, _ = _units(text or "")
+    _, words = _units(phrase or "")
+    if not words or not have:
+        return False
+    return all(w in have or (i and words[i - 1] + w in have) or (i + 1 < len(words) and w + words[i + 1] in have)
+               for i, w in enumerate(words))
 
 
 def term_matches(term: str, genre: str) -> bool:
-    """'deep house' ~ 'deep house'; 'trip hop' ~ 'trip-hop'; 'house' ~ 'deep house'."""
-    t, g = _tokens(term), _tokens(genre)
-    return bool(t) and bool(g) and (t <= g or g <= t)
+    """Strict: the tag or result name carries the whole term. 'deep house'
+    ~ 'Deep-House'; 'chill hop' ~ 'Chillhop'; a broader tag does not match
+    a narrower term: 'pop' is not 'anime pop', and 'house' is not 'deep
+    house' (53 house artists in this library, decided in M46 with a test).
+    A narrower tag still matches a broader term: 'deep house' ~ 'house'."""
+    return carries(genre, term)
 
 
-def genre_terms(phrase: str, taste_doc: dict) -> list[str]:
-    """The household's meaning of the phrase first, then the phrase itself."""
-    terms: list[str] = []
+def station_matches(term: str, station: str) -> bool:
+    """A household station either way round: the station carries the term,
+    or the term carries the station's name. A station is the household's
+    own, named on purpose, so "japanese city pop" reaching City Pop Radio
+    is not the "pop" tag fault (M46 ruling 2b)."""
+    name = re.sub(r"(?i)\s+radio$", "", station or "")
+    return carries(name, term) or carries(term, name)
+
+
+def genre_terms(phrase: str, taste_doc: dict, vocab: set[str] | None = None) -> list[str]:
+    """The phrase first, then the household's meaning of it.
+
+    A mapped word (taste file `genres`) applies when the phrase is the
+    word, or holds the word anywhere except inside a longer genre of the
+    vocabulary (BUILTIN_GENRES, the mapped words, and `vocab`: the learned
+    tags when the caller has them) that the phrase also holds. So "deep
+    chill" and "deep house chill" take chill's meaning, and "chill hop",
+    "lo fi chill hop" and "chill hop beats" do not: chill hop is a genre
+    of its own (M46 ruling 2a). The phrase is first because the caller
+    searches only the first two terms: before M46 "chill hop" searched
+    "deep house" and "downtempo" and never "chill hop"."""
+    phrase = music_resolve.fold(phrase)
+    if not phrase:
+        return []
     gmap = taste_doc.get("genres") or {}
+    known = set(BUILTIN_GENRES) | set(gmap) | set(vocab or ())
+    terms = [phrase]
     if phrase in gmap:
         terms += gmap[phrase]
     else:
-        for word, meaning in gmap.items():                  # "deep chill" → chill's meaning too
-            if word and re.search(rf"\b{re.escape(word)}\b", phrase):
+        for word, meaning in gmap.items():
+            if not word or not carries(phrase, word):
+                continue
+            inside = any(v != word and len(v) > len(word) and carries(v, word) and carries(phrase, v)
+                         for v in known)
+            if not inside:
                 terms += meaning
-    if phrase and phrase not in terms:
-        terms.append(phrase)
     return list(dict.fromkeys(t for t in terms if t))
 
 
@@ -919,10 +978,10 @@ def vocabulary(con: sqlite3.Connection, taste_doc: dict) -> set[str]:
     return vocab
 
 
-def is_genre(phrase: str, con: sqlite3.Connection, taste_doc: dict) -> bool:
+def is_genre(phrase: str, con: sqlite3.Connection, taste_doc: dict, vocab: set[str] | None = None) -> bool:
     if not phrase:
         return False
-    vocab = vocabulary(con, taste_doc)
+    vocab = vocab if vocab is not None else vocabulary(con, taste_doc)
     if phrase in vocab:
         return True
     # every word of the phrase is part of some genre: "deep chill house"
@@ -931,12 +990,15 @@ def is_genre(phrase: str, con: sqlite3.Connection, taste_doc: dict) -> bool:
 
 
 class Pick:
-    __slots__ = ("kind", "uri", "label", "key", "score", "media_type", "radio_mode", "provider", "name")
+    __slots__ = ("kind", "uri", "label", "key", "score", "media_type", "radio_mode", "provider", "name",
+                 "source")
 
-    def __init__(self, kind, uri, label, key, score, media_type, radio_mode=False, provider=None, name=None):
+    def __init__(self, kind, uri, label, key, score, media_type, radio_mode=False, provider=None, name=None,
+                 source="taste"):
         self.kind, self.uri, self.label, self.key, self.score = kind, uri, label, key, score
         self.media_type, self.radio_mode, self.provider = media_type, radio_mode, provider
         self.name = name or label
+        self.source = source            # "taste" (the household's own) or "search" (an MA search result)
 
     def play_data(self) -> dict:
         """play_media service data. An artist known only from Pandora history
@@ -962,12 +1024,34 @@ LOVE_BONUS = 2.0
 # LLM's ~5 s is added (tenet 12), so plain is the default.
 ARTIST_RADIO = os.getenv("MUSIC_GENRE_ARTIST_RADIO", "0") == "1"
 
+# Every household station is a Pandora station: MA stores them with
+# provider "library" (all 50 on 2026-11-29), and the stations table keeps
+# that, so a station pick is read as Pandora's (M46 ruling 2f).
+HOUSEHOLD_STATION_PROVIDER = "pandora"
+# A library artist (`library` = 1) plays from the NAS (W_LIBRARY above:
+# "it's on the NAS"); "from my library" names it (music_resolve._PROVIDERS).
+LIBRARY_PROVIDER = "filesystem_local"
+
+
+def _uri_provider(uri: str | None) -> str | None:
+    """'ytmusic--kGmHoQDn://artist/x' → 'ytmusic'; 'library://…' → None."""
+    m = re.match(r"^([a-z_]+)(?:--[^:]*)?://", uri or "")
+    return m.group(1) if m and m.group(1) != "library" else None
+
 
 def local_genre_picks(terms: list[str], con: sqlite3.Connection, taste_doc: dict) -> list[Pick]:
-    """Artists tagged with the genre (as artist radio) and our own stations
-    named for it. An empty `terms` means no genre: the household's top artists."""
+    """Artists tagged with the genre and our own stations named for it. An
+    empty `terms` means no genre: the household's top artists.
+
+    An artist with a household station seeded on it (`station` = 1) plays
+    that station, not its own library tracks: "chill hop" played Tosca's
+    two library tracks and the queue ended (M46 ruling 4b). Its score is
+    still the artist's, and so is the feedback key, so the ranking and what
+    the household teaches it stay with the artist."""
     fb = feedback_totals(con)
     love, never = taste_doc.get("love") or [], taste_doc.get("never") or []
+    stations = list(con.execute("SELECT * FROM stations"))
+    seeded = {music_resolve.fold(re.sub(r"(?i)\s+radio$", "", s["name"] or "")): s for s in stations}
     picks: list[Pick] = []
     for r in con.execute("SELECT * FROM artists"):
         genres = json.loads(r["genres"])
@@ -978,17 +1062,24 @@ def local_genre_picks(terms: list[str], con: sqlite3.Connection, taste_doc: dict
         sc = r["score"] + fb.get("artist:" + r["key"], 0.0)
         if matches_any(r["name"], love):
             sc += LOVE_BONUS
+        st = seeded.get(r["key"]) if r["station"] else None
+        if st is not None and st["uri"] and not matches_any(st["name"], never):
+            picks.append(Pick("station", st["uri"], st["name"], "artist:" + r["key"], sc, "radio",
+                              provider=HOUSEHOLD_STATION_PROVIDER, name=r["name"]))
+            continue
+        provider = LIBRARY_PROVIDER if r["library"] else _uri_provider(r["uri"])
         picks.append(Pick("artist", r["uri"], f"{r['name']} radio" if ARTIST_RADIO else r["name"],
-                          "artist:" + r["key"], sc, "artist", radio_mode=ARTIST_RADIO, name=r["name"]))
-    for r in con.execute("SELECT * FROM stations"):
-        if not terms or not any(term_matches(t, re.sub(r"(?i)\s+radio$", "", r["name"])) for t in terms):
-            continue
-        if matches_any(r["name"], never):
-            continue
-        picks.append(Pick("station", r["uri"], r["name"], "uri:" + r["uri"],
-                          1.0 + 2.0 * r["plays"] + fb.get("uri:" + r["uri"], 0.0), "radio", provider=r["provider"]))
-    if not terms:                                     # "play some music": the top of the profile
-        picks = [p for p in picks if p.kind == "artist"]
+                          "artist:" + r["key"], sc, "artist", radio_mode=ARTIST_RADIO, provider=provider,
+                          name=r["name"]))
+    if terms:
+        for r in stations:
+            if not any(station_matches(t, r["name"]) for t in terms) or matches_any(r["name"], never):
+                continue
+            picks.append(Pick("station", r["uri"], r["name"], "uri:" + r["uri"],
+                              1.0 + 2.0 * r["plays"] + fb.get("uri:" + r["uri"], 0.0), "radio",
+                              provider=HOUSEHOLD_STATION_PROVIDER))
+    else:                                             # "play some music": the top of the profile,
+        picks = [p for p in picks if p.key.startswith("artist:")]   # its seeded stations included
     return sorted(picks, key=lambda p: p.score, reverse=True)
 
 
@@ -996,17 +1087,36 @@ def local_genre_picks(terms: list[str], con: sqlite3.Connection, taste_doc: dict
 # (a library-only artist scores W_LIBRARY = 0.3): the first live deep house
 # request played a stranger's YTM playlist over our own deep house artists
 # (2026-10-21). They still serve a genre the household has nothing in.
+# M46 kept this (ruling 4a): where artists match only through the
+# household's own meaning of a word, the household said what it means. A
+# named service is what moves search results up (choose, `provider`).
 STATION_BASE  = 0.28     # an existing station found by search
 PLAYLIST_BASE = 0.25
 SEED_BASE     = 0.15     # a Pandora station that playing would create
 
 
+def result_provider(it: dict) -> str:
+    """The MA provider domain of a search result. A household item comes
+    back as provider "library"; where it really plays from is in its
+    provider_mappings ("Anime Pop Radio": library, mapped to pandora)."""
+    p = (it.get("provider") or "").split("--")[0]
+    if p == "library":
+        for m in it.get("provider_mappings") or []:
+            d = (m.get("provider_domain") or "").split("--")[0] if isinstance(m, dict) else ""
+            if d and d != "library":
+                return d
+    return p
+
+
 def provider_genre_picks(terms: list[str], results: list[dict | None], con: sqlite3.Connection,
                          taste_doc: dict) -> list[Pick]:
     """Genre playlists and stations from an MA search (YTM, Pandora). Only
-    items whose name carries the genre — a search result is not a match.
-    A Pandora `seed:` item is a station the account doesn't have; playing
-    it creates one, so it ranks below everything that already exists."""
+    items whose name carries a term (term_matches: the fold, strict) — a
+    search result is not a match. A Pandora `seed:` item is a station the
+    account doesn't have; playing it creates one, so it ranks below
+    everything that already exists. None came back from MA 2.11.0b11 in
+    M46's 32 recorded searches (create-station was dropped with the custom
+    image); the code stays for an MA that offers them again."""
     fb = feedback_totals(con) if con else {}
     never = taste_doc.get("never") or []
     out: dict[str, Pick] = {}
@@ -1016,28 +1126,94 @@ def provider_genre_picks(terms: list[str], results: list[dict | None], con: sqli
                 uri, name = it.get("uri"), it.get("name") or ""
                 if not uri or uri in out or matches_any(name, never):
                     continue
-                if not any(term_matches(t, name) or _tokens(t) <= _tokens(name) for t in terms):
+                if not any(term_matches(t, name) for t in terms):
                     continue
-                provider = (it.get("provider") or "").split("--")[0]
                 seed = str(it.get("item_id", "")).startswith("seed:")
                 base = SEED_BASE if seed else (STATION_BASE if mt == "radio" else PLAYLIST_BASE)
                 out[uri] = Pick("playlist" if mt == "playlist" else "station", uri, name, "uri:" + uri,
-                                base + fb.get("uri:" + uri, 0.0), mt, provider=provider)
+                                base + fb.get("uri:" + uri, 0.0), mt, provider=result_provider(it),
+                                source="seed" if seed else "search")
     return list(out.values())
 
 
-def choose(picks: list[Pick], rng=None, top: int = 3) -> list[Pick]:
-    """Order to try: one of the top `top`, weighted by score, then the rest
-    in score order. A DJ that plays the same record every time isn't one."""
-    if not picks:
-        return []
-    rng = rng or RANDOM
-    best: dict[str, Pick] = {}                 # one entry per URI — library and search can both find it
+# ── a named service (M46 scope 5, rulings 2e and 2h) ────────────────────────
+# "Search YouTube Music for some chill hop": the service named comes from
+# the query's own hint (music_resolve.normalize → Query.provider), else the
+# request's segment of the user's sentence, read with the same table
+# (music_resolve._PROVIDERS). Code reads it, not a model argument (tenet 5).
+SERVICE_NAMES = {"ytmusic": "YouTube Music", "pandora": "Pandora", "spotify": "Spotify",
+                 "filesystem_local": "your library"}
+_SAID_REQUEST_RE = re.compile(r"\b(?:play|put\s+on|throw\s+on|listen\s+to|shuffle|queue\s+up|spin|search|"
+                              r"look\s+for|find|start)\b", re.IGNORECASE)
+
+
+def said_segment(said: str | None, phrase: str) -> str:
+    """The sentence of `said` that holds the request: the first that carries
+    the phrase, else the first with a request verb, else "" (a whole messy
+    transcript is never read for a service, M14)."""
+    segs = [s for s in re.split(r"[.!?;]+", said or "") if s.strip()]
+    if phrase:
+        for s in segs:
+            if carries(s, phrase):
+                return s
+    return next((s for s in segs if _SAID_REQUEST_RE.search(s)), "")
+
+
+def named_service(query_provider: str | None, said: str | None, phrase: str) -> str | None:
+    """The MA provider domain the request named, or None."""
+    if query_provider:
+        return query_provider
+    seg = said_segment(said, phrase)
+    best = None
+    for dom, pat in music_resolve._PROVIDERS.items():
+        m = re.search(rf"\b{pat}\b", seg, re.IGNORECASE)
+        if m and (best is None or m.start() < best[0]):
+            best = (m.start(), dom)
+    return best[1] if best else None
+
+
+def serves(p: Pick, provider: str | None) -> bool:
+    """Is `p` the named service's own? Its playlists and stations, or for
+    "my library" its library artists. A seed is never: it creates a
+    station, so it stays last even when Pandora is named (ruling 2g)."""
+    if not provider or p.source == "seed" or p.provider != provider:
+        return False
+    return p.kind in ("playlist", "station") or (provider == LIBRARY_PROVIDER and p.kind == "artist")
+
+
+def rank(picks: list[Pick], provider: str | None = None) -> tuple[list[Pick], int]:
+    """One entry per URI (library and search can both find it), in score
+    order; with a named service, its picks first, in their own score order.
+    Returns the list and how many lead it (0: the service had none)."""
+    best: dict[str, Pick] = {}
     for p in picks:
         if p.uri not in best or p.score > best[p.uri].score:
             best[p.uri] = p
     ranked = sorted(best.values(), key=lambda p: p.score, reverse=True)
-    head = ranked[:top]
+    lead = [p for p in ranked if serves(p, provider)]
+    return lead + [p for p in ranked if not serves(p, provider)], len(lead)
+
+
+def choose(picks: list[Pick], rng=None, top: int = 3, provider: str | None = None) -> list[Pick]:
+    """Order to try: one of the top `top`, weighted by score, then the rest
+    in rank order. A DJ that plays the same record every time isn't one.
+
+    With a named service that has picks, the top `top` are its own.
+    Otherwise they are the household's own (source "taste") when it has
+    any, so a search result never plays first over them: the 2026-10-21
+    rule above, which the weighted draw broke once the strict match left
+    one household item in a head of three (M46 dev check: "play some anime
+    pop" drew a stranger's "anime pop" playlist over Anime Pop Radio, 1.00
+    against 0.25, one time in three). Search results lead only when the
+    household has nothing for the phrase."""
+    ranked, lead = rank(picks, provider)
+    if not ranked:
+        return []
+    rng = rng or RANDOM
+    if lead:
+        head = ranked[:min(top, lead)]
+    else:
+        head = [p for p in ranked if p.source == "taste"][:top] or ranked[:top]
     weights = [max(p.score, 0.05) for p in head]
     first = rng.choices(head, weights=weights, k=1)[0]
     return [first] + [p for p in ranked if p is not first]

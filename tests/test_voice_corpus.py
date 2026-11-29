@@ -44,6 +44,8 @@ TOOLS = {None, "play_music", "control_music", "now_playing", "rate_music", "news
 KINDS = {"named", "genre", "another"}
 MEDIA_TYPES = {None, "artist", "album", "track", "playlist", "radio"}
 PROVIDERS = {"pandora", "youtube_music", "nas"}
+PICK_KINDS = {"artist", "station", "playlist"}                       # taste.Pick.kind
+PICK_PROVIDERS = {"ytmusic", "pandora", "filesystem_local", None}  # MA provider domains
 AREAS = {None, "Kitchen", "Office", "Basement Theater"}
 DEVICES = {"Kitchen": "kitchen_pe", "Office": "office_sat1", "Basement Theater": "basement_pe"}
 XFAIL_LAYERS = {"routing", "live", "parser"}
@@ -104,6 +106,14 @@ def test_corpus_row_schema(row):
         assert e["kind"] in KINDS, rid
         assert e["media_type"] in MEDIA_TYPES, rid
         assert e.get("provider") in PROVIDERS | {None}, rid
+        # expect.pick (work item M46): what a genre request should pick, in
+        # MA's words (kind, provider domain). The dry-run bench compares it
+        # with the music.dry_run span; layer one reads the parse only.
+        if "pick" in e:
+            assert e["kind"] == "genre", rid
+            assert set(e["pick"]) <= {"kind", "provider"} and e["pick"], rid
+            assert e["pick"].get("kind") in PICK_KINDS, rid
+            assert e["pick"].get("provider") in PICK_PROVIDERS, rid
     if "player" in e:
         assert PLAYER_RE.match(e["player"]), f"{rid}: bad player {e['player']!r}"
     # expect.direct pins the path: present (and true) exactly on the M7 rules.

@@ -94,7 +94,10 @@ def test_on_genre_pick_is_chosen_but_not_played_or_recorded(genre_env, dry):
     assert r.status_code == 200, r.text
     assert genre_env.calls == []                              # no shuffle_set, no play_media
     body = r.json()
-    assert body["pick"] == {"label": "Parov Stelar", "phrase": "deep house", "kind": "artist"}
+    # provider, source, terms and the named service ride on the dry-run pick (M46 ruling 2j)
+    assert body["pick"] == {"label": "Parov Stelar", "phrase": "deep house", "kind": "artist",
+                            "provider": "filesystem_local", "source": "taste", "terms": ["deep house"],
+                            "named": None}
     assert body["would_play"] == {"media_id": "library://artist/ps", "media_type": "artist", "enqueue": "replace"}
     assert body["detail"] == ("Dry run: would play Parov Stelar, for deep house, on the Kitchen speaker. "
                               "Nothing was sent to the speaker.")

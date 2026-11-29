@@ -1237,7 +1237,8 @@ def _dry_run_result(action: str, label: str, entities: list[str], detail: str, *
     What would have played rides on the span too (work item M42: the dev
     bench's played-against-asked check reads it there, not from the
     sentence): the resolved item's name, artist and type, the station, the
-    genre pick's kind. Names are text (telemetry.text)."""
+    genre pick's kind and provider (M46: the bench compares them with a
+    corpus row's expect.pick). Names are text (telemetry.text)."""
     resolved = extra.get("resolved") or {}
     station = extra.get("station") or {}
     pick = extra.get("pick") or {}
@@ -1250,7 +1251,8 @@ def _dry_run_result(action: str, label: str, entities: list[str], detail: str, *
                                             "music.resolved_artist": telemetry.text(resolved.get("artist"), 200),
                                             "music.resolved_type": resolved.get("media_type"),
                                             "music.station": telemetry.text(station.get("name"), 200),
-                                            "music.pick_kind": pick.get("kind")}):
+                                            "music.pick_kind": pick.get("kind"),
+                                            "music.pick_provider": pick.get("provider")}):
         logger.info("music dry run: %s on %s: %s", action, entities, telemetry.text(detail, 300))
     return {"status": "dry_run", "dry_run": True, "action": action, "player": label,
             "targets": entities, "detail": detail, **extra}
@@ -1687,7 +1689,7 @@ async def _play_music_live(req: MusicRequest, combine_artist: bool):
                 generic, what = taste.said_request(req.said, players)
                 if generic is False:
                     raise await _stripped_request(req, what, players)
-            plan = await _genre_plan(nq, forced=(kind == "genre"), area=live[0].get("area"))
+            plan = await _genre_plan(nq, forced=(kind == "genre"), area=live[0].get("area"), said=req.said)
             if plan:
                 return await _play_genre(client, headers, entities, label, req, plan)
 
@@ -1913,6 +1915,8 @@ def voice_sentence(info: dict) -> str:
     player = info.get("player") or "the speaker"
     if pick := info.get("pick"):
         for_what = f", for {pick['phrase']}," if pick.get("phrase") else ""
+        if pick.get("miss"):
+            return f"Nothing on {pick['miss']} here; playing {pick['label']}{for_what} on {player}."
         return f"{pick['label']}{for_what} on {player}."
     if station := info.get("station"):
         lead = "Made a new Pandora station" if station.get("created") else "Playing your Pandora station"
@@ -2087,52 +2091,73 @@ def _taste_con(readonly: bool = False):
 
 
 async def _genre_plan(nq: "music_resolve.Query", forced: bool, area: str | None,
-                      readonly: bool = False) -> dict | None:
+                      readonly: bool = False, said: str | None = None) -> dict | None:
     """The ranked picks for a genre request, or None when the request isn't
     a genre (and wasn't declared one) or nothing fits — the caller then
     treats it as a named request. `readonly` (the M11 decision order) opens
-    the taste DB read-only and never creates the taste file."""
+    the taste DB read-only and never creates the taste file. `said` (the
+    user's sentence) is read for a named service (taste.named_service).
+
+    The span says why the pick is what it is (M46 scope 7, tenet 7): the
+    phrase and its terms (text), the service named and whether it had
+    anything, and the first pick's kind, provider and source."""
     with telemetry.span("music.genre_plan", **{"music.forced": forced}) as sp:
-        plan = await _genre_plan_inner(nq, forced, area, readonly)
+        plan = await _genre_plan_inner(nq, forced, area, readonly, said)
+        first = plan["picks"][0] if plan else None
         sp.set(**{"music.picks": len(plan["picks"]) if plan else 0,
-                  "music.outcome": "picks" if plan else "not_a_genre"})
+                  "music.outcome": "picks" if plan else "not_a_genre",
+                  "music.phrase": telemetry.text(plan["phrase"] if plan else taste.genre_phrase(nq.text), 120),
+                  "music.terms": telemetry.text(plan["terms"], 200) if plan else None,
+                  "music.provider_named": plan["provider"] if plan else None,
+                  "music.provider_miss": bool(plan["miss"]) if plan and plan["provider"] else None,
+                  "music.first_kind": first.kind if first else None,
+                  "music.first_provider": first.provider if first else None,
+                  "music.first_source": first.source if first else None})
         return plan
 
 
-async def _genre_plan_inner(nq, forced, area, readonly=False):
+async def _genre_plan_inner(nq, forced, area, readonly=False, said=None):
     taste_doc = taste.TASTE.load(create=not readonly)
     phrase = taste.genre_phrase(nq.text)
     con = _taste_con(readonly)
     try:
+        vocab = taste.vocabulary(con, taste_doc) if con else None
         if phrase and not forced:
-            known = taste.is_genre(phrase, con, taste_doc) if con else phrase in taste.BUILTIN_GENRES
+            known = taste.is_genre(phrase, con, taste_doc, vocab) if con else phrase in taste.BUILTIN_GENRES
             if not known:
                 return None
         rule = None
         if not phrase:          # "play some music": a standing rule, else the profile's top
             rule = taste.rule_for(taste_doc, datetime.now(ZoneInfo(taste.TASTE_TZ)), area)
         want = phrase or rule or ""
-        terms = taste.genre_terms(want, taste_doc) if want else []
+        terms = taste.genre_terms(want, taste_doc, vocab) if want else []
         local = taste.local_genre_picks(terms, con, taste_doc) if con else []
         remote = []
         if terms:
             # One search per type: MA 2.11 answers a combined playlist+radio
             # search with the radio only (measured 2026-10-21, "deep house").
+            # The phrase is terms[0], so it is always searched (M46 ruling 1a).
             results = await asyncio.gather(*(_ma_search(t, [mt], RESOLVE_SEARCH_LIMIT)
                                              for t in terms[:GENRE_SEARCH_TERMS]
                                              for mt in ("playlist", "radio")))
             remote = taste.provider_genre_picks(terms, results, con, taste_doc)
-        picks = taste.choose(local + remote)
+        provider = taste.named_service(nq.provider, said, want) if want else nq.provider
+        picks = taste.choose(local + remote, provider=provider)
     finally:
         if con:
             con.close()
+    # A named service with nothing here: the best other pick plays and the
+    # reply says so (ruling 2e: "Nothing on Spotify here; playing …").
+    miss = taste.SERVICE_NAMES.get(provider, provider) if provider and not any(
+        taste.serves(p, provider) for p in picks) else None
     # terms are parsed from the request (and rule is the household's stated
     # taste): text, like the request itself (M12 fix 1, F2)
-    logger.info("genre request %r -> terms %s rule %r: %d picks, first %s", telemetry.text(nq.text, 120),
-                telemetry.text(terms, 200), telemetry.text(rule, 120), len(picks), picks[:4])
+    logger.info("genre request %r -> terms %s rule %r provider %s%s: %d picks, first %s",
+                telemetry.text(nq.text, 120), telemetry.text(terms, 200), telemetry.text(rule, 120),
+                provider, " (none of its own)" if miss else "", len(picks), picks[:4])
     if not picks:
         return None
-    return {"phrase": want, "picks": picks, "start": 0}
+    return {"phrase": want, "picks": picks, "start": 0, "terms": terms, "provider": provider, "miss": miss}
 
 
 def _another_plan(entities: list[str]) -> dict:
@@ -2162,11 +2187,14 @@ async def _play_genre(client: httpx.AsyncClient, headers: dict, entities: list[s
         # has no list to advance under a dry run.
         pick = plan["picks"][plan["start"]]
         for_what = f", for {plan['phrase']}," if plan.get("phrase") else ""
+        miss = f"Nothing on {plan['miss']} here; " if plan.get("miss") and plan["start"] == 0 else ""
         return _dry_run_result(
             "play", label, entities,
-            f"Dry run: would play {pick.label}{for_what} on {label}. Nothing was sent to the speaker.",
+            f"Dry run: {miss}would play {pick.label}{for_what} on {label}. Nothing was sent to the speaker.",
             would_play=pick.play_data(),
-            pick={"label": pick.label, "phrase": plan["phrase"], "kind": pick.kind})
+            pick={"label": pick.label, "phrase": plan["phrase"], "kind": pick.kind, "provider": pick.provider,
+                  "source": pick.source, "terms": plan.get("terms"), "named": plan.get("provider"),
+                  **({"miss": plan["miss"]} if miss else {})})
     failures = []
     for i in range(plan["start"], min(len(plan["picks"]), plan["start"] + GENRE_TRIES)):
         pick = plan["picks"][i]
@@ -2214,7 +2242,8 @@ async def _play_genre(client: httpx.AsyncClient, headers: dict, entities: list[s
             "status": "playing", "player": label,
             "artist": attrs.get("media_artist"), "title": attrs.get("media_title"),
             "shuffle": shuffled,
-            "pick": {"label": pick.label, "phrase": plan["phrase"], "kind": pick.kind},
+            "pick": {"label": pick.label, "phrase": plan["phrase"], "kind": pick.kind,
+                     **({"miss": plan["miss"]} if plan.get("miss") and plan["start"] == 0 else {})},
         }
     raise HTTPException(status_code=502, detail=(
         f"I couldn't start anything for {plan['phrase'] or 'you'}. " + (failures[-1] if failures else "")).strip())

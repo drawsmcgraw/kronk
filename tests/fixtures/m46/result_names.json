@@ -1,0 +1,5 @@
+{
+ "about": "YouTube Music playlist names MA returned for the folded phrases the genre path searches, captured read-only by the M46 design review (docs/sprint/M46-review.md, 1b) on 2026-11-29 and again by the build. Before M46 the name filter (taste.py:1019) passed 1 of 10 for 'lo fi chill hop' and 3 of 10 for 'chill hop' against the first list.",
+ "lo fi chill hop": ["📚 Lofi / Chill Hop / Study Beats", "Lo-fi Chillhop", "Lo-Fi / Chillhop Music", "Lofi Chillhop Lounge", "Japanese Lofi Hip Hop 🌸️☯︎ asian / japanese lofi & chillhop Mix🌸️by LOFI MMMO", "LoFi Chillhop", "Lofi/Chillhop", "Lofi / Chill Hop", "Lo-Fi / Chillhop / Jazzhop", "Chill hop & lo-fi"],
+ "chill hop": ["Chill hop", "Chill hop", "Chill Hop", "Chill Hop", "Chill hop", "Chill Hop Malayalam Songs", "Chill with Chillhop", "Chill hop essentials", "Chill-Hop", "Chill Hop Playlist"]
+}

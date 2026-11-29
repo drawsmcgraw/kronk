@@ -1,0 +1,7366 @@
+{
+ "about": "M46 replay fixture (docs/sprint/M46-criteria.md, ruling 3). Production taste rows the replay phrases touch under the matching before or after M46, the top 25 of the profile, every household station, feedback totals for those keys, the learned tag vocabulary, and MA search results recorded read-only on 2026-11-29 (music/search, limit 10, one per type). `before` is the pre-M46 code's ranking on the full production data, recorded at capture; `after` is what the test expects now.",
+ "taste_doc": {
+  "genres": {
+   "chill": [
+    "deep house",
+    "downtempo"
+   ]
+  },
+  "love": [],
+  "never": [],
+  "rules": []
+ },
+ "artists": [
+  {
+   "key": "aaron neville",
+   "name": "Aaron Neville",
+   "uri": "library://artist/1509",
+   "genres": "[\"jazz\", \"country\", \"soul\", \"r&b\", \"soul\", \"pop\", \"gospel\", \"new orleans r&b\", \"deep soul\", \"doo-wop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "abdullah ibrahim",
+   "name": "Abdullah Ibrahim",
+   "uri": "library://artist/692",
+   "genres": "[\"jazz\", \"bebop\", \"post-bop\", \"folk\", \"pianist\", \"cape jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "ablaye cissoko and volker goetze",
+   "name": "Ablaye Cissoko & Volker Goetze",
+   "uri": "library://artist/1263",
+   "genres": "[\"world music\", \"jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "afterlife feat neve",
+   "name": "Afterlife feat.Neve",
+   "uri": "library://artist/980",
+   "genres": "[\"deep house\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "akari groves",
+   "name": "Akari Groves",
+   "uri": "library://artist/1228",
+   "genres": "[\"indie pop\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "alanis morisette",
+   "name": "Alanis Morisette",
+   "uri": "library://artist/270",
+   "genres": "[\"pop\", \"rock\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "aled jones",
+   "name": "Aled Jones",
+   "uri": "library://artist/1475",
+   "genres": "[\"indie pop\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "al hirt",
+   "name": "Al Hirt",
+   "uri": "library://artist/1069",
+   "genres": "[\"dixieland\", \"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "alissa moreno",
+   "name": "Alissa Moreno",
+   "uri": "library://artist/294",
+   "genres": "[\"latin\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "alma cogan",
+   "name": "Alma Cogan",
+   "uri": "library://artist/1489",
+   "genres": "[\"traditional pop\", \"easy listening\", \"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "andy williams",
+   "name": "Andy Williams",
+   "uri": "library://artist/1473",
+   "genres": "[\"jazz\", \"lounge\", \"pop\", \"swing\", \"easy listening\", \"traditional pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "angelique kidjo",
+   "name": "Angelique Kidjo",
+   "uri": "library://artist/1624",
+   "genres": "[\"world fusion\", \"world/ethnic\", \"jazz\", \"afrobeats\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "angelique kidjo with carlos santana",
+   "name": "Angelique Kidjo with Carlos Santana",
+   "uri": "library://artist/1273",
+   "genres": "[\"world music\", \"jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "annie",
+   "name": "Annie",
+   "uri": "library://artist/1119",
+   "genres": "[\"house\", \"breaks\", \"pop\", \"electroclash\", \"pop\", \"electropop\", \"hard techno\", \"electronic\", \"deep house\", \"electronica\", \"techno\", \"trap\", \"progressive house\", \"dance\", \"dance-pop\", \"hip hop\", \"tech house\", \"trance\", \"alternative dance\", \"edm\", \"synthwave\", \"disco\", \"breakbeat\", \"future bass\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "another level",
+   "name": "Another Level",
+   "uri": "library://artist/965",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "armik",
+   "name": "Armik",
+   "uri": "library://artist/611",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "avalanches",
+   "name": "The Avalanches",
+   "uri": "library://artist/73",
+   "genres": "[\"hip-hop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 1,
+   "library": 1,
+   "score": 1.3
+  },
+  {
+   "key": "avien",
+   "name": "Avien",
+   "uri": "library://artist/1418",
+   "genres": "[\"pop\", \"r&b\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "baby grace blue",
+   "name": "Baby Grace Blue",
+   "uri": "library://artist/647",
+   "genres": "[\"jazz\", \"instrumental\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "les baxter",
+   "name": "Les Baxter",
+   "uri": "library://artist/1501",
+   "genres": "[\"big band\", \"jazz\", \"orchestral\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "baz luhrmann",
+   "name": "Baz Luhrmann",
+   "uri": "library://artist/803",
+   "genres": "[\"film score\", \"pop\", \"indie\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "beach boys",
+   "name": "Beach Boys",
+   "uri": "library://artist/630",
+   "genres": "[\"baroque pop\", \"classic rock\", \"vocal surf\", \"rock\", \"surf\", \"rock\", \"psychedelic\", \"pop\", \"progressive pop\", \"psychedelic pop\", \"pop rock\", \"surf rock\", \"sunshine pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "beatles the",
+   "name": "Beatles, The",
+   "uri": "library://artist/815",
+   "genres": "[\"rock\", \"pop\", \"indie rock\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "bebel gilberto",
+   "name": "Bebel Gilberto",
+   "uri": "library://artist/1396",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "berlin",
+   "name": "Berlin",
+   "uri": "library://artist/1462",
+   "genres": "[\"new wave\", \"synth-pop\", \"pop\", \"synthpop\", \"dance-pop\", \"pop rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "billy joel",
+   "name": "Billy Joel",
+   "uri": "library://artist/843",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "bing crosby",
+   "name": "Bing Crosby",
+   "uri": "library://artist/1494",
+   "genres": "[\"jazz\", \"vocal jazz\", \"pop\", \"traditional pop\", \"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "bjork",
+   "name": "Björk",
+   "uri": "library://artist/889",
+   "genres": "[\"art pop\", \"house\", \"leftfield\", \"pop\", \"experimental rock\", \"latin\", \"jazz\", \"idm\", \"folktronica\", \"club\", \"electronic\", \"progressive pop\", \"experimental\", \"ambient\", \"avant-garde pop\", \"electronic\", \"trip hop\", \"electronica\", \"rock\", \"trap\", \"ambient pop\", \"alternative pop\", \"industrial\", \"dance\", \"downtempo\", \"alternative rock\", \"baroque pop\", \"alternative dance\", \"avant-garde\", \"edm\", \"breakbeat\", \"future bass\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "blackbyrds",
+   "name": "The Blackbyrds",
+   "uri": "library://artist/1750",
+   "genres": "[\"contemporary jazz\", \"funk\", \"jazz fusion\", \"jazz-funk\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "blue island trio",
+   "name": "Blue Island Trio",
+   "uri": "library://artist/317",
+   "genres": "[\"jazz\", \"swing\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "bobby darin",
+   "name": "Bobby Darin",
+   "uri": "library://artist/1557",
+   "genres": "[\"rock and roll\", \"pop\", \"swing\", \"folk\", \"rock & roll\", \"teen pop\", \"traditional pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "bobby mcferrin",
+   "name": "Bobby McFerrin",
+   "uri": "library://artist/60",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "bobby vee",
+   "name": "Bobby Vee",
+   "uri": "library://artist/1500",
+   "genres": "[\"pop\", \"rock and roll\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "bob dylan",
+   "name": "Bob Dylan",
+   "uri": "library://artist/572",
+   "genres": "[\"folk\"]",
+   "genre_source": "ma",
+   "history": 2.82453554720799,
+   "station": 0,
+   "library": 1,
+   "score": 1.2989578677028053
+  },
+  {
+   "key": "bono",
+   "name": "Bono",
+   "uri": "library://artist/264",
+   "genres": "[\"pop\", \"rock\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "boozoo bajou",
+   "name": "Boozoo Bajou",
+   "uri": "library://artist/959",
+   "genres": "[\"trip hop\", \"dub\", \"ambient dub\", \"lounge\", \"acid jazz\", \"reggae\", \"downtempo\", \"electronic\", \"nu jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "brian bigley",
+   "name": "Brian Bigley",
+   "uri": "library://artist/322",
+   "genres": "[\"jazz\", \"fusion\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "bye bye birdie",
+   "name": "Bye Bye, Birdie",
+   "uri": "library://artist/1214",
+   "genres": "[\"musical\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cadillacs",
+   "name": "The Cadillacs",
+   "uri": "library://artist/1486",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cady finlayson",
+   "name": "Cady Finlayson",
+   "uri": "library://artist/314",
+   "genres": "[\"pop\", \"singer-songwriter\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "camille jackson",
+   "name": "Camille Jackson",
+   "uri": "library://artist/309",
+   "genres": "[\"pop\", \"r&b\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cam starring anggun summer in paris",
+   "name": "Cam starring Anggun / Summer In Paris",
+   "uri": "library://artist/948",
+   "genres": "[\"pop\", \"world music\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "can 7",
+   "name": "Can 7",
+   "uri": "library://artist/1703",
+   "genres": "[\"jazz\", \"instrumental\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "candace",
+   "name": "Candace",
+   "uri": "library://artist/277",
+   "genres": "[\"pop\", \"r&b\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cardigans",
+   "name": "The Cardigans",
+   "uri": "library://artist/1166",
+   "genres": "[\"indie pop\", \"twee pop\", \"rock\", \"indie rock\", \"pop\", \"alternative rock\", \"pop rock\", \"sunshine pop\", \"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "carl cox",
+   "name": "Carl Cox",
+   "uri": "library://artist/1136",
+   "genres": "[\"house\", \"techno\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "carly simon",
+   "name": "Carly Simon",
+   "uri": "library://artist/1165",
+   "genres": "[\"jazz\", \"soft rock\", \"singer-songwriter\", \"rock\", \"blues rock\", \"pop\", \"pop rock\", \"electronic\", \"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cast phineas and ferb",
+   "name": "Cast - Phineas and Ferb",
+   "uri": "library://artist/276",
+   "genres": "[\"cartoon music\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cats",
+   "name": "Cats",
+   "uri": "library://artist/578",
+   "genres": "[\"musical\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cecily raine",
+   "name": "Cecily Raine",
+   "uri": "library://artist/315",
+   "genres": "[\"pop\", \"indie pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "celene dion and peabo bryson",
+   "name": "Celene Dion & Peabo Bryson",
+   "uri": "library://artist/1167",
+   "genres": "[\"pop\", \"adult contemporary\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cesaria evora",
+   "name": "Cesaria Evora",
+   "uri": "library://artist/958",
+   "genres": "[\"worldbeat\", \"afro house\", \"pop\", \"morna\", \"latin\", \"folk\", \"coladeira\", \"modinha\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "chaise lounge",
+   "name": "Chaise Lounge",
+   "uri": "library://artist/323",
+   "genres": "[\"downtempo\", \"chillout\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "chantal kreviazuk",
+   "name": "Chantal Kreviazuk",
+   "uri": "library://artist/542",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "charles schillings",
+   "name": "Charles Schillings",
+   "uri": "library://artist/982",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 1.0354776400741097,
+   "station": 0,
+   "library": 1,
+   "score": 0.6662189829421168
+  },
+  {
+   "key": "charles schillings and pompon f",
+   "name": "Charles Schillings & Pompon F",
+   "uri": "library://artist/997",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "chemical brothers",
+   "name": "Chemical Brothers",
+   "uri": "library://artist/618",
+   "genres": "[\"electronic\", \"house\", \"neo-psychedelia\", \"electronica\", \"techno\", \"progressive house\", \"dance\", \"breakbeat\", \"electronic\", \"big beat\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "chordettes",
+   "name": "The Chordettes",
+   "uri": "library://artist/1521",
+   "genres": "[\"doo wop\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "christene ledoux",
+   "name": "Christene LeDoux",
+   "uri": "library://artist/325",
+   "genres": "[\"country\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "christmas",
+   "name": "Christmas",
+   "uri": "library://artist/619",
+   "genres": "[\"holiday\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "chuscales",
+   "name": "Chuscales",
+   "uri": "library://artist/591",
+   "genres": "[\"jazz\", \"fusion\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cla mentine les champs elysa es sta phane pompougnac remix",
+   "name": "ClÃ©mentine / Les Champs ElysÃ©es (StÃ©phane Pompougnac Remix)",
+   "uri": "library://artist/939",
+   "genres": "[\"house\", \"remix\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cliff richard",
+   "name": "Cliff Richard",
+   "uri": "library://artist/1467",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "club des belugas",
+   "name": "Club des Belugas",
+   "uri": "library://artist/987",
+   "genres": "[\"jazz\", \"lounge\", \"lounge\", \"nu jazz\", \"electro swing\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "coco steel and lovebomb",
+   "name": "Coco Steel & Lovebomb",
+   "uri": "library://artist/1701",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "coldplay",
+   "name": "Coldplay",
+   "uri": "library://artist/1169",
+   "genres": "[\"art pop\", \"post-britpop\", \"piano rock\", \"rock\", \"indie rock\", \"pop\", \"alternative rock\", \"dream pop\", \"britpop\", \"pop rock\", \"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "coneheads soundtrack",
+   "name": "Coneheads Soundtrack",
+   "uri": "library://artist/1170",
+   "genres": "[\"soundtrack\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "corrs",
+   "name": "The Corrs",
+   "uri": "library://artist/875",
+   "genres": "[\"soft rock\", \"celtic rock\", \"world fusion\", \"rock\", \"indie rock\", \"pop\", \"folk rock\", \"celtic\", \"folk\", \"pop rock\", \"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cosmos sound club",
+   "name": "Cosmos Sound Club",
+   "uri": "library://artist/1700",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "count basic",
+   "name": "Count Basic",
+   "uri": "library://artist/1723",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "counting crows",
+   "name": "Counting Crows",
+   "uri": "library://artist/638",
+   "genres": "[\"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 1.9054280424500343,
+   "station": 0,
+   "library": 1,
+   "score": 0.9738956910025578
+  },
+  {
+   "key": "cracker",
+   "name": "Cracker",
+   "uri": "library://artist/639",
+   "genres": "[\"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 1,
+   "library": 1,
+   "score": 1.3
+  },
+  {
+   "key": "craig pruess",
+   "name": "Craig Pruess",
+   "uri": "library://artist/640",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cure",
+   "name": "The Cure",
+   "uri": "library://artist/929",
+   "genres": "[\"new wave\", \"gothic rock\", \"dance-rock\", \"jangle pop\", \"synth-pop\", \"gothic\", \"rock\", \"indie rock\", \"pop\", \"post-punk\", \"alternative rock\", \"punk\", \"pop rock\", \"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 0.04367440765605846,
+   "station": 0,
+   "library": 1,
+   "score": 0.31544639549266984
+  },
+  {
+   "key": "cwest and pops",
+   "name": "Cwest and Pops",
+   "uri": "library://artist/329",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "cyndi lauper",
+   "name": "Cyndi Lauper",
+   "uri": "library://artist/1192",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "daft punk",
+   "name": "Daft Punk",
+   "uri": "library://artist/62",
+   "genres": "[\"house\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "d allie",
+   "name": "D. Allie",
+   "uri": "library://artist/371",
+   "genres": "[\"pop\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "daniel clay",
+   "name": "Daniel Clay",
+   "uri": "library://artist/327",
+   "genres": "[\"jazz\", \"funk\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "danielia cotton",
+   "name": "Danielia Cotton",
+   "uri": "library://artist/1585",
+   "genres": "[\"indie pop\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "danny jacob",
+   "name": "Danny Jacob",
+   "uri": "library://artist/280",
+   "genres": "[\"indie pop\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "danny williams",
+   "name": "Danny Williams",
+   "uri": "library://artist/1525",
+   "genres": "[\"pop\", \"dance\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "david a stewart featuring candy dulfer",
+   "name": "David A. Stewart (Featuring Candy Dulfer)",
+   "uri": "library://artist/1613",
+   "genres": "[\"pop\", \"rock\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "david benoit",
+   "name": "David Benoit",
+   "uri": "library://artist/645",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "david byrne",
+   "name": "David Byrne",
+   "uri": "library://artist/1606",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "davide farace",
+   "name": "Davide Farace",
+   "uri": "library://artist/336",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "david foster",
+   "name": "David Foster",
+   "uri": "library://artist/1316",
+   "genres": "[\"smooth jazz\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "david holmes",
+   "name": "David Holmes",
+   "uri": "library://artist/1728",
+   "genres": "[\"trip hop\", \"dance\", \"downtempo\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "david peacock augustine mayuga gonzales",
+   "name": "David Peacock, Augustine Mayuga Gonzales",
+   "uri": "library://artist/1641",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "dean martin",
+   "name": "Dean Martin",
+   "uri": "library://artist/1474",
+   "genres": "[\"vocal jazz\", \"country pop\", \"christmas music\", \"pop\", \"big band\", \"easy listening\", \"traditional pop\", \"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "deep dive corp",
+   "name": "Deep Dive Corp.",
+   "uri": "library://artist/979",
+   "genres": "[\"ambient\", \"downtempo\", \"electronic\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "de phazz",
+   "name": "De-Phazz",
+   "uri": "library://artist/954",
+   "genres": "[\"electronic\", \"jazz\", \"funk\", \"electronica\", \"acid jazz\", \"easy listening\", \"downtempo\", \"jazz\", \"nu jazz\"]",
+   "genre_source": "ma",
+   "history": 1.765846147166302,
+   "station": 0,
+   "library": 1,
+   "score": 0.9245295456126073
+  },
+  {
+   "key": "dido",
+   "name": "Dido",
+   "uri": "library://artist/857",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "dirty vegas",
+   "name": "Dirty Vegas",
+   "uri": "library://artist/1748",
+   "genres": "[\"house\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "disney",
+   "name": "Disney",
+   "uri": "library://artist/1238",
+   "genres": "[\"film score\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "dj disse",
+   "name": "DJ Disse",
+   "uri": "library://artist/967",
+   "genres": "[\"deep house\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "doctor demento",
+   "name": "doctor demento",
+   "uri": "library://artist/669",
+   "genres": "[\"jazz\", \"curated\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "don campbell",
+   "name": "Don Campbell",
+   "uri": "library://artist/351",
+   "genres": "[\"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "donna tucker",
+   "name": "Donna Tucker",
+   "uri": "library://artist/353",
+   "genres": "[\"jazz\", \"blues\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "doobie brothers",
+   "name": "Doobie Brothers",
+   "uri": "library://artist/786",
+   "genres": "[\"classic rock\", \"blue-eyed soul\", \"rock\", \"soft rock\", \"rock\", \"pop\", \"pop rock\", \"yacht rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "doors",
+   "name": "Doors",
+   "uri": "library://artist/632",
+   "genres": "[\"classic rock\", \"psychedelic rock\", \"gothic rock\", \"gothic\", \"acid rock\", \"blues rock\", \"psychedelic\", \"pop\", \"rock\", \"proto-punk\", \"rock and roll\", \"art rock\", \"psychedelic rock\", \"hard rock\", \"blues\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "doris days",
+   "name": "Doris Days",
+   "uri": "library://artist/950",
+   "genres": "[\"soul\", \"funk\"]",
+   "genre_source": "model",
+   "history": 1.2408155358334878,
+   "station": 0,
+   "library": 1,
+   "score": 0.7388411550047524
+  },
+  {
+   "key": "dragi spasovski and david bilides",
+   "name": "Dragi Spasovski and David Bilides",
+   "uri": "library://artist/359",
+   "genres": "[\"jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "dublex inc",
+   "name": "Dublex Inc.",
+   "uri": "library://artist/990",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "dutch rhythm combo",
+   "name": "Dutch Rhythm Combo",
+   "uri": "library://artist/1719",
+   "genres": "[\"jazz\", \"swing\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "edwyn collins",
+   "name": "Edwyn Collins",
+   "uri": "library://artist/884",
+   "genres": "[\"indie pop\", \"singer-songwriter\", \"pop-rock\", \"rock\", \"indie rock\", \"pop\", \"pop rock\", \"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "eels",
+   "name": "Eels",
+   "uri": "library://artist/676",
+   "genres": "[\"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 1,
+   "library": 1,
+   "score": 1.3
+  },
+  {
+   "key": "eliades ochoa",
+   "name": "Eliades Ochoa",
+   "uri": "library://artist/601",
+   "genres": "[\"latin jazz\", \"salsa\", \"latin\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "ella fitzgerald",
+   "name": "ella fitzgerald",
+   "uri": "library://artist/1174",
+   "genres": "[\"jazz\", \"vocal jazz\", \"blues\", \"pop\", \"swing\", \"big band\", \"jazz\", \"traditional pop\", \"smooth jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "ella fitzgerald and bing crosby",
+   "name": "Ella Fitzgerald And Bing Crosby",
+   "uri": "library://artist/1177",
+   "genres": "[\"jazz\", \"big band\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "ella fitzgerald and louis armstrong",
+   "name": "Ella Fitzgerald & Louis Armstrong",
+   "uri": "library://artist/1176",
+   "genres": "[\"jazz\", \"swing\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "etta james",
+   "name": "Etta James",
+   "uri": "library://artist/606",
+   "genres": "[\"southern soul\", \"jazz\", \"soul\", \"funk\", \"blues rock\", \"soul blues\", \"blues\", \"soul\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "eve 6",
+   "name": "Eve 6",
+   "uri": "library://artist/879",
+   "genres": "[\"pop\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "faith hill",
+   "name": "Faith Hill",
+   "uri": "library://artist/877",
+   "genres": "[\"country\", \"contemporary country\", \"country pop\", \"pop\", \"country\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "fantastic plastic machine",
+   "name": "Fantastic Plastic Machine",
+   "uri": "library://artist/1691",
+   "genres": "[\"j-pop\", \"house\", \"shibuya-kei\"]",
+   "genre_source": "ma",
+   "history": 0.9459266835913569,
+   "station": 0,
+   "library": 1,
+   "score": 0.634547357273541
+  },
+  {
+   "key": "femi kuti",
+   "name": "Femi Kuti",
+   "uri": "library://artist/961",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "ferrante and teicher",
+   "name": "Ferrante & Teicher",
+   "uri": "library://artist/1504",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "fifth dimension",
+   "name": "The Fifth Dimension",
+   "uri": "library://artist/1440",
+   "genres": "[\"pop\", \"soul\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "fingathing",
+   "name": "Fingathing",
+   "uri": "library://artist/1718",
+   "genres": "[\"trip hop\", \"turntablism\", \"instrumental hip hop\", \"breakbeat\", \"electronic\", \"nu jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "fiona apple",
+   "name": "Fiona Apple",
+   "uri": "library://artist/775",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "fluke",
+   "name": "Fluke",
+   "uri": "library://artist/850",
+   "genres": "[\"house\", \"electronica\", \"techno\", \"progressive house\", \"electronic\", \"techno\", \"big beat\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "fontella bass",
+   "name": "Fontella Bass",
+   "uri": "library://artist/920",
+   "genres": "[\"soul\", \"avant-garde jazz\", \"chicago soul\", \"pop soul\", \"soul\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "fortuna",
+   "name": "Fortuna",
+   "uri": "library://artist/1285",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "dj free and brent lewis",
+   "name": "DJ Free & Brent Lewis",
+   "uri": "library://artist/1427",
+   "genres": "[\"house\", \"deep house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "dj free",
+   "name": "DJ Free",
+   "uri": "library://artist/272",
+   "genres": "[\"house\", \"deep house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "frestile",
+   "name": "FResTiLe",
+   "uri": "library://artist/375",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "friday nights",
+   "name": "Friday Nights",
+   "uri": "library://artist/376",
+   "genres": "[\"house\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "gabin doo uap doo uap doo uap",
+   "name": "Gabin / Doo Uap, Doo Uap, Doo Uap",
+   "uri": "library://artist/942",
+   "genres": "[\"house\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "galleons lap",
+   "name": "Galleons Lap",
+   "uri": "library://artist/378",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "gary glitter",
+   "name": "Gary Glitter",
+   "uri": "library://artist/1331",
+   "genres": "[\"glam rock\", \"pop rock\", \"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "gazzara",
+   "name": "Gazzara",
+   "uri": "library://artist/1707",
+   "genres": "[\"acid jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "geoffrey oryema",
+   "name": "Geoffrey Oryema",
+   "uri": "library://artist/1608",
+   "genres": "[\"jazz\", \"blues\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "george winston",
+   "name": "George Winston",
+   "uri": "library://artist/588",
+   "genres": "[\"jazz\", \"neoclassical new age\", \"folk\", \"pianist\", \"modern classical\", \"new age\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "gotan project",
+   "name": "Gotan Project",
+   "uri": "library://artist/1704",
+   "genres": "[\"trip hop\", \"downtempo\", \"electronic\", \"tango\", \"electrotango\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "guru singh with seal and friends",
+   "name": "Guru Singh With Seal & Friends",
+   "uri": "library://artist/1622",
+   "genres": "[\"pop\", \"dance\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "gwen stefani",
+   "name": "Gwen Stefani",
+   "uri": "library://artist/839",
+   "genres": "[\"electropop\", \"rock\", \"pop\", \"alternative pop\", \"dance\", \"dance-pop\", \"pop rock\", \"electronic\", \"pop rap\", \"pop\", \"contemporary r&b\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "harry belafonte",
+   "name": "Harry Belafonte",
+   "uri": "library://artist/777",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "harry connick jr",
+   "name": "Harry Connick Jr",
+   "uri": "library://artist/1185",
+   "genres": "[\"jazz\", \"vocal jazz\", \"jazz-funk\", \"rock\", \"pop\", \"swing\", \"swing\", \"pop rock\", \"traditional pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "harry nillson",
+   "name": "Harry Nillson",
+   "uri": "library://artist/1335",
+   "genres": "[\"pop\", \"folk\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "harry nilsson",
+   "name": "Harry Nilsson",
+   "uri": "library://artist/906",
+   "genres": "[\"pop\", \"rock\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "hippiehaus galaxy",
+   "name": "Hippiehaus / Galaxy",
+   "uri": "library://artist/943",
+   "genres": "[\"deep house\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "hiromu akaba",
+   "name": "Hiromu Akaba",
+   "uri": "library://artist/1657",
+   "genres": "[\"jazz\", \"fusion\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "hiroshi yamaguchi",
+   "name": "Hiroshi Yamaguchi",
+   "uri": "library://artist/1227",
+   "genres": "[\"jazz\", \"fusion\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "hiroshi yamaguchi masami ueda",
+   "name": "Hiroshi Yamaguchi, Masami Ueda",
+   "uri": "library://artist/1229",
+   "genres": "[\"jazz\", \"fusion\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "hot chocolate",
+   "name": "Hot Chocolate",
+   "uri": "library://artist/1515",
+   "genres": "[\"funk\", \"soul\", \"pop\", \"disco\", \"pop rock\", \"pop\", \"pop soul\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "hot club of cowtown",
+   "name": "The Hot Club Of Cowtown",
+   "uri": "library://artist/290",
+   "genres": "[\"jazz\", \"swing\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "hot java band",
+   "name": "The Hot Java Band",
+   "uri": "library://artist/515",
+   "genres": "[\"jazz\", \"funk\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "howie statland",
+   "name": "Howie Statland",
+   "uri": "library://artist/389",
+   "genres": "[\"jazz\", \"fusion\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "hruder and dorfmeister",
+   "name": "Hruder & Dorfmeister",
+   "uri": "library://artist/1139",
+   "genres": "[\"downtempo\", \"trip hop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "i am jen",
+   "name": "i am jen",
+   "uri": "library://artist/391",
+   "genres": "[\"electronic\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "i cube",
+   "name": "I-Cube",
+   "uri": "library://artist/984",
+   "genres": "[\"downtempo\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "ikon",
+   "name": "Ikon",
+   "uri": "library://artist/1753",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "international house of pa",
+   "name": "The International House of Pa",
+   "uri": "library://artist/1040",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "inxs",
+   "name": "INXS",
+   "uri": "library://artist/901",
+   "genres": "[\"new wave\", \"classic rock\", \"rock\", \"rock\", \"pop\", \"pop rock\", \"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "isabella",
+   "name": "Isabella",
+   "uri": "library://artist/281",
+   "genres": "[\"pop\", \"dance\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "jackie deshannon",
+   "name": "Jackie DeShannon",
+   "uri": "library://artist/635",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "jamelia",
+   "name": "Jamelia",
+   "uri": "library://artist/1480",
+   "genres": "[\"pop\", \"r&b\", \"r&b\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "james",
+   "name": "James",
+   "uri": "library://artist/1599",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "jane birkin elaeudanla teiteia",
+   "name": "Jane Birkin / Elaeudanla Téïtéïa",
+   "uri": "library://artist/1566",
+   "genres": "[\"pop\", \"indie\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "janice hosted by bsg voodoo bliss aaron bingle s azure mix",
+   "name": "Janice hosted by BSG / Voodoo Bliss (Aaron Bingle's Azure Mix)",
+   "uri": "library://artist/937",
+   "genres": "[\"deep house\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "jason mraz mash up with everything i own",
+   "name": "Jason Mraz mash-up with \"Everything I Own\"",
+   "uri": "library://artist/1592",
+   "genres": "[\"pop\", \"folk\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "jean luc ponty",
+   "name": "Jean-Luc Ponty",
+   "uri": "library://artist/58",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "jeff oster",
+   "name": "Jeff Oster",
+   "uri": "library://artist/403",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "jem",
+   "name": "Jem",
+   "uri": "library://artist/1016",
+   "genres": "[\"trip hop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "joan baez",
+   "name": "Joan Baez",
+   "uri": "library://artist/627",
+   "genres": "[\"roots rock\", \"singer-songwriter\", \"rock\", \"pop\", \"gospel\", \"folk\", \"folk\", \"country\", \"americana\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "joe davidian trio",
+   "name": "Joe Davidian Trio",
+   "uri": "library://artist/405",
+   "genres": "[\"jazz\", \"instrumental\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "jona lewie",
+   "name": "Jona Lewie",
+   "uri": "library://artist/1478",
+   "genres": "[\"new wave\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "jonny lang",
+   "name": "Jonny Lang",
+   "uri": "library://artist/862",
+   "genres": "[\"blues\", \"jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "jordan louis",
+   "name": "Jordan, Louis",
+   "uri": "library://artist/1241",
+   "genres": "[\"jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "josefina sanner",
+   "name": "Josefina Sanner",
+   "uri": "library://artist/1722",
+   "genres": "[\"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "josh abrahams",
+   "name": "Josh Abrahams",
+   "uri": "library://artist/1140",
+   "genres": "[\"pop\", \"rock\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "juanita grande",
+   "name": "Juanita Grande",
+   "uri": "library://artist/1012",
+   "genres": "[\"pop\", \"r&b\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "julie andrews",
+   "name": "julie andrews",
+   "uri": "library://artist/1184",
+   "genres": "[\"pop\", \"soul\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "julie london",
+   "name": "Julie London",
+   "uri": "library://artist/1491",
+   "genres": "[\"jazz\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "june de toth",
+   "name": "June de Toth",
+   "uri": "library://artist/410",
+   "genres": "[\"jazz\", \"vocal jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "justin timberlake",
+   "name": "Justin Timberlake",
+   "uri": "library://artist/575",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "kay starr",
+   "name": "Kay Starr",
+   "uri": "library://artist/1496",
+   "genres": "[\"vocal jazz\", \"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "k d lang",
+   "name": "k.d. lang",
+   "uri": "library://artist/1591",
+   "genres": "[\"pop\", \"country\", \"soul\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "keigo hoashi",
+   "name": "Keigo Hoashi",
+   "uri": "library://artist/1648",
+   "genres": "[\"j-pop\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "keiko matsui",
+   "name": "Keiko Matsui",
+   "uri": "library://artist/1065",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "kenny loggins",
+   "name": "Kenny Loggins",
+   "uri": "library://artist/1456",
+   "genres": "[\"classic rock\", \"rock\", \"soft rock\", \"singer-songwriter\", \"rock\", \"pop\", \"pop rock\", \"yacht rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "king kong and d jungle girls",
+   "name": "King Kong & D.Jungle Girls",
+   "uri": "library://artist/1315",
+   "genres": "[\"swing\", \"jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "kings singers",
+   "name": "The Kings Singers",
+   "uri": "library://artist/1533",
+   "genres": "[\"a cappella\", \"vocal jazz\", \"classical crossover\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "kingston trio",
+   "name": "The Kingston Trio",
+   "uri": "library://artist/1510",
+   "genres": "[\"contemporary folk\", \"pop\", \"folk\", \"folk pop\", \"folk\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "kinks",
+   "name": "Kinks",
+   "uri": "library://artist/855",
+   "genres": "[\"classic rock\", \"rock\", \"beat music\", \"garage rock\", \"rock\", \"rock and roll\", \"pop\", \"proto-punk\", \"mod\", \"pop rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "kinobe",
+   "name": "Kinobe",
+   "uri": "library://artist/1745",
+   "genres": "[\"electronic\", \"downtempo\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "koop",
+   "name": "Koop",
+   "uri": "library://artist/1746",
+   "genres": "[\"electronic\", \"acid jazz\", \"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "kruder and dorfmeister",
+   "name": "Kruder & Dorfmeister",
+   "uri": "library://artist/1724",
+   "genres": "[\"trip hop\", \"acid jazz\", \"downtempo\", \"electronic\", \"drum & bass\", \"drum and bass\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 1,
+   "library": 1,
+   "score": 1.3
+  },
+  {
+   "key": "kylie minogue",
+   "name": "Kylie Minogue",
+   "uri": "library://artist/1470",
+   "genres": "[\"eurodance\", \"electropop\", \"nu disco\", \"synth-pop\", \"club\", \"house\", \"techno\", \"pop\", \"europop\", \"disco\", \"dance-pop\", \"electronic\", \"pop\", \"contemporary r&b\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "kym tuvim",
+   "name": "Kym Tuvim",
+   "uri": "library://artist/422",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "laidback",
+   "name": "Laidback",
+   "uri": "library://artist/975",
+   "genres": "[\"downtempo\", \"chillout\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "lamb",
+   "name": "Lamb",
+   "uri": "library://artist/1729",
+   "genres": "[\"trip hop\", \"downtempo\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "larry carlton",
+   "name": "Larry Carlton",
+   "uri": "library://artist/1345",
+   "genres": "[\"jazz\", \"jazz fusion\", \"rock\", \"blues\", \"progressive pop\", \"jazz rock\", \"smooth jazz\", \"jazz pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "larry greene",
+   "name": "Larry Greene",
+   "uri": "library://artist/1457",
+   "genres": "[\"jazz\", \"funk\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "lemon jelly",
+   "name": "Lemon Jelly",
+   "uri": "library://artist/90",
+   "genres": "[\"trip hop\", \"folktronica\", \"electronic\", \"neo-psychedelia\", \"psychedelic\", \"downtempo\", \"electronic\", \"plunderphonics\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "leni stern",
+   "name": "Leni Stern",
+   "uri": "library://artist/413",
+   "genres": "[\"jazz\", \"fusion\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "little eva",
+   "name": "Little Eva",
+   "uri": "library://artist/1506",
+   "genres": "[\"pop\", \"rock and roll\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "lloyd price",
+   "name": "Lloyd Price",
+   "uri": "library://artist/921",
+   "genres": "[\"jazz\", \"rhythm and blues\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "louie armstrong",
+   "name": "Louie Armstrong",
+   "uri": "library://artist/1121",
+   "genres": "[\"jazz\", \"swing\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "louie austen",
+   "name": "Louie Austen",
+   "uri": "library://artist/972",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "louie austen one night in rio",
+   "name": "Louie Austen / One Night In Rio",
+   "uri": "library://artist/949",
+   "genres": "[\"jazz\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "louis armstrong",
+   "name": "louis armstrong",
+   "uri": "library://artist/1190",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "louis jordan",
+   "name": "Louis Jordan",
+   "uri": "library://artist/781",
+   "genres": "[\"jazz\", \"new orleans r&b\", \"r&b\", \"swing\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "lovetronic",
+   "name": "Lovetronic",
+   "uri": "library://artist/960",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "luis bacalov",
+   "name": "Luis Bacalov",
+   "uri": "library://artist/1077",
+   "genres": "[\"jazz\", \"film score\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "lustral",
+   "name": "Lustral",
+   "uri": "library://artist/1710",
+   "genres": "[\"house\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "madonna",
+   "name": "Madonna",
+   "uri": "library://artist/846",
+   "genres": "[\"art pop\", \"pop\", \"pop rock\", \"pop\", \"jazz\", \"electropop\", \"club\", \"electronic\", \"bubblegum pop\", \"trip hop\", \"synth-pop\", \"electronica\", \"country pop\", \"dance\", \"dance-pop\", \"easy listening\", \"new wave\", \"edm\", \"contemporary r&b\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "maire brennan",
+   "name": "Maire Brennan",
+   "uri": "library://artist/582",
+   "genres": "[\"celtic\", \"pop\", \"folk\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "mamas and papas",
+   "name": "Mamas and Papas",
+   "uri": "library://artist/1191",
+   "genres": "[\"pop\", \"rock\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "mandy moore",
+   "name": "Mandy Moore",
+   "uri": "library://artist/1149",
+   "genres": "[\"pop-rock\", \"teen pop\", \"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "marcus wyatt",
+   "name": "Marcus Wyatt",
+   "uri": "library://artist/436",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "mark farina",
+   "name": "Mark Farina",
+   "uri": "library://artist/1005",
+   "genres": "[\"acid jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "mark isham",
+   "name": "Mark Isham",
+   "uri": "library://artist/1612",
+   "genres": "[\"film score\", \"jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "massivan",
+   "name": "Massivan",
+   "uri": "library://artist/989",
+   "genres": "[\"deep house\", \"electronica\", \"melodic house\", \"progressive house\", \"downtempo\", \"electronic\", \"nu jazz\", \"chillout\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "massive attack",
+   "name": "Massive Attack",
+   "uri": "library://artist/89",
+   "genres": "[\"trip hop\"]",
+   "genre_source": "ma",
+   "history": 0.6789204624129445,
+   "station": 1,
+   "library": 1,
+   "score": 1.540114852915284
+  },
+  {
+   "key": "massive attack and mad professor",
+   "name": "Massive Attack & Mad Professor",
+   "uri": "library://artist/1107",
+   "genres": "[\"trip hop\", \"downtempo\"]",
+   "genre_source": "model",
+   "history": 3.1907344704583123,
+   "station": 0,
+   "library": 1,
+   "score": 1.428472008846049
+  },
+  {
+   "key": "matt monsoor",
+   "name": "Matt Monsoor",
+   "uri": "library://artist/437",
+   "genres": "[\"house\", \"techno\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "mayaeni",
+   "name": "Mayaeni",
+   "uri": "library://artist/430",
+   "genres": "[\"synth-pop\", \"electronic\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "m david hornbuckle s dixieland space orchestra",
+   "name": "M. David Hornbuckle's Dixieland Space Orchestra",
+   "uri": "library://artist/352",
+   "genres": "[\"dixieland\", \"jazz\", \"swing\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "meat beat manifesto",
+   "name": "Meat Beat Manifesto",
+   "uri": "library://artist/1448",
+   "genres": "[\"techno\", \"illbient\", \"alternative dance\", \"experimental\", \"industrial\", \"breakbeat\", \"electronic\", \"downtempo\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "meices",
+   "name": "The Meices",
+   "uri": "library://artist/908",
+   "genres": "[\"indie rock\", \"alternative\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "mel and kim",
+   "name": "Mel & Kim",
+   "uri": "library://artist/1482",
+   "genres": "[\"disco\", \"pop\", \"funk\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "melva houston with m4b jazz",
+   "name": "Melva Houston with M4B Jazz",
+   "uri": "library://artist/439",
+   "genres": "[\"jazz\", \"soul\", \"funk\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "merrick and rosso",
+   "name": "Merrick and Rosso",
+   "uri": "library://artist/1464",
+   "genres": "[\"electronic\", \"house\", \"dance\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "merril bainbridge",
+   "name": "Merril Bainbridge",
+   "uri": "library://artist/881",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "merrill collins nicole garcia",
+   "name": "Merrill Collins Nicole Garcia",
+   "uri": "library://artist/440",
+   "genres": "[\"jazz\", \"fusion\", \"experimental\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "miami and las vegas",
+   "name": "Miami and Las Vegas",
+   "uri": "library://artist/1035",
+   "genres": "[\"electronic\", \"house\", \"dance\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "miami sound machine",
+   "name": "Miami Sound Machine",
+   "uri": "library://artist/1459",
+   "genres": "[\"latin pop\", \"dance-pop\", \"latin\", \"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "michael franti",
+   "name": "Michael Franti",
+   "uri": "library://artist/1111",
+   "genres": "[\"jazz\", \"jam band\", \"funk\", \"reggae\", \"funk\", \"folk\", \"hip hop\", \"dancehall\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "mikael mutti",
+   "name": "Mikael Mutti",
+   "uri": "library://artist/1398",
+   "genres": "[\"electronic\", \"techno\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "mika pohjola",
+   "name": "Mika Pohjola",
+   "uri": "library://artist/441",
+   "genres": "[\"electronic\", \"house\", \"dance\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "minus 8",
+   "name": "Minus 8",
+   "uri": "library://artist/1715",
+   "genres": "[\"acid jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "miriam stockley",
+   "name": "Miriam Stockley",
+   "uri": "library://artist/586",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "moby",
+   "name": "Moby",
+   "uri": "library://artist/838",
+   "genres": "[\"electronic\"]",
+   "genre_source": "ma",
+   "history": 0.8514577710948755,
+   "station": 1,
+   "library": 1,
+   "score": 1.6011363904740714
+  },
+  {
+   "key": "morcheeba",
+   "name": "Morcheeba",
+   "uri": "library://artist/831",
+   "genres": "[\"trip hop\", \"soul\", \"trip hop\", \"downtempo\", \"electronic\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "mr scruff",
+   "name": "Mr. Scruff",
+   "uri": "library://artist/962",
+   "genres": "[\"trip hop\", \"electronic\", \"house\", \"electronica\", \"acid jazz\", \"dance\", \"electronic\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "nancy fierro",
+   "name": "Nancy Fierro",
+   "uri": "library://artist/453",
+   "genres": "[\"jazz\", \"vocal jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "nancy sinatra",
+   "name": "Nancy Sinatra",
+   "uri": "library://artist/1072",
+   "genres": "[\"classic rock\", \"rock\", \"pop\", \"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "nat king cole",
+   "name": "Nat king Cole",
+   "uri": "library://artist/1524",
+   "genres": "[\"jazz\", \"vocal jazz\", \"r&b\", \"christmas music\", \"pop\", \"swing\", \"easy listening\", \"jazz\", \"traditional pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "nat king cole and his trio",
+   "name": "Nat King Cole & His Trio",
+   "uri": "library://artist/1493",
+   "genres": "[\"jazz\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "nat king cole trio",
+   "name": "Nat king Cole Trio",
+   "uri": "library://artist/1492",
+   "genres": "[\"jazz\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "nazare pereira",
+   "name": "Nazare Pereira",
+   "uri": "library://artist/589",
+   "genres": "[\"jazz\", \"bossa nova\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "n e r d",
+   "name": "N*E*R*D",
+   "uri": "library://artist/1741",
+   "genres": "[\"rock\", \"funk rock\", \"rap rock\", \"pop\", \"pop rock\", \"hip hop\", \"pop rap\", \"hip-hop\", \"contemporary r&b\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "nina simone",
+   "name": "Nina Simone",
+   "uri": "library://artist/1130",
+   "genres": "[\"jazz\", \"soul\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "nitin sawhney",
+   "name": "Nitin Sawhney",
+   "uri": "library://artist/1697",
+   "genres": "[\"trip hop\", \"r&b\", \"downtempo\", \"electronic\", \"drum & bass\", \"nu jazz\", \"drum and bass\"]",
+   "genre_source": "ma",
+   "history": 1.1800032283389839,
+   "station": 0,
+   "library": 1,
+   "score": 0.7173335718961431
+  },
+  {
+   "key": "norah jones",
+   "name": "Norah Jones",
+   "uri": "library://artist/567",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "nova menco",
+   "name": "Nova Menco",
+   "uri": "library://artist/613",
+   "genres": "[\"pop\", \"dance\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "n sync",
+   "name": "N'Sync",
+   "uri": "library://artist/789",
+   "genres": "[\"pop\", \"dance-pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "olive",
+   "name": "Olive",
+   "uri": "library://artist/1233",
+   "genres": "[\"trip hop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "orbital",
+   "name": "Orbital",
+   "uri": "library://artist/4",
+   "genres": "[\"techno\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 1,
+   "library": 1,
+   "score": 1.3
+  },
+  {
+   "key": "park place",
+   "name": "Park Place",
+   "uri": "library://artist/458",
+   "genres": "[\"jazz\", \"fusion\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "partridge family",
+   "name": "Partridge Family",
+   "uri": "library://artist/806",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "les paul",
+   "name": "Les Paul",
+   "uri": "library://artist/1499",
+   "genres": "[\"country\", \"jazz\", \"swing\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "paul mccartney and the frog chor",
+   "name": "Paul Mccartney & the Frog Chor",
+   "uri": "library://artist/1481",
+   "genres": "[\"pop\", \"rock\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "paul williams",
+   "name": "Paul Williams",
+   "uri": "library://artist/219",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "peggy lee",
+   "name": "Peggy Lee",
+   "uri": "library://artist/1495",
+   "genres": "[\"jazz\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "peter gabriel",
+   "name": "Peter Gabriel",
+   "uri": "library://artist/1625",
+   "genres": "[\"pop\", \"rock\", \"world music\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "pharrell williams",
+   "name": "Pharrell Williams",
+   "uri": "library://artist/217",
+   "genres": "[\"funk\", \"soul\", \"r&b\", \"pop\", \"hip hop\", \"pop rap\", \"hip-hop\", \"pop soul\", \"contemporary r&b\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "phil harris",
+   "name": "Phil Harris",
+   "uri": "library://artist/913",
+   "genres": "[\"jazz\", \"swing\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "phineas",
+   "name": "Phineas",
+   "uri": "library://artist/275",
+   "genres": "[\"children's music\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "pink",
+   "name": "Pink",
+   "uri": "library://artist/1587",
+   "genres": "[\"pop\", \"rock\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "pink floyd",
+   "name": "Pink Floyd",
+   "uri": "library://artist/81",
+   "genres": "[\"progressive rock\"]",
+   "genre_source": "ma",
+   "history": 8.482446473052764,
+   "station": 1,
+   "library": 1,
+   "score": 4.3
+  },
+  {
+   "key": "pink floyd by lpo",
+   "name": "Pink Floyd by LPO",
+   "uri": "library://artist/1248",
+   "genres": "[\"electronic\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "pink martini",
+   "name": "Pink Martini",
+   "uri": "library://artist/956",
+   "genres": "[\"world/ethnic\", \"cocktail nation\", \"jazz pop\", \"lounge\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "polo la fee clochette",
+   "name": "Polo / La Fée Clochette",
+   "uri": "library://artist/1572",
+   "genres": "[\"electronic\", \"downtempo\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "portishead",
+   "name": "Portishead",
+   "uri": "library://artist/1251",
+   "genres": "[\"electronic\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 1,
+   "library": 1,
+   "score": 1.3
+  },
+  {
+   "key": "prince",
+   "name": "Prince",
+   "uri": "library://artist/1354",
+   "genres": "[\"funk\", \"rock\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "prodigy",
+   "name": "Prodigy",
+   "uri": "library://artist/888",
+   "genres": "[\"house\", \"breaks\", \"pop\", \"hardcore breaks\", \"electronic rock\", \"club\", \"electronic\", \"electronicore\", \"electronic\", \"big beat\", \"dubstep\", \"electronica\", \"rock\", \"techno\", \"trap\", \"dance\", \"rave\", \"hip hop\", \"conscious hip hop\", \"alternative dance\", \"edm\", \"funky breaks\", \"breakbeat\", \"breakbeat hardcore\", \"future bass\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "propellerheads",
+   "name": "Propellerheads",
+   "uri": "library://artist/74",
+   "genres": "[\"trip hop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "p y t",
+   "name": "P.Y.T.",
+   "uri": "library://artist/893",
+   "genres": "[\"pop\", \"dance\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "quincy jones",
+   "name": "Quincy Jones",
+   "uri": "library://artist/1081",
+   "genres": "[\"crossover jazz\", \"jazz\", \"soul\", \"pop\", \"swing\", \"big band\", \"jazz pop\", \"soul\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "rachael sage",
+   "name": "Rachael Sage",
+   "uri": "library://artist/472",
+   "genres": "[\"folk\", \"rock\", \"folk\", \"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "rainer truby trio",
+   "name": "Rainer Trüby Trio",
+   "uri": "library://artist/1739",
+   "genres": "[\"jazz\", \"bop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "randy crenshaw",
+   "name": "Randy Crenshaw",
+   "uri": "library://artist/279",
+   "genres": "[\"pop\", \"singer-songwriter\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "ray charles",
+   "name": "Ray Charles",
+   "uri": "library://artist/1208",
+   "genres": "[\"jazz\", \"soul\", \"r&b\", \"jazz blues\", \"blues\", \"soul\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "rinocerose",
+   "name": "Rinôçérôse",
+   "uri": "library://artist/1693",
+   "genres": "[\"electronic\", \"french electro\", \"downtempo\", \"techno\"]",
+   "genre_source": "ma",
+   "history": 1.2039620736036973,
+   "station": 0,
+   "library": 1,
+   "score": 0.7258071338599562
+  },
+  {
+   "key": "sammy davis jr",
+   "name": "Sammy Davis Jr.",
+   "uri": "library://artist/1558",
+   "genres": "[\"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sammy davis jr and carmen mcrae",
+   "name": "Sammy Davis Jr. & Carmen McRae",
+   "uri": "library://artist/1559",
+   "genres": "[\"jazz\", \"vocal jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sanseverino mal o mains",
+   "name": "Sanseverino / Mal ô Mains",
+   "uri": "library://artist/1570",
+   "genres": "[\"jazz\", \"instrumental\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sanshin cafe orchestra",
+   "name": "The Sanshin Cafe Orchestra",
+   "uri": "library://artist/1287",
+   "genres": "[\"world music\", \"jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sarah mclachlan",
+   "name": "Sarah McLachlan",
+   "uri": "library://artist/1207",
+   "genres": "[\"rock\", \"christmas music\", \"pop\", \"easy listening\", \"folk pop\", \"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "serge gainsbourg marilou sous la neige",
+   "name": "Serge Gainsbourg / Marilou Sous la Neige",
+   "uri": "library://artist/1563",
+   "genres": "[\"pop\", \"french pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sergio mendes",
+   "name": "Sergio Mendes",
+   "uri": "library://artist/1394",
+   "genres": "[\"jazz\", \"soft rock\", \"bossa nova\", \"disco\", \"jazz\", \"latin jazz\", \"latin\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sheryl crow",
+   "name": "Sheryl Crow",
+   "uri": "library://artist/1620",
+   "genres": "[\"rock\", \"rock\", \"pop\", \"americana\", \"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "shirley bassey",
+   "name": "Shirley Bassey",
+   "uri": "library://artist/223",
+   "genres": "[\"classic rock\", \"jazz\", \"vocal jazz\", \"rock\", \"pop\", \"easy listening\", \"big band\", \"traditional pop\", \"pop\", \"pop soul\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sibongile khumalo",
+   "name": "Sibongile Khumalo",
+   "uri": "library://artist/1281",
+   "genres": "[\"kwaitoo\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sinead o connor",
+   "name": "Sinead O'Connor",
+   "uri": "library://artist/905",
+   "genres": "[\"singer-songwriter\", \"rock\", \"alternative rock\", \"pop\", \"celtic\", \"pop rock\", \"folk\", \"reggae\", \"folk rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sir andrew lloyd webber and tim rice",
+   "name": "Sir Andrew Lloyd Webber & Tim Rice",
+   "uri": "library://artist/1018",
+   "genres": "[\"musical\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "slow train",
+   "name": "Slow Train",
+   "uri": "library://artist/1007",
+   "genres": "[\"downtempo\", \"ambient\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "slow train soul",
+   "name": "Slow Train Soul",
+   "uri": "library://artist/1712",
+   "genres": "[\"soul\", \"downtempo\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "smash mouth",
+   "name": "Smash Mouth",
+   "uri": "library://artist/1596",
+   "genres": "[\"power pop\", \"rock\", \"skate punk\", \"surf punk\", \"neo-psychedelia\", \"cocktail nation\", \"rock\", \"ska\", \"alternative rock\", \"pop\", \"reggae rock\", \"ska punk\", \"psychedelic pop\", \"pop rock\", \"pop punk\", \"surf rock\", \"punk rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sneaker pimps",
+   "name": "Sneaker Pimps",
+   "uri": "library://artist/1363",
+   "genres": "[\"trip hop\", \"downtempo\", \"downtempo\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sofa surfers",
+   "name": "Sofa Surfers",
+   "uri": "library://artist/1738",
+   "genres": "[\"trip hop\", \"dance\", \"electronic\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "soft cell",
+   "name": "Soft Cell",
+   "uri": "library://artist/1365",
+   "genres": "[\"new wave\", \"synth-pop\", \"pop\", \"synthpop\", \"electronic\", \"minimal synth\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "soma sonic",
+   "name": "Soma Sonic",
+   "uri": "library://artist/1424",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "soulfood",
+   "name": "Soulfood",
+   "uri": "library://artist/97",
+   "genres": "[\"electronica\", \"ambient\", \"ambient\", \"downtempo\", \"chillout\", \"new age\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 1,
+   "library": 1,
+   "score": 1.3
+  },
+  {
+   "key": "sound of music",
+   "name": "Sound of Music",
+   "uri": "library://artist/1215",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sounds of new orleans",
+   "name": "Sounds of New Orleans",
+   "uri": "library://artist/1428",
+   "genres": "[\"jazz\", \"funk\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "southpaw jones",
+   "name": "Southpaw Jones",
+   "uri": "library://artist/494",
+   "genres": "[\"jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sozzi",
+   "name": "Sozzi",
+   "uri": "library://artist/1133",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "spice girls",
+   "name": "Spice Girls",
+   "uri": "library://artist/1471",
+   "genres": "[\"pop\", \"dance-pop\", \"teen pop\", \"pop\", \"contemporary r&b\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "spiro projecto",
+   "name": "Spiro Projecto",
+   "uri": "library://artist/1721",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "square",
+   "name": "Square",
+   "uri": "library://artist/745",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "stelios petrakis",
+   "name": "Stelios Petrakis",
+   "uri": "library://artist/497",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "stereo action unlimited",
+   "name": "Stereo Action Unlimited",
+   "uri": "library://artist/1698",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "stereo mc s",
+   "name": "Stereo MC's",
+   "uri": "library://artist/907",
+   "genres": "[\"hip hop\", \"acid jazz\", \"hip-hop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "steve macdonald",
+   "name": "Steve MacDonald",
+   "uri": "library://artist/612",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "storybots",
+   "name": "StoryBots",
+   "uri": "library://artist/1430",
+   "genres": "[\"children's music\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "strange cargo",
+   "name": "Strange Cargo",
+   "uri": "library://artist/1733",
+   "genres": "[\"house\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "sublime",
+   "name": "Sublime",
+   "uri": "library://artist/1603",
+   "genres": "[\"dub\", \"rapcore\", \"skacore\", \"rock\", \"alternative rock\", \"pop\", \"punk\", \"ska punk\", \"alternative pop\", \"reggae\", \"reggae rock\", \"ska\", \"ska punk\", \"punk rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "supreme beings of leisure",
+   "name": "Supreme Beings Of Leisure",
+   "uri": "library://artist/1412",
+   "genres": "[\"trip hop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "tanel ruben",
+   "name": "Tanel Ruben",
+   "uri": "library://artist/507",
+   "genres": "[\"jazz\", \"fusion\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "thebreax",
+   "name": "theBREAX",
+   "uri": "library://artist/514",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "they might be giants",
+   "name": "They Might Be Giants",
+   "uri": "library://artist/868",
+   "genres": "[\"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 1,
+   "library": 1,
+   "score": 1.3
+  },
+  {
+   "key": "thomas crown affair",
+   "name": "Thomas Crown Affair",
+   "uri": "library://artist/1413",
+   "genres": "[\"instrumental\", \"jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "tick tick boom",
+   "name": "Tick Tick Boom!",
+   "uri": "library://artist/851",
+   "genres": "[\"indie pop\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "tim finn",
+   "name": "Tim Finn",
+   "uri": "library://artist/1455",
+   "genres": "[\"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "toby walker",
+   "name": "Toby Walker",
+   "uri": "library://artist/524",
+   "genres": "[\"country\", \"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "tokens",
+   "name": "The Tokens",
+   "uri": "library://artist/914",
+   "genres": "[\"psychedelic pop\", \"swing\", \"doo-wop\", \"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "tomoyasu hotei",
+   "name": "Tomoyasu Hotei",
+   "uri": "library://artist/1080",
+   "genres": "[\"jazz\", \"fusion\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "tony bennett",
+   "name": "Tony Bennett",
+   "uri": "library://artist/779",
+   "genres": "[\"jazz\", \"vocal jazz\", \"christmas music\", \"pop\", \"ballad\", \"big band\", \"easy listening\", \"jazz\", \"swing\", \"traditional pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "tosca",
+   "name": "Tosca",
+   "uri": "library://artist/1001",
+   "genres": "[\"trip hop\", \"ambient techno\", \"electronica\", \"experimental\", \"downtempo\", \"electronic\", \"chillout\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 1,
+   "library": 1,
+   "score": 1.3
+  },
+  {
+   "key": "trey gunn",
+   "name": "Trey Gunn",
+   "uri": "library://artist/526",
+   "genres": "[\"jazz\", \"experimental\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "ub40",
+   "name": "UB40",
+   "uri": "library://artist/811",
+   "genres": "[\"dub\", \"roots reggae\", \"reggae-pop\", \"pop\", \"reggae\", \"reggae\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "uke jackson",
+   "name": "Uke Jackson",
+   "uri": "library://artist/532",
+   "genres": "[\"jazz\", \"funk\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "underworld",
+   "name": "Underworld",
+   "uri": "library://artist/1138",
+   "genres": "[\"new wave\", \"synth-pop\", \"house\", \"electronic\", \"alternative dance\", \"electronica\", \"techno\", \"psychedelic\", \"progressive house\", \"experimental\", \"ambient\", \"downtempo\", \"electronic\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "united future organisation",
+   "name": "United Future Organisation",
+   "uri": "library://artist/1737",
+   "genres": "[\"acid jazz\", \"nu jazz\", \"jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "virginia rosa",
+   "name": "Virginia Rosa",
+   "uri": "library://artist/1290",
+   "genres": "[\"pop\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "wasis drop",
+   "name": "Wasis Drop",
+   "uri": "library://artist/1132",
+   "genres": "[\"electronic\", \"downtempo\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "weathertunes",
+   "name": "Weathertunes",
+   "uri": "library://artist/53",
+   "genres": "[\"lounge\", \"ambient\", \"ambient\", \"downtempo\", \"chillout\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "weezer",
+   "name": "Weezer",
+   "uri": "library://artist/793",
+   "genres": "[\"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 1,
+   "library": 1,
+   "score": 1.3
+  },
+  {
+   "key": "west side story",
+   "name": "West Side Story",
+   "uri": "library://artist/1212",
+   "genres": "[\"musical\", \"jazz\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "wilco",
+   "name": "Wilco",
+   "uri": "library://artist/794",
+   "genres": "[\"alternative rock\"]",
+   "genre_source": "ma",
+   "history": 0.970299,
+   "station": 1,
+   "library": 1,
+   "score": 1.643167152218102
+  },
+  {
+   "key": "zamfir",
+   "name": "Zamfir",
+   "uri": "library://artist/1078",
+   "genres": "[\"classical\", \"pop\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "zen lounge masters",
+   "name": "Zen Lounge Masters",
+   "uri": "library://artist/1632",
+   "genres": "[\"downtempo\", \"ambient\", \"chill out\"]",
+   "genre_source": "model",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "zuco 103",
+   "name": "Zuco 103",
+   "uri": "library://artist/1009",
+   "genres": "[\"electronic\", \"acid jazz\"]",
+   "genre_source": "ma",
+   "history": 0.0,
+   "station": 0,
+   "library": 1,
+   "score": 0.3
+  },
+  {
+   "key": "lilly wood and the prick and robin schulz",
+   "name": "Lilly Wood & The Prick & Robin Schulz",
+   "uri": "pandora://artist/Lilly Wood & The Prick & Robin Schulz",
+   "genres": "[\"indie pop\", \"deep house\"]",
+   "genre_source": "model",
+   "history": 0.9135172474836408,
+   "station": 0,
+   "library": 0,
+   "score": 0.3230850617398143
+  },
+  {
+   "key": "weeknd",
+   "name": "The Weeknd",
+   "uri": "library://artist/1778",
+   "genres": "[\"r&b\", \"pop\", \"synth-pop\"]",
+   "genre_source": "model",
+   "history": 1.746266835767946,
+   "station": 0,
+   "library": 0,
+   "score": 0.6176049001837598
+  },
+  {
+   "key": "bellestar and sixth finger",
+   "name": "Bellestar & Sixth Finger",
+   "uri": "pandora://artist/Bellestar & Sixth Finger",
+   "genres": "[\"deep house\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.8600583546412884,
+   "station": 0,
+   "library": 0,
+   "score": 0.30417817219603166
+  },
+  {
+   "key": "telepopmusik",
+   "name": "Télépopmusik",
+   "uri": "library://artist/1788",
+   "genres": "[\"downtempo\", \"chillwave\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 1.6774569548340144,
+   "station": 0,
+   "library": 0,
+   "score": 0.593268802872968
+  },
+  {
+   "key": "parov stelar",
+   "name": "Parov Stelar",
+   "uri": "library://artist/1762",
+   "genres": "[\"electro swing\", \"jazz\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.8645443398972233,
+   "station": 1,
+   "library": 0,
+   "score": 1.3057647375590502
+  },
+  {
+   "key": "pschent",
+   "name": "Pschent",
+   "uri": "ytmusic--kGmHoQDn://artist/UCVOiu31oW9oa1HyhhzSCurg",
+   "genres": "[\"electronic\", \"house\"]",
+   "genre_source": "model",
+   "history": 0.964866979451937,
+   "station": 0,
+   "library": 0,
+   "score": 0.3412460010860602
+  },
+  {
+   "key": "gramatik",
+   "name": "Gramatik",
+   "uri": "pandora://artist/Gramatik",
+   "genres": "[\"chillout\", \"electronic\", \"downtempo\"]",
+   "genre_source": "model",
+   "history": 0.0827043323764731,
+   "station": 0,
+   "library": 0,
+   "score": 0.029250169502115987
+  },
+  {
+   "key": "zero 7 and sophie barker",
+   "name": "Zero 7 & Sophie Barker",
+   "uri": "pandora://artist/Zero 7 & Sophie Barker",
+   "genres": "[\"downtempo\", \"trip hop\"]",
+   "genre_source": "model",
+   "history": 0.07041924650516153,
+   "station": 0,
+   "library": 0,
+   "score": 0.024905284128418984
+  },
+  {
+   "key": "thievery corporation",
+   "name": "Thievery Corporation",
+   "uri": "pandora://artist/Thievery Corporation",
+   "genres": "[\"downtempo\", \"trip hop\", \"electronic\"]",
+   "genre_source": "model",
+   "history": 0.06368590427489448,
+   "station": 1,
+   "library": 0,
+   "score": 1.0225238925387434
+  },
+  {
+   "key": "fatboy slim",
+   "name": "Fatboy Slim",
+   "uri": "library://artist/115",
+   "genres": "[\"big beat\", \"house\", \"dance\"]",
+   "genre_source": "model",
+   "history": 0.14178858737159117,
+   "station": 0,
+   "library": 0,
+   "score": 0.050146589603139315
+  },
+  {
+   "key": "ramones",
+   "name": "Ramones",
+   "uri": "pandora://artist/Ramones",
+   "genres": "[\"punk rock\"]",
+   "genre_source": "model",
+   "history": 0.016071817032256998,
+   "station": 1,
+   "library": 0,
+   "score": 1.0056841444564304
+  }
+ ],
+ "stations": [
+  {
+   "uri": "library://radio/263",
+   "name": "90s, 2000s, Today's Hits Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/297",
+   "name": "90s Alternative Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/288",
+   "name": "Andy Grammer Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/253",
+   "name": "Anime Pop Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/272",
+   "name": "The Avalanches Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/299",
+   "name": "Backyard Barbecue Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/266",
+   "name": "Bob Marley Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/290",
+   "name": "Bottom Of The River Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/265",
+   "name": "City Pop Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/289",
+   "name": "Coffee House Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/298",
+   "name": "Cracker Radio",
+   "provider": "library",
+   "plays": 0.014535063236794427
+  },
+  {
+   "uri": "library://radio/280",
+   "name": "Deep House Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/278",
+   "name": "Downtempo Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/281",
+   "name": "Drip Fed Fred Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/292",
+   "name": "Eels Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/275",
+   "name": "Fila Brazillia Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/296",
+   "name": "French Cafe Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/269",
+   "name": "French Dinner Radio",
+   "provider": "library",
+   "plays": 1.0
+  },
+  {
+   "uri": "library://radio/255",
+   "name": "German Soundscape Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/302",
+   "name": "Groove Armada Radio",
+   "provider": "library",
+   "plays": 0.173989828476264
+  },
+  {
+   "uri": "library://radio/285",
+   "name": "Handcuffed To A Fence In Mississippi Radio",
+   "provider": "library",
+   "plays": 0.39271102835780486
+  },
+  {
+   "uri": "library://radio/279",
+   "name": "Honey, I'm Good Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/274",
+   "name": "Hotel Costes Radio",
+   "provider": "library",
+   "plays": 0.7700431458051551
+  },
+  {
+   "uri": "library://radio/270",
+   "name": "Irish Pub Rock Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/300",
+   "name": "Joey Pecoraro Radio",
+   "provider": "library",
+   "plays": 0.1274133376787588
+  },
+  {
+   "uri": "library://radio/252",
+   "name": "Justin Johnson Radio",
+   "provider": "library",
+   "plays": 0.022168624768315548
+  },
+  {
+   "uri": "library://radio/306",
+   "name": "Kruder & Dorfmeister Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/276",
+   "name": "Kyle Kinane Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/273",
+   "name": "Lo-Fi Chill Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/256",
+   "name": "Massive Attack Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/295",
+   "name": "Moby Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/277",
+   "name": "Nujabes Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/294",
+   "name": "Orbital Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/254",
+   "name": "Parov Stelar Radio",
+   "provider": "library",
+   "plays": 0.046171028276992696
+  },
+  {
+   "uri": "library://radio/283",
+   "name": "Pink Floyd Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/303",
+   "name": "Pitbull Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/284",
+   "name": "Portishead Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/286",
+   "name": "Ramones Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/251",
+   "name": "Santana Radio",
+   "provider": "library",
+   "plays": 0.017950553275045137
+  },
+  {
+   "uri": "library://radio/301",
+   "name": "Soulfood Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/264",
+   "name": "Sounds of Woodstock Radio",
+   "provider": "library",
+   "plays": 0.1437449371536248
+  },
+  {
+   "uri": "library://radio/307",
+   "name": "Spanish Guitar Radio",
+   "provider": "library",
+   "plays": 0.017771047742294686
+  },
+  {
+   "uri": "library://radio/271",
+   "name": "They Might Be Giants Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/293",
+   "name": "Thievery Corporation Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/305",
+   "name": "Tosca Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/282",
+   "name": "Trip Hop Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/267",
+   "name": "Weezer Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/291",
+   "name": "Wilco Radio",
+   "provider": "library",
+   "plays": 0.96059601
+  },
+  {
+   "uri": "library://radio/262",
+   "name": "WOODSTOCK Radio",
+   "provider": "library",
+   "plays": 0.0
+  },
+  {
+   "uri": "library://radio/287",
+   "name": "Workout Hits Radio",
+   "provider": "library",
+   "plays": 0.0
+  }
+ ],
+ "feedback": {
+  "artist:cracker": -0.2,
+  "artist:jem": 0.3,
+  "artist:justin timberlake": -0.5,
+  "artist:orbital": 0.5,
+  "artist:soulfood": -0.5,
+  "artist:sublime": 0.0,
+  "artist:telepopmusik": 0.5,
+  "artist:weeknd": 0.5,
+  "uri:library://radio/263": -0.5,
+  "uri:library://radio/265": 0.3,
+  "uri:library://radio/269": 0.3,
+  "uri:ytmusic--kGmHoQDn://playlist/VLPL-jdGlB2ROPIlCx00C3A-o2K_KoAlWUmZ": -0.5,
+  "uri:ytmusic--kGmHoQDn://playlist/VLPLKTP4Gcm8E4Z1dlZuBHP-W94yN3kqR3t0": -0.5,
+  "uri:ytmusic--kGmHoQDn://playlist/VLPLkpn4UHlnIHnfh9Ye0ysC__1f29F2Bnv1": -0.5
+ },
+ "vocabulary": [
+  "a cappella",
+  "accapella",
+  "acid jazz",
+  "acid rock",
+  "acoustic",
+  "acoustic rock",
+  "adult contemporary",
+  "adventure",
+  "afro house",
+  "afro soul",
+  "afrobeat",
+  "afrobeats",
+  "alt country",
+  "alternative",
+  "alternative country",
+  "alternative dance",
+  "alternative metal",
+  "alternative pop",
+  "alternative rock",
+  "ambient",
+  "ambient dub",
+  "ambient pop",
+  "ambient techno",
+  "americana",
+  "animation",
+  "anime music",
+  "anime soundtrack",
+  "anti folk",
+  "aor",
+  "arena rock",
+  "art pop",
+  "art punk",
+  "art rock",
+  "avant garde",
+  "avant garde jazz",
+  "avant garde pop",
+  "ballad",
+  "baroque",
+  "baroque pop",
+  "batuque",
+  "beat music",
+  "bebop",
+  "bhajan",
+  "bhangra",
+  "big band",
+  "big beat",
+  "black metal",
+  "blue eyed soul",
+  "bluegrass",
+  "bluegrass gospel",
+  "blues",
+  "blues rock",
+  "bolero",
+  "boogie rock",
+  "bop",
+  "bossa nova",
+  "breakbeat",
+  "breakbeat hardcore",
+  "breaks",
+  "british folk rock",
+  "british rhythm and blues",
+  "britpop",
+  "bubblegum pop",
+  "c86",
+  "cape jazz",
+  "cartoon",
+  "cartoon music",
+  "celtic",
+  "celtic new age",
+  "celtic punk",
+  "celtic rock",
+  "chamber folk",
+  "chamber music",
+  "chanson",
+  "chant",
+  "chicago soul",
+  "children",
+  "children s music",
+  "chill out",
+  "chillout",
+  "chillwave",
+  "chopper",
+  "choral",
+  "christian hardcore",
+  "christmas music",
+  "cinematic classical",
+  "classic pop",
+  "classic rock",
+  "classical",
+  "classical crossover",
+  "classical music",
+  "club",
+  "cocktail nation",
+  "coladeira",
+  "comedy",
+  "comedy rock",
+  "composer",
+  "conscious hip hop",
+  "contemporary classical",
+  "contemporary country",
+  "contemporary folk",
+  "contemporary jazz",
+  "contemporary r and b",
+  "country",
+  "country pop",
+  "country rock",
+  "cover songs",
+  "crossover jazz",
+  "cumbia",
+  "curated",
+  "dance",
+  "dance pop",
+  "dance punk",
+  "dance rock",
+  "dancehall",
+  "dark cabaret",
+  "deep house",
+  "deep soul",
+  "desert rock",
+  "devotional",
+  "dirty south",
+  "disco",
+  "dixieland",
+  "doo wop",
+  "downtempo",
+  "dream pop",
+  "drum and bass",
+  "dub",
+  "dubstep",
+  "easy listening",
+  "edm",
+  "electro",
+  "electro industrial",
+  "electro swing",
+  "electroclash",
+  "electronic",
+  "electronic rock",
+  "electronica",
+  "electronicore",
+  "electropop",
+  "electrotango",
+  "emo",
+  "emo pop",
+  "eurodance",
+  "europop",
+  "experimental",
+  "experimental rock",
+  "film score",
+  "flamenco",
+  "folk",
+  "folk pop",
+  "folk punk",
+  "folk rock",
+  "folktronica",
+  "french electro",
+  "french pop",
+  "funk",
+  "funk rock",
+  "funky breaks",
+  "fusion",
+  "future bass",
+  "g funk",
+  "gangsta rap",
+  "garage",
+  "garage rock",
+  "glam metal",
+  "glam punk",
+  "glam rock",
+  "gospel",
+  "goth",
+  "gothic",
+  "gothic metal",
+  "gothic rock",
+  "grebo",
+  "groove metal",
+  "grunge",
+  "guitarist",
+  "hard rock",
+  "hard techno",
+  "hardcore",
+  "hardcore breaks",
+  "hardcore hip hop",
+  "hardcore punk",
+  "heartland rock",
+  "heavy metal",
+  "heavy psych",
+  "hip hop",
+  "holiday",
+  "honky tonk",
+  "horrorcore",
+  "house",
+  "idm",
+  "illbient",
+  "indian classical",
+  "indie",
+  "indie folk",
+  "indie pop",
+  "indie rock",
+  "industrial",
+  "industrial metal",
+  "industrial rock",
+  "instrumental",
+  "instrumental hip hop",
+  "j pop",
+  "j rock",
+  "jam band",
+  "jangle pop",
+  "jazz",
+  "jazz blues",
+  "jazz funk",
+  "jazz fusion",
+  "jazz pop",
+  "jazz rock",
+  "jungle",
+  "k pop",
+  "kirtan",
+  "krautrock",
+  "kwaitoo",
+  "latin",
+  "latin jazz",
+  "latin pop",
+  "latin rock",
+  "latin soul",
+  "leftfield",
+  "lounge",
+  "madchester",
+  "mambo",
+  "mandinga",
+  "mashup",
+  "mbaqanga",
+  "medieval",
+  "meditation",
+  "meditation music",
+  "meditative",
+  "melodic house",
+  "metal",
+  "minimal synth",
+  "mod",
+  "modern classical",
+  "modinha",
+  "morna",
+  "musical",
+  "musical theatre",
+  "nashville sound",
+  "neo psychedelia",
+  "neo soul",
+  "neoclassical",
+  "neoclassical new age",
+  "nerdcore",
+  "new age",
+  "new orleans r and b",
+  "new wave",
+  "noise pop",
+  "norteno",
+  "nu disco",
+  "nu jazz",
+  "nu metal",
+  "nuevo flamenco",
+  "old time",
+  "opera",
+  "orchestral",
+  "ost",
+  "outlaw country",
+  "phunk",
+  "pianist",
+  "piano blues",
+  "piano rock",
+  "pigfuck",
+  "plunderphonics",
+  "pop",
+  "pop punk",
+  "pop rap",
+  "pop rock",
+  "pop soul",
+  "post bop",
+  "post britpop",
+  "post grunge",
+  "post hardcore",
+  "post punk",
+  "post rock",
+  "power pop",
+  "pre 60s",
+  "progressive folk",
+  "progressive house",
+  "progressive metal",
+  "progressive pop",
+  "progressive rock",
+  "proto punk",
+  "psy trance",
+  "psychedelic",
+  "psychedelic folk",
+  "psychedelic pop",
+  "psychedelic rock",
+  "pub rock",
+  "punk",
+  "punk rock",
+  "r and b",
+  "rap",
+  "rap metal",
+  "rap rock",
+  "rapcore",
+  "rave",
+  "reggae",
+  "reggae pop",
+  "reggae rock",
+  "remix",
+  "rhythm and blues",
+  "rock",
+  "rock and roll",
+  "rock opera",
+  "rockabilly",
+  "rocksteady",
+  "romantic",
+  "roots",
+  "roots reggae",
+  "roots rock",
+  "salsa",
+  "samba",
+  "sampledelia",
+  "shibuya kei",
+  "shoegaze",
+  "singer songwriter",
+  "ska",
+  "ska punk",
+  "skacore",
+  "skate punk",
+  "smooth jazz",
+  "soft rock",
+  "sophisti pop",
+  "soul",
+  "soul blues",
+  "soundtrack",
+  "southern hip hop",
+  "southern rock",
+  "southern soul",
+  "space rock",
+  "stoner metal",
+  "stoner rock",
+  "street punk",
+  "sunshine pop",
+  "surf",
+  "surf punk",
+  "surf rock",
+  "swing",
+  "symphonic",
+  "synth pop",
+  "synthpop",
+  "synthwave",
+  "tango",
+  "tech house",
+  "techno",
+  "technopop",
+  "teen pop",
+  "tex mex",
+  "theatre",
+  "theatrical",
+  "third wave ska",
+  "traditional",
+  "traditional country",
+  "traditional irish",
+  "traditional pop",
+  "trance",
+  "trap",
+  "trip hop",
+  "turntablism",
+  "twee pop",
+  "unknown",
+  "vaudeville",
+  "video game music",
+  "video game soundtrack",
+  "violin",
+  "vocal jazz",
+  "vocal surf",
+  "world ethnic",
+  "world fusion",
+  "world music",
+  "worldbeat",
+  "yacht rock",
+  "zydeco"
+ ],
+ "searches": {
+  "trip hop radio|playlist": {
+   "playlists": [
+    {
+     "name": "Trip Hop Radio",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLJrNwtL-aHUOe_0Hipbi7UkmyYUdQq6sW",
+     "item_id": "VLPLJrNwtL-aHUOe_0Hipbi7UkmyYUdQq6sW",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Trip Hop Radio",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLcmpPyqucnzcsHhjHTwsGlf6h5ag4CZKw",
+     "item_id": "VLPLcmpPyqucnzcsHhjHTwsGlf6h5ag4CZKw",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "The Official Trip Hop Classics Top 100",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLP_Wd9s4S7eZszuu2zwBmCkZBwOdtH2mk",
+     "item_id": "VLPLP_Wd9s4S7eZszuu2zwBmCkZBwOdtH2mk",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "90s Trip Hop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL5enFP-g86aXMw2WjlrFt5lcjRm7kXNEi",
+     "item_id": "VLPL5enFP-g86aXMw2WjlrFt5lcjRm7kXNEi",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "trip hop lofi downtempo",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLgnJrm2eL27ERkVTKsoP_1rtO_cceXFt0",
+     "item_id": "VLPLgnJrm2eL27ERkVTKsoP_1rtO_cceXFt0",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "⏩ 1990s Trip Hop | Lofi Classics | 90s | Triphop Playlist & Mix of Classic Downtempo Tunes ⏪",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLcM4ZwI542Co146AHagFZuYMnw437loMq",
+     "item_id": "VLPLcM4ZwI542Co146AHagFZuYMnw437loMq",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Street vending Trip hop radio",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLeYCdzbpsJEr0REwnqGDmmdM0g9cwNzOY",
+     "item_id": "VLPLeYCdzbpsJEr0REwnqGDmmdM0g9cwNzOY",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Trip-Hop Coffeeshop Collection [Seven Beats Music]",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL1IcU8l9x7fMlfL-apBC0S_8ySm-6WUBe",
+     "item_id": "VLPL1IcU8l9x7fMlfL-apBC0S_8ySm-6WUBe",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Trip-Hop Radio",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL6O5s40WxmADAag2rOVwXjxpMt5j8DHJy",
+     "item_id": "VLPL6O5s40WxmADAag2rOVwXjxpMt5j8DHJy",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "trip hop radio thievery corp",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLO-ahMCjGYaxybaW0yrPvyL7IAYZHgRPe",
+     "item_id": "VLPLO-ahMCjGYaxybaW0yrPvyL7IAYZHgRPe",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "trip hop radio|radio": {
+   "radio": [
+    {
+     "name": "Trip Hop Radio",
+     "uri": "library://radio/282",
+     "item_id": "282",
+     "provider": "library",
+     "provider_mappings": [
+      {
+       "provider_domain": "pandora"
+      }
+     ]
+    }
+   ]
+  },
+  "japanese city pop|playlist": {
+   "playlists": [
+    {
+     "name": "Japanese City Pop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL1BA8FAcmi800S5LfRijkUrTfs4VFhWwL",
+     "item_id": "VLPL1BA8FAcmi800S5LfRijkUrTfs4VFhWwL",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Japanese City Pop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLb4_ls4_gpmk",
+     "item_id": "VLPLb4_ls4_gpmk",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Japanese city pop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLOdidEtb_YPs",
+     "item_id": "VLPLOdidEtb_YPs",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Japanese City Pop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLcp7rYjAgP9I",
+     "item_id": "VLPLcp7rYjAgP9I",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Japanese city pop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLbIgDHvWbLLw",
+     "item_id": "VLPLbIgDHvWbLLw",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "City Pop (Japanese 80s)",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLgf-8GQFjABq2XqYIaYD4C_uIZ4jLL4x-",
+     "item_id": "VLPLgf-8GQFjABq2XqYIaYD4C_uIZ4jLL4x-",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "JAPANESE CITY POP & JAZZ FUSION - ULTIMATE MIX",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLiUG9EG5UUvtkfSp7QCoUYi_ag_2R2QgD",
+     "item_id": "VLPLiUG9EG5UUvtkfSp7QCoUYi_ag_2R2QgD",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "80s & 70s Japanese CityPop MIX シティポップ jpop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLWr6QGXegnEAXeHQbF0lmsScLttmIAxG9",
+     "item_id": "VLPLWr6QGXegnEAXeHQbF0lmsScLttmIAxG9",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "japan city pop 90s",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL-Z6mdb3HKxQ_SAEz6hWudA-Ea7JITgUa",
+     "item_id": "VLPL-Z6mdb3HKxQ_SAEz6hWudA-Ea7JITgUa",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Japanese city pop 🌸🌃",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLScevoyEz0Ms",
+     "item_id": "VLPLScevoyEz0Ms",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "japanese city pop|radio": {},
+  "deep house|playlist": {
+   "playlists": [
+    {
+     "name": "Deep House 2026",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+     "item_id": "VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Deep House Remixes of Popular Songs",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLpq1vrb8z_YcqqsLsf6W1YZXhibS7bPSA",
+     "item_id": "VLPLpq1vrb8z_YcqqsLsf6W1YZXhibS7bPSA",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Kasi Deep House Compilations",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLdD_UUIQEOd16m8331OyX12vSc9YIHbro",
+     "item_id": "VLPLdD_UUIQEOd16m8331OyX12vSc9YIHbro",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "DEEP HOUSE POPULAR SONGS( RETRO 70s 80s 90s 2000s) VOL 1/10",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLcIbvlVnHaCfN8VAzP8ihTJNTGp69LFlM",
+     "item_id": "VLPLcIbvlVnHaCfN8VAzP8ihTJNTGp69LFlM",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Deep House Manifestation Songs 🎶 | High-Vibe Music by AffirmaBeats",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLHOQRHsNJI-P512o2Q8x3KXrrOQqFzzl9",
+     "item_id": "VLPLHOQRHsNJI-P512o2Q8x3KXrrOQqFzzl9",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "DEEP HOUSE MUSIC",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLbt91cYAyGTXcZCm2GelbtX8jP7e_2iZh",
+     "item_id": "VLPLbt91cYAyGTXcZCm2GelbtX8jP7e_2iZh",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "DEEP HOUSE REGGAE 2026",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLIkKWejznyIGas_I0g8u7LVUpel_PtoBJ",
+     "item_id": "VLPLIkKWejznyIGas_I0g8u7LVUpel_PtoBJ",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Deep House Mixes",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLB2_dugUYT2pTXSAgHTrnduQV4rFWTsHx",
+     "item_id": "VLPLB2_dugUYT2pTXSAgHTrnduQV4rFWTsHx",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Deep House Cat Show",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLFRpcwJ5OnvtKdqWiB6lFaGwT6MyiPS9A",
+     "item_id": "VLPLFRpcwJ5OnvtKdqWiB6lFaGwT6MyiPS9A",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Soulful Deep House S.A...",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLRgDv46UAlm-K7hQYeGL04I6pXKjnduqc",
+     "item_id": "VLPLRgDv46UAlm-K7hQYeGL04I6pXKjnduqc",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "deep house|radio": {
+   "radio": [
+    {
+     "name": "Deep House Radio",
+     "uri": "library://radio/280",
+     "item_id": "280",
+     "provider": "library",
+     "provider_mappings": [
+      {
+       "provider_domain": "pandora"
+      }
+     ]
+    }
+   ]
+  },
+  "90s|playlist": {
+   "playlists": [
+    {
+     "name": "90's Hits - Greatest 1990's Music Hits (Best 90’s Songs Playlist)",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL7DA3D097D6FDBC02",
+     "item_id": "VLPL7DA3D097D6FDBC02",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Best '90s Alternative Playlist Ever",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLkpn4UHlnIHnfh9Ye0ysC__1f29F2Bnv1",
+     "item_id": "VLPLkpn4UHlnIHnfh9Ye0ysC__1f29F2Bnv1",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "90s Hits Playlist | Best 90s Music Playlist",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLmXxqSJJq-yUvMWKuZQAB_8yxnjZaOZUp",
+     "item_id": "VLPLmXxqSJJq-yUvMWKuZQAB_8yxnjZaOZUp",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "90s rock hits",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLduwZxZ72L8MSY1awqggDPDatdYc0wW4j",
+     "item_id": "VLPLduwZxZ72L8MSY1awqggDPDatdYc0wW4j",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "The Ultimate Late 90s and Early 2000s MTV Music Videos",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL-jdGlB2ROPIlCx00C3A-o2K_KoAlWUmZ",
+     "item_id": "VLPL-jdGlB2ROPIlCx00C3A-o2K_KoAlWUmZ",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Eurodance 90s 💥 Party Songs",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLvZVm5v9C-k_oUkgi2d8I2y3nTL7jrZBx",
+     "item_id": "VLPLvZVm5v9C-k_oUkgi2d8I2y3nTL7jrZBx",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Bollywood 90s Hits",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL--o-tfjAs5J7M5M5obyQPpmFnPi1a_Ev",
+     "item_id": "VLPL--o-tfjAs5J7M5M5obyQPpmFnPi1a_Ev",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "1990s House Hits",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLTFHLz5ErmDpfbXMlTXVA7kN5EUFVLHZQ",
+     "item_id": "VLPLTFHLz5ErmDpfbXMlTXVA7kN5EUFVLHZQ",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "90s boyband 59 hits",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLfQTY7JyiX6bEnVDJfABVXk5g_ew16es6",
+     "item_id": "VLPLfQTY7JyiX6bEnVDJfABVXk5g_ew16es6",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "90s Gangsta Rap",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLaPluSRKi8agCo8RPWBPVzQI132JA6iP8",
+     "item_id": "VLPLaPluSRKi8agCo8RPWBPVzQI132JA6iP8",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "90s|radio": {
+   "radio": [
+    {
+     "name": "90s, 2000s, Today's Hits Radio",
+     "uri": "library://radio/263",
+     "item_id": "263",
+     "provider": "library",
+     "provider_mappings": [
+      {
+       "provider_domain": "pandora"
+      }
+     ]
+    },
+    {
+     "name": "90s Alternative Radio",
+     "uri": "library://radio/297",
+     "item_id": "297",
+     "provider": "library",
+     "provider_mappings": [
+      {
+       "provider_domain": "pandora"
+      }
+     ]
+    }
+   ]
+  },
+  "90s and 2000s|playlist": {
+   "playlists": [
+    {
+     "name": "90s,2000s,Today's Hits",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL1QxplF7jh-264_6EZo_L5LXAl-L1nEBd",
+     "item_id": "VLPL1QxplF7jh-264_6EZo_L5LXAl-L1nEBd",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "90s & 00s Pop Rock Music Hits Playlist - Greatest 1990's & 2000's Pop Rock Songs",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLGBuKfnErZlCOm-PCTtegrZZl06l4nkS6",
+     "item_id": "VLPLGBuKfnErZlCOm-PCTtegrZZl06l4nkS6",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "The Ultimate Late 90s and Early 2000s MTV Music Videos",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL-jdGlB2ROPIlCx00C3A-o2K_KoAlWUmZ",
+     "item_id": "VLPL-jdGlB2ROPIlCx00C3A-o2K_KoAlWUmZ",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Late 90s Early 2000s Hits Clean (Best Songs Without Swearing)",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLGBuKfnErZlDXoq9Naa6qYtstCv_8CVRQ",
+     "item_id": "VLPLGBuKfnErZlDXoq9Naa6qYtstCv_8CVRQ",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "90s-2000s hindi pop songs",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLH5aaxSRO1hONPNFk1H6iWb47O--pFYl-",
+     "item_id": "VLPLH5aaxSRO1hONPNFk1H6iWb47O--pFYl-",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Alternative Rock Mix 90s 2000s - Best Alternative Rock Songs of the 90s and 2000s (Alt Rock Hits)",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLDyMXoYglQpJHbdicyynOj0x95_WUMsjX",
+     "item_id": "VLPLDyMXoYglQpJHbdicyynOj0x95_WUMsjX",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Late 90s/Early 2000s Rock Playlist",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLI1gW6hB0ahz9iGkYKld6Mtfa-VD1Pqun",
+     "item_id": "VLPLI1gW6hB0ahz9iGkYKld6Mtfa-VD1Pqun",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "90s-2000s Christian Worship Songs",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLWrcJWS5OjBj6q8gyLyrPhUZcrvi3WzCw",
+     "item_id": "VLPLWrcJWS5OjBj6q8gyLyrPhUZcrvi3WzCw",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "90s to 2000s Hindi Bollywood Songs",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLAFjPVdERAkt7jNU1XW7EWXHLyYyf7Sux",
+     "item_id": "VLPLAFjPVdERAkt7jNU1XW7EWXHLyYyf7Sux",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Best Of R&B MIX 90s 2000s - 2023 | Rihanna, Usher, Chris Brown, Beyonce, Ne Yo, Nelly",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLKTP4Gcm8E4Z1dlZuBHP-W94yN3kqR3t0",
+     "item_id": "VLPLKTP4Gcm8E4Z1dlZuBHP-W94yN3kqR3t0",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "90s and 2000s|radio": {},
+  "french dinner radio|playlist": {
+   "playlists": [
+    {
+     "name": "Music for Cooking French Style",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLrb9fJcM87JfA4xuKGqoTUXZd3Me1nO6S",
+     "item_id": "VLPLrb9fJcM87JfA4xuKGqoTUXZd3Me1nO6S",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "100 Greatest Dinner Party Songs",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLHZxM78drSdP-4Nx8oRpFhGSuML8SkKql",
+     "item_id": "VLPLHZxM78drSdP-4Nx8oRpFhGSuML8SkKql",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "French Jazz Café",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLM6uZxswBALplzig23FCIyJPcvjoJR2_h",
+     "item_id": "VLPLM6uZxswBALplzig23FCIyJPcvjoJR2_h",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "French Cafe Music Vintage",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLpSvML5p0tbCkw5V4D3PXS7C5OjTsV5Pf",
+     "item_id": "VLPLpSvML5p0tbCkw5V4D3PXS7C5OjTsV5Pf",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "French cooking music",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLzv6iquupmjUskEePJMKVU1HtHhT6Lj3Y",
+     "item_id": "VLPLzv6iquupmjUskEePJMKVU1HtHhT6Lj3Y",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Curated Lofi, Jazz & Ambient (No AI)",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL8T9raJ_ra_ozneye-OFYl-RX9lJhO0ey",
+     "item_id": "VLPL8T9raJ_ra_ozneye-OFYl-RX9lJhO0ey",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "French food radio",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLfq5SlMCM7YKM4ooSuVyO81Q-4GxRlej5",
+     "item_id": "VLPLfq5SlMCM7YKM4ooSuVyO81Q-4GxRlej5",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "french food truck",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLa0Irf-xn_mOjF8m0F6x_20TTZr0agkpt",
+     "item_id": "VLPLa0Irf-xn_mOjF8m0F6x_20TTZr0agkpt",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "French Deep House",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLu5v_ZPTYrugoxbuQaseu9zhUpZceTEve",
+     "item_id": "VLPLu5v_ZPTYrugoxbuQaseu9zhUpZceTEve",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "OLD SHANGHAI RADIO and other jazzy stuff",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLDwdvl0goyKnG7PBHFooRvGAS6DEGGVw2",
+     "item_id": "VLPLDwdvl0goyKnG7PBHFooRvGAS6DEGGVw2",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "french dinner radio|radio": {
+   "radio": [
+    {
+     "name": "French Dinner Radio",
+     "uri": "library://radio/269",
+     "item_id": "269",
+     "provider": "library",
+     "provider_mappings": [
+      {
+       "provider_domain": "pandora"
+      }
+     ]
+    }
+   ]
+  },
+  "lo fi chill hop|playlist": {
+   "playlists": [
+    {
+     "name": "📚 Lofi / Chill Hop / Study Beats",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL3WxO0HXyeYuK3p-6AvOFbHgwmS9PTOSp",
+     "item_id": "VLPL3WxO0HXyeYuK3p-6AvOFbHgwmS9PTOSp",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Lo-fi Chillhop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL_J1v8vhaQ-FXep6Tkt_JAlBsVpl8LM7z",
+     "item_id": "VLPL_J1v8vhaQ-FXep6Tkt_JAlBsVpl8LM7z",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Lo-Fi / Chillhop Music",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLyYQElbNHMj8cHYfBWnQ8EljeLavgFtpP",
+     "item_id": "VLPLyYQElbNHMj8cHYfBWnQ8EljeLavgFtpP",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Lofi Chillhop Lounge",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLJMKiTmRSsfOKxFgg8runUmfWltzUlVEB",
+     "item_id": "VLPLJMKiTmRSsfOKxFgg8runUmfWltzUlVEB",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Japanese Lofi Hip Hop 🌸️☯︎ asian / japanese lofi & chillhop Mix🌸️by LOFI MMMO",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLIO6Ii4eXUMJh2_zcBSkDjY-iHVoTr_Om",
+     "item_id": "VLPLIO6Ii4eXUMJh2_zcBSkDjY-iHVoTr_Om",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "LoFi Chillhop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLbdN3ygY8wx-cX8xgNPSkmcudWyS1XCkn",
+     "item_id": "VLPLbdN3ygY8wx-cX8xgNPSkmcudWyS1XCkn",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Lofi/Chillhop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL657HIiAP2mFZNvkFoK5wDtoYpFjDQy75",
+     "item_id": "VLPL657HIiAP2mFZNvkFoK5wDtoYpFjDQy75",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Lofi / Chill Hop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLwP39mX7yW91rLReQEk94QZEUJw92aeUg",
+     "item_id": "VLPLwP39mX7yW91rLReQEk94QZEUJw92aeUg",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Lo-Fi / Chillhop / Jazzhop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLdPMgSXYMbcp0pZP-415Uj4Xrj7MoE9CK",
+     "item_id": "VLPLdPMgSXYMbcp0pZP-415Uj4Xrj7MoE9CK",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill hop & lo-fi",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLUAtyUO0-KgyreCB6kg2rz_3qHSpnYFCY",
+     "item_id": "VLPLUAtyUO0-KgyreCB6kg2rz_3qHSpnYFCY",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "lo fi chill hop|radio": {},
+  "chill hop|playlist": {
+   "playlists": [
+    {
+     "name": "Chill hop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL83WAEO9VHHXqX4HnBtw0dmOLW7nEdFBy",
+     "item_id": "VLPL83WAEO9VHHXqX4HnBtw0dmOLW7nEdFBy",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill hop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLs9kPJdX5liwfI-dZQGLyqpU0bnLDk-Mg",
+     "item_id": "VLPLs9kPJdX5liwfI-dZQGLyqpU0bnLDk-Mg",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill Hop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL4VzU_83CWpK6g7pOmKBj-c3BC0RC4jse",
+     "item_id": "VLPL4VzU_83CWpK6g7pOmKBj-c3BC0RC4jse",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill Hop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLzsvWo0FIQVuyqM6lHzkn_G-yz0dFfbZ6",
+     "item_id": "VLPLzsvWo0FIQVuyqM6lHzkn_G-yz0dFfbZ6",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill hop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLVfI3adoR_OO_cWfxNzQ_sUEc6q0ohJqK",
+     "item_id": "VLPLVfI3adoR_OO_cWfxNzQ_sUEc6q0ohJqK",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill Hop Malayalam Songs",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLcLmxyaAHyS-mXDsiR2FikqYDxj5RMUxJ",
+     "item_id": "VLPLcLmxyaAHyS-mXDsiR2FikqYDxj5RMUxJ",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill with Chillhop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL7JscgfWLSQVnR9uEtnKuDLt3Ecii0CwL",
+     "item_id": "VLPL7JscgfWLSQVnR9uEtnKuDLt3Ecii0CwL",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill hop essentials",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLbyBNtE9s6Lc5iFT3iJTYuddITJ09uyAy",
+     "item_id": "VLPLbyBNtE9s6Lc5iFT3iJTYuddITJ09uyAy",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill-Hop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLrt9ooguKAGDOgWkMRRvrzG4W2MXrK85e",
+     "item_id": "VLPLrt9ooguKAGDOgWkMRRvrzG4W2MXrK85e",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill Hop Playlist",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLB9uINTSoeMk58ju9D6fnGyWCL1wwWAiK",
+     "item_id": "VLPLB9uINTSoeMk58ju9D6fnGyWCL1wwWAiK",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "chill hop|radio": {},
+  "downtempo|playlist": {
+   "playlists": [
+    {
+     "name": "acid jazz, downtempo, ambient dub",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLTz7VfC_3dnV2KnBY9B3VcnsLGpehqYAq",
+     "item_id": "VLPLTz7VfC_3dnV2KnBY9B3VcnsLGpehqYAq",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Downtempo | Deep & Atmospheric Chill Music",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLYkB2GLfxxJcleXAzNz0qZH_mOtIQrhvS",
+     "item_id": "VLPLYkB2GLfxxJcleXAzNz0qZH_mOtIQrhvS",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Downtempo Essentials",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLx_UzEETR7OtXcXNP3C9zq3ef4NIO2oWD",
+     "item_id": "VLPLx_UzEETR7OtXcXNP3C9zq3ef4NIO2oWD",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill Out / Downtempo",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLDfKAXSi6kUYmFmt-2_TIwHkYIEq2HyDD",
+     "item_id": "VLPLDfKAXSi6kUYmFmt-2_TIwHkYIEq2HyDD",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Massage Music // Organic Downtempo",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLNN7k5qFEBVw",
+     "item_id": "VLPLNN7k5qFEBVw",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "trip hop/ambient/downtempo 90s/2000s",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLXy0SqcEcqQz8ONlAh97-L_csSoeRVTwJ",
+     "item_id": "VLPLXy0SqcEcqQz8ONlAh97-L_csSoeRVTwJ",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "🌿 Forest Pulse | Shamanic Downtempo & Ecstatic Ritual Flow",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLkoZo0TsZ05OlTUz4ecizEQHGdTl9Ed30",
+     "item_id": "VLPLkoZo0TsZ05OlTUz4ecizEQHGdTl9Ed30",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Old School Ambient-Trance/Downtempo Part 1",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLqoNHhM_3qUGk1HZKw1g_LS7qfP7yW4tT",
+     "item_id": "VLPLqoNHhM_3qUGk1HZKw1g_LS7qfP7yW4tT",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "\"DEKEL Downtempo @ The Dome - Ozora Festival 2023 (Full Movie)\" (DEKEL) and more",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLbA6kjaN1LXti12hjF3PMvxwMsVSepAsY",
+     "item_id": "VLPLbA6kjaN1LXti12hjF3PMvxwMsVSepAsY",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Dark Dubstep downtempo",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL4Q5KXnw0fXh3LaLC4Mtt6hLObF2iU8vO",
+     "item_id": "VLPL4Q5KXnw0fXh3LaLC4Mtt6hLObF2iU8vO",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "downtempo|radio": {
+   "radio": [
+    {
+     "name": "Downtempo Radio",
+     "uri": "library://radio/278",
+     "item_id": "278",
+     "provider": "library",
+     "provider_mappings": [
+      {
+       "provider_domain": "pandora"
+      }
+     ]
+    }
+   ]
+  },
+  "jazz|playlist": {
+   "playlists": [
+    {
+     "name": "Top 100+ Jazz Classics Playlist | Best Jazz Music of All Time",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL8F6B0753B2CCA128",
+     "item_id": "VLPL8F6B0753B2CCA128",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "80s, 90s & 00s Jazz Music Hits Playlist - Greatest Jazz Songs Playlist",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLGBuKfnErZlAo0kxtceYzmKjmOMsSrDVN",
+     "item_id": "VLPLGBuKfnErZlAo0kxtceYzmKjmOMsSrDVN",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Fusion jazz South Africa",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLle7_Qoyh5w1kItfdLfHyOUfUdTdWBY01",
+     "item_id": "VLPLle7_Qoyh5w1kItfdLfHyOUfUdTdWBY01",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "25 Greatest Jazz Songs",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLV8JEVXS4su7_R87iyEjNZ-_qHtjbbUvB",
+     "item_id": "VLPLV8JEVXS4su7_R87iyEjNZ-_qHtjbbUvB",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "モダンJAZZ名曲",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL968yEAV0YEZnDmZTVbVMJm9PskiW5EYd",
+     "item_id": "VLPL968yEAV0YEZnDmZTVbVMJm9PskiW5EYd",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Best Jazz Songs of all Time -  Most Popular Jazz Songs Ever",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLtJz7e7kDkaPjI-5audqFCwZx58ReCGJq",
+     "item_id": "VLPLtJz7e7kDkaPjI-5audqFCwZx58ReCGJq",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Jazz Performances on The Ed Sullivan Show",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLQWND5qZhbj1-79m83QNHsHpRVqPoeDes",
+     "item_id": "VLPLQWND5qZhbj1-79m83QNHsHpRVqPoeDes",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "OPM JAZZ COVER BY JARED",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLUA9f3ZbkbyQtVrdrG13GgRY1S9MJyLv8",
+     "item_id": "VLPLUA9f3ZbkbyQtVrdrG13GgRY1S9MJyLv8",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Japan Jazz Kissa Tour — 2023",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLgKA2YbcSq1WW-cZNvKUN4yRkDypUCpeq",
+     "item_id": "VLPLgKA2YbcSq1WW-cZNvKUN4yRkDypUCpeq",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Smooth Jazz Picks- 80s 90s",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLAh24l0cMg52_zkekVPtHgNQc1Rlc85hP",
+     "item_id": "VLPLAh24l0cMg52_zkekVPtHgNQc1Rlc85hP",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "jazz|radio": {},
+  "deep house chill|playlist": {
+   "playlists": [
+    {
+     "name": "Deep House 2026",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+     "item_id": "VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Ibiza Summer Deep House Mix 2026",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLYufvrX4Wak6bMmF0p4nOQ6peQHE2IVxq",
+     "item_id": "VLPLYufvrX4Wak6bMmF0p4nOQ6peQHE2IVxq",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Jazz House Series",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLqHOz7U-goBdE4_FmlPPws6byvT0T8kwp",
+     "item_id": "VLPLqHOz7U-goBdE4_FmlPPws6byvT0T8kwp",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Best Deep House Music Playlist 2025 | Chill & Relaxing Deep House Mix",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL6IsV4LCPZE-ZNJijNTTZ3YUXqyy9DpBR",
+     "item_id": "VLPL6IsV4LCPZE-ZNJijNTTZ3YUXqyy9DpBR",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Luxury Salon Music 2026 🌟💅 Deep House Covers",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLfkTMEJBC-QnA1917WfweKHoVzJEnbGDr",
+     "item_id": "VLPLfkTMEJBC-QnA1917WfweKHoVzJEnbGDr",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Ibiza Chill House Mix 2026 🌴",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLQ2fB9KJDNq5JWI51TwY2nlUt6h7GRC92",
+     "item_id": "VLPLQ2fB9KJDNq5JWI51TwY2nlUt6h7GRC92",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Oriental deep house",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLasM3aOYWdc2nkTmBLTBd-9NxMtQy6j37",
+     "item_id": "VLPLasM3aOYWdc2nkTmBLTBd-9NxMtQy6j37",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "House Covers of Popular Songs - 100 HITS",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLIPaB4hHh2xTLqbrvjqMhctDExTZYXUTR",
+     "item_id": "VLPLIPaB4hHh2xTLqbrvjqMhctDExTZYXUTR",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Best of Deep House 2026",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL1zzrrn-Qjfnmpp0skfhQ7VsNF8G-rEy6",
+     "item_id": "VLPL1zzrrn-Qjfnmpp0skfhQ7VsNF8G-rEy6",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill House 2025",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLSr_oFUba1jt_MujQWVcOzP0n2RNwi1aO",
+     "item_id": "VLPLSr_oFUba1jt_MujQWVcOzP0n2RNwi1aO",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "deep house chill|radio": {},
+  "italian|playlist": {
+   "playlists": [
+    {
+     "name": "The Best Italian Songs of All Time 🇮🇹 | Unforgettable 70s, 80s & 90s Music Hits🎶💖",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLVFMZ9kObVu8",
+     "item_id": "VLPLVFMZ9kObVu8",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "ITALIAN GREATEST HITS",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLscbe1HLfAPcb2MYx96Jk83Xzwn2P_FPK",
+     "item_id": "VLPLscbe1HLfAPcb2MYx96Jk83Xzwn2P_FPK",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Italian Songs",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLerX9-_ITSCBeW-lY5tuWsxvKGf_eoCz_",
+     "item_id": "VLPLerX9-_ITSCBeW-lY5tuWsxvKGf_eoCz_",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "italian cooking music",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLeffkdQ-r0eBWwi1VqZHDkgcVidR1TJUU",
+     "item_id": "VLPLeffkdQ-r0eBWwi1VqZHDkgcVidR1TJUU",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Italian Summer Songs 2026 - Best Italian Summer Music 2026 - Italian Summer Hits 2026",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLrC4cVutPOw_QJjt8GGTkeAl062AIhy5R",
+     "item_id": "VLPLrC4cVutPOw_QJjt8GGTkeAl062AIhy5R",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Top Italian Hits of All Time",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLflB1g9uIEJsM5s1c6Men8YYZlEsSjDEV",
+     "item_id": "VLPLflB1g9uIEJsM5s1c6Men8YYZlEsSjDEV",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Italian cooking music",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLDf94jp-w2nTMh9tUBbtW9QGrgy5xA2BD",
+     "item_id": "VLPLDf94jp-w2nTMh9tUBbtW9QGrgy5xA2BD",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Beautiful Italian Accordion Music",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLgAf82bx9kIst0fDl9lfxUa5UIWAN01e0",
+     "item_id": "VLPLgAf82bx9kIst0fDl9lfxUa5UIWAN01e0",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Classic Italian music",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLoYVtobKm5vqzJStCrHmZCA12zoLppJy9",
+     "item_id": "VLPLoYVtobKm5vqzJStCrHmZCA12zoLppJy9",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Italian American Classics",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLsoFfWYvZ-_UAxrE8SkeTwIMw47BZcNJL",
+     "item_id": "VLPLsoFfWYvZ-_UAxrE8SkeTwIMw47BZcNJL",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "italian|radio": {},
+  "mellow pink floyd|playlist": {
+   "playlists": [
+    {
+     "name": "Mellow Pink Floyd",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL_j_LYYwtTgom6cDp8bRPslGeavDALCeM",
+     "item_id": "VLPL_j_LYYwtTgom6cDp8bRPslGeavDALCeM",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Pink Floyd Chill Mix 😙💨",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLqugme2aJ9ztCQOBy8MoVQnbAGqwaJ68z",
+     "item_id": "VLPLqugme2aJ9ztCQOBy8MoVQnbAGqwaJ68z",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Pink floyd slow songs",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLnxMK6z7zwlKYHnv6DVDiQYUrVF2eOyTb",
+     "item_id": "VLPLnxMK6z7zwlKYHnv6DVDiQYUrVF2eOyTb",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Pink Floyd Mellow",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLCF59EF18D57DBFBE",
+     "item_id": "VLPLCF59EF18D57DBFBE",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Pink Floyd Mellow Tracks",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL2nfsQnBDFAwkqxo2PfRaT7EYFp1gbY1Z",
+     "item_id": "VLPL2nfsQnBDFAwkqxo2PfRaT7EYFp1gbY1Z",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "pink Floyd mellow",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLYGaN5B2bkSI5VqYcA51emNJf1cizR6DE",
+     "item_id": "VLPLYGaN5B2bkSI5VqYcA51emNJf1cizR6DE",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "pink floyd mellow",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLBlzrYm7lvu6ou0k-iaRiQe9Y4NLD1tWv",
+     "item_id": "VLPLBlzrYm7lvu6ou0k-iaRiQe9Y4NLD1tWv",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Mellow Pink Floyd Etc",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLIDfRu9cRaKu_n5AMd2REYHL8kEdeq9Hf",
+     "item_id": "VLPLIDfRu9cRaKu_n5AMd2REYHL8kEdeq9Hf",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Pink Floyd Mellow",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLS4S8gyiCmJWAgiYPrDcf9qUXvYP1oBeZ",
+     "item_id": "VLPLS4S8gyiCmJWAgiYPrDcf9qUXvYP1oBeZ",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Pink Floyd Mellow for Massage",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLW3MtjFTIL0ZvViXQKMnJ3lJnBAeBl0Uo",
+     "item_id": "VLPLW3MtjFTIL0ZvViXQKMnJ3lJnBAeBl0Uo",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "mellow pink floyd|radio": {},
+  "deep chill house|playlist": {
+   "playlists": [
+    {
+     "name": "Deep House 2026",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+     "item_id": "VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Ibiza Summer Deep House Mix 2026",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLYufvrX4Wak6bMmF0p4nOQ6peQHE2IVxq",
+     "item_id": "VLPLYufvrX4Wak6bMmF0p4nOQ6peQHE2IVxq",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Best Deep House Music Playlist 2025 | Chill & Relaxing Deep House Mix",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL6IsV4LCPZE-ZNJijNTTZ3YUXqyy9DpBR",
+     "item_id": "VLPL6IsV4LCPZE-ZNJijNTTZ3YUXqyy9DpBR",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Chill House 2025",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLSr_oFUba1jt_MujQWVcOzP0n2RNwi1aO",
+     "item_id": "VLPLSr_oFUba1jt_MujQWVcOzP0n2RNwi1aO",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Deep House 2026 - Chill Out Music, Ambient, Chillout Lounge, Relaxing Music 2027",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLTRU2u_bXJopqmr-9ZK5fayhCzH_BdWjG",
+     "item_id": "VLPLTRU2u_bXJopqmr-9ZK5fayhCzH_BdWjG",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "SUMMER LOVE MIX 2019 🌴 Best Of Deep House Sessions Music Chill Out Mix",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLhdfViUK4Uz4V4mcT7pvv8oElSwqKRFN4",
+     "item_id": "VLPLhdfViUK4Uz4V4mcT7pvv8oElSwqKRFN4",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Oriental deep house",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLasM3aOYWdc2nkTmBLTBd-9NxMtQy6j37",
+     "item_id": "VLPLasM3aOYWdc2nkTmBLTBd-9NxMtQy6j37",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Ethnic Deep House & Ethno Deep House (Best Mix & Tracks) [Cafe De Anatolia, Desert Music, Glass Beams, Desert Rose]",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLBtHXHTwTvCPQh4agq6Q21ueenp5lHo--",
+     "item_id": "VLPLBtHXHTwTvCPQh4agq6Q21ueenp5lHo--",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Jazz House Series",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLqHOz7U-goBdE4_FmlPPws6byvT0T8kwp",
+     "item_id": "VLPLqHOz7U-goBdE4_FmlPPws6byvT0T8kwp",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Ibiza Summer Mix 2024 🌊 The Best Of Vocal Deep House Music Mix 2024🌊 Chillout Lounge",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLHCTcP3PyPVpDScOHQ8Psy5yUwaAdMCn3",
+     "item_id": "VLPLHCTcP3PyPVpDScOHQ8Psy5yUwaAdMCn3",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "deep chill house|radio": {},
+  "trip hop|playlist": {
+   "playlists": [
+    {
+     "name": "The Official Trip Hop Classics Top 100",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLP_Wd9s4S7eZszuu2zwBmCkZBwOdtH2mk",
+     "item_id": "VLPLP_Wd9s4S7eZszuu2zwBmCkZBwOdtH2mk",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "⏩ 1990s Trip Hop | Lofi Classics | 90s | Triphop Playlist & Mix of Classic Downtempo Tunes ⏪",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLcM4ZwI542Co146AHagFZuYMnw437loMq",
+     "item_id": "VLPLcM4ZwI542Co146AHagFZuYMnw437loMq",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Triphop chill",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLPDxQXtaKB6yqWZS6jvTiund3fs_bVmTI",
+     "item_id": "VLPLPDxQXtaKB6yqWZS6jvTiund3fs_bVmTI",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Dark Trip Hop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLtm9D6hJVTZ9rkA441EEdsrpRVKVnMTsk",
+     "item_id": "VLPLtm9D6hJVTZ9rkA441EEdsrpRVKVnMTsk",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Trip Hop - Nu Jazz - Abstract - Psy - Downtempo",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLPOJwCjLGwz0P08t_CbmeDmwOk0H3Uk9_",
+     "item_id": "VLPLPOJwCjLGwz0P08t_CbmeDmwOk0H3Uk9_",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "trip hop & Ambien®",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLWptjpDqazOywHU6xE8u41--r5GkvmvdK",
+     "item_id": "VLPLWptjpDqazOywHU6xE8u41--r5GkvmvdK",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Trip Hop Female Voices",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLvs4wflnHsxnABhT0JDm93maECEqxSEAh",
+     "item_id": "VLPLvs4wflnHsxnABhT0JDm93maECEqxSEAh",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Christian Trip Hop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLaMikAXsuJshfvefrTOJ-fAvSCUggT1h9",
+     "item_id": "VLPLaMikAXsuJshfvefrTOJ-fAvSCUggT1h9",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "90s Trip hop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLrgYsonrG8NsbxF0meXM3M3H8vmhMAQCy",
+     "item_id": "VLPLrgYsonrG8NsbxF0meXM3M3H8vmhMAQCy",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Trip Hop Backing Tracks",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLVVk2nQ5iO8-XUG3YAxqWs44ZFuPNCPj5",
+     "item_id": "VLPLVVk2nQ5iO8-XUG3YAxqWs44ZFuPNCPj5",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "trip hop|radio": {
+   "radio": [
+    {
+     "name": "Trip Hop Radio",
+     "uri": "library://radio/282",
+     "item_id": "282",
+     "provider": "library",
+     "provider_mappings": [
+      {
+       "provider_domain": "pandora"
+      }
+     ]
+    }
+   ]
+  },
+  "anime pop|playlist": {
+   "playlists": [
+    {
+     "name": "anime pop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLIW1UqILQWdF05_ZmZf5PlqL4Op4dMuzI",
+     "item_id": "VLPLIW1UqILQWdF05_ZmZf5PlqL4Op4dMuzI",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Anime Pop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLXaubs_9x1p2xGhx0rNyMhVbdiwv7SGNI",
+     "item_id": "VLPLXaubs_9x1p2xGhx0rNyMhVbdiwv7SGNI",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Anime Pop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLfIRnNciw5lM_D0ZWdocX__x9hL8p_5Lp",
+     "item_id": "VLPLfIRnNciw5lM_D0ZWdocX__x9hL8p_5Lp",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Best J-pop/Anime Songs Playlist 2026",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLaodxkj-4NkSJ3vCfuFytfP29lgH3Eb1S",
+     "item_id": "VLPLaodxkj-4NkSJ3vCfuFytfP29lgH3Eb1S",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Top 100 Anime Openings 2000-2009",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL4qB8g9kfv7bifamSXFmNtPEuJ69giCMH",
+     "item_id": "VLPL4qB8g9kfv7bifamSXFmNtPEuJ69giCMH",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Best Anime Openings/Endings",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLxA687tYuMWjRmMc6B3eccQb_WY7mQHTk",
+     "item_id": "VLPLxA687tYuMWjRmMc6B3eccQb_WY7mQHTk",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Jap anime pop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLWcHjIkf-doX3D0Eydey__G2XbFYqt4cj",
+     "item_id": "VLPLWcHjIkf-doX3D0Eydey__G2XbFYqt4cj",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Anime Openings That Always Slap",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLCNTGoxz9j8bBQk9_A2I9mNCZFB40mOEj",
+     "item_id": "VLPLCNTGoxz9j8bBQk9_A2I9mNCZFB40mOEj",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Anime-POP",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLZBnT22Qq8k_NvCMPypaC3d1Bb5T08YlB",
+     "item_id": "VLPLZBnT22Qq8k_NvCMPypaC3d1Bb5T08YlB",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "J-POP / Anime-Pop",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLWWA-yUeKqtTUODf2L7pviT9u95KQ_KGH",
+     "item_id": "VLPLWWA-yUeKqtTUODf2L7pviT9u95KQ_KGH",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "anime pop|radio": {
+   "radio": [
+    {
+     "name": "Anime Pop Radio",
+     "uri": "library://radio/253",
+     "item_id": "253",
+     "provider": "library",
+     "provider_mappings": [
+      {
+       "provider_domain": "pandora"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "cases": [
+  {
+   "id": "pick-10",
+   "phrase": "trip hop radio",
+   "said": null
+  },
+  {
+   "id": "pick-11",
+   "phrase": "japanese city pop",
+   "said": null
+  },
+  {
+   "id": "pick-12",
+   "phrase": "deep house",
+   "said": null
+  },
+  {
+   "id": "pick-13",
+   "phrase": "90s",
+   "said": null
+  },
+  {
+   "id": "pick-14",
+   "phrase": "90s and 2000s",
+   "said": null
+  },
+  {
+   "id": "pick-17",
+   "phrase": "anime pop",
+   "said": null
+  },
+  {
+   "id": "pick-18",
+   "phrase": "",
+   "said": null
+  },
+  {
+   "id": "pick-20",
+   "phrase": "french dinner radio",
+   "said": null
+  },
+  {
+   "id": "pick-21",
+   "phrase": "lo fi chill hop",
+   "said": null
+  },
+  {
+   "id": "pick-22",
+   "phrase": "chill hop",
+   "said": null
+  },
+  {
+   "id": "plan-put-on-some-jazz",
+   "phrase": "jazz",
+   "said": "put on some jazz"
+  },
+  {
+   "id": "inc-0930-search-deep-house-ytm",
+   "phrase": "deep house chill",
+   "said": "Search for some deep house chill music on YouTube Music"
+  },
+  {
+   "id": "m11-some-deep-house-chill",
+   "phrase": "deep house chill",
+   "said": "play some deep house chill music"
+  },
+  {
+   "id": "m11-italian-music",
+   "phrase": "italian",
+   "said": "play italian music"
+  },
+  {
+   "id": "m11-deep-house",
+   "phrase": "deep house",
+   "said": "play deep house"
+  },
+  {
+   "id": "eval-play-some-jazz-on-the-sonos-move",
+   "phrase": "jazz",
+   "said": "play some jazz on the sonos move"
+  },
+  {
+   "id": "eval-put-on-some-mellow-pink-floyd-in",
+   "phrase": "mellow pink floyd",
+   "said": "put on some mellow pink floyd in the kitchen"
+  },
+  {
+   "id": "eval-play-deep-chill-house-radio-from-pandora",
+   "phrase": "deep chill house",
+   "said": "Play deep chill house radio from Pandora in the kitchen"
+  },
+  {
+   "id": "eval-look-for-some-good-deep-house-chill",
+   "phrase": "deep house chill",
+   "said": "Look for some good deep house chill music on YouTube music and start a radio based on that."
+  },
+  {
+   "id": "eval-search-youtube-music-for-some-deep-chill",
+   "phrase": "deep chill house",
+   "said": "Search YouTube Music for some deep, chill house music and play that."
+  },
+  {
+   "id": "m11-jazz-music-style",
+   "phrase": "jazz",
+   "said": "play jazz music"
+  },
+  {
+   "id": "m11-the-song-jazz-music",
+   "phrase": "jazz",
+   "said": "play the song Jazz Music"
+  },
+  {
+   "id": "m11-some-jazz-on-the-basement-player",
+   "phrase": "jazz",
+   "said": "play some jazz on the basement voice pe ma"
+  }
+ ],
+ "before": {
+  "pick-10": [
+   [
+    "artist",
+    "Massive Attack",
+    1.54
+   ],
+   [
+    "artist",
+    "Massive Attack & Mad Professor",
+    1.43
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ]
+  ],
+  "pick-11": [
+   [
+    "station",
+    "City Pop Radio",
+    1.3
+   ],
+   [
+    "artist",
+    "The Weeknd",
+    1.12
+   ],
+   [
+    "artist",
+    "The Cure",
+    0.32
+   ]
+  ],
+  "pick-12": [
+   [
+    "station",
+    "Deep House Radio",
+    1.0
+   ],
+   [
+    "artist",
+    "Charles Schillings",
+    0.67
+   ],
+   [
+    "artist",
+    "Fantastic Plastic Machine",
+    0.63
+   ]
+  ],
+  "pick-13": [
+   [
+    "station",
+    "90s Alternative Radio",
+    1.0
+   ],
+   [
+    "station",
+    "90s, 2000s, Today's Hits Radio",
+    0.5
+   ],
+   [
+    "playlist",
+    "90s Hits Playlist | Best 90s Music Playlist",
+    0.25
+   ]
+  ],
+  "pick-14": [
+   [
+    "playlist",
+    "Alternative Rock Mix 90s 2000s - Best Alternative Rock Songs of the 90s and 2000s (Alt Rock Hits)",
+    0.25
+   ],
+   [
+    "playlist",
+    "The Ultimate Late 90s and Early 2000s MTV Music Videos",
+    -0.25
+   ],
+   [
+    "playlist",
+    "Best Of R&B MIX 90s 2000s - 2023 | Rihanna, Usher, Chris Brown, Beyonce, Ne Yo, Nelly",
+    -0.25
+   ]
+  ],
+  "pick-17": [
+   [
+    "artist",
+    "The Weeknd",
+    1.12
+   ],
+   [
+    "station",
+    "Anime Pop Radio",
+    1.0
+   ],
+   [
+    "artist",
+    "The Cure",
+    0.32
+   ]
+  ],
+  "pick-18": [
+   [
+    "artist",
+    "Pink Floyd",
+    4.3
+   ],
+   [
+    "artist",
+    "Orbital",
+    1.8
+   ],
+   [
+    "artist",
+    "Wilco",
+    1.64
+   ]
+  ],
+  "pick-20": [
+   [
+    "station",
+    "French Dinner Radio",
+    3.3
+   ]
+  ],
+  "pick-21": [
+   [
+    "artist",
+    "Massive Attack & Mad Professor",
+    1.43
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ],
+   [
+    "artist",
+    "Tosca",
+    1.3
+   ]
+  ],
+  "pick-22": [
+   [
+    "artist",
+    "Massive Attack & Mad Professor",
+    1.43
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ],
+   [
+    "artist",
+    "Tosca",
+    1.3
+   ]
+  ],
+  "plan-put-on-some-jazz": [
+   [
+    "artist",
+    "Parov Stelar",
+    1.31
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ],
+   [
+    "artist",
+    "De-Phazz",
+    0.92
+   ]
+  ],
+  "inc-0930-search-deep-house-ytm": [
+   [
+    "artist",
+    "Massive Attack & Mad Professor",
+    1.43
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ],
+   [
+    "artist",
+    "Tosca",
+    1.3
+   ]
+  ],
+  "m11-some-deep-house-chill": [
+   [
+    "artist",
+    "Massive Attack & Mad Professor",
+    1.43
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ],
+   [
+    "artist",
+    "Tosca",
+    1.3
+   ]
+  ],
+  "m11-italian-music": [
+   [
+    "playlist",
+    "The Best Italian Songs of All Time 🇮🇹 | Unforgettable 70s, 80s & 90s Music Hits🎶💖",
+    0.25
+   ],
+   [
+    "playlist",
+    "ITALIAN GREATEST HITS",
+    0.25
+   ],
+   [
+    "playlist",
+    "Italian Songs",
+    0.25
+   ]
+  ],
+  "m11-deep-house": [
+   [
+    "station",
+    "Deep House Radio",
+    1.0
+   ],
+   [
+    "artist",
+    "Charles Schillings",
+    0.67
+   ],
+   [
+    "artist",
+    "Fantastic Plastic Machine",
+    0.63
+   ]
+  ],
+  "eval-play-some-jazz-on-the-sonos-move": [
+   [
+    "artist",
+    "Parov Stelar",
+    1.31
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ],
+   [
+    "artist",
+    "De-Phazz",
+    0.92
+   ]
+  ],
+  "eval-put-on-some-mellow-pink-floyd-in": [
+   [
+    "station",
+    "Pink Floyd Radio",
+    1.0
+   ],
+   [
+    "playlist",
+    "Mellow Pink Floyd",
+    0.25
+   ],
+   [
+    "playlist",
+    "Pink Floyd Mellow",
+    0.25
+   ]
+  ],
+  "eval-play-deep-chill-house-radio-from-pandora": [
+   [
+    "artist",
+    "Massive Attack & Mad Professor",
+    1.43
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ],
+   [
+    "artist",
+    "Tosca",
+    1.3
+   ]
+  ],
+  "eval-look-for-some-good-deep-house-chill": [
+   [
+    "artist",
+    "Massive Attack & Mad Professor",
+    1.43
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ],
+   [
+    "artist",
+    "Tosca",
+    1.3
+   ]
+  ],
+  "eval-search-youtube-music-for-some-deep-chill": [
+   [
+    "artist",
+    "Massive Attack & Mad Professor",
+    1.43
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ],
+   [
+    "artist",
+    "Tosca",
+    1.3
+   ]
+  ],
+  "m11-jazz-music-style": [
+   [
+    "artist",
+    "Parov Stelar",
+    1.31
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ],
+   [
+    "artist",
+    "De-Phazz",
+    0.92
+   ]
+  ],
+  "m11-the-song-jazz-music": [
+   [
+    "artist",
+    "Parov Stelar",
+    1.31
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ],
+   [
+    "artist",
+    "De-Phazz",
+    0.92
+   ]
+  ],
+  "m11-some-jazz-on-the-basement-player": [
+   [
+    "artist",
+    "Parov Stelar",
+    1.31
+   ],
+   [
+    "artist",
+    "Kruder & Dorfmeister",
+    1.3
+   ],
+   [
+    "artist",
+    "De-Phazz",
+    0.92
+   ]
+  ]
+ },
+ "after": {
+  "pick-10": [
+   [
+    "station",
+    "Trip Hop Radio",
+    "pandora"
+   ],
+   [
+    "playlist",
+    "Trip Hop Radio",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Trip Hop Radio",
+    "ytmusic"
+   ]
+  ],
+  "pick-11": [
+   [
+    "station",
+    "City Pop Radio",
+    "pandora"
+   ],
+   [
+    "playlist",
+    "Japanese City Pop",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Japanese City Pop",
+    "ytmusic"
+   ]
+  ],
+  "pick-12": [
+   [
+    "station",
+    "Deep House Radio",
+    "pandora"
+   ],
+   [
+    "artist",
+    "Lilly Wood & The Prick & Robin Schulz",
+    "pandora"
+   ],
+   [
+    "artist",
+    "Bellestar & Sixth Finger",
+    "pandora"
+   ]
+  ],
+  "pick-13": [
+   [
+    "station",
+    "90s Alternative Radio",
+    "pandora"
+   ],
+   [
+    "station",
+    "90s, 2000s, Today's Hits Radio",
+    "pandora"
+   ],
+   [
+    "playlist",
+    "90's Hits - Greatest 1990's Music Hits (Best 90’s Songs Playlist)",
+    "ytmusic"
+   ]
+  ],
+  "pick-14": [
+   [
+    "playlist",
+    "90s & 00s Pop Rock Music Hits Playlist - Greatest 1990's & 2000's Pop Rock Songs",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Alternative Rock Mix 90s 2000s - Best Alternative Rock Songs of the 90s and 2000s (Alt Rock Hits)",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "The Ultimate Late 90s and Early 2000s MTV Music Videos",
+    "ytmusic"
+   ]
+  ],
+  "pick-17": [
+   [
+    "station",
+    "Anime Pop Radio",
+    "pandora"
+   ],
+   [
+    "playlist",
+    "anime pop",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Anime Pop",
+    "ytmusic"
+   ]
+  ],
+  "pick-18": [
+   [
+    "station",
+    "Pink Floyd Radio",
+    "pandora"
+   ],
+   [
+    "station",
+    "Orbital Radio",
+    "pandora"
+   ],
+   [
+    "station",
+    "Wilco Radio",
+    "pandora"
+   ]
+  ],
+  "pick-20": [
+   [
+    "station",
+    "French Dinner Radio",
+    "pandora"
+   ]
+  ],
+  "pick-21": [
+   [
+    "station",
+    "Lo-Fi Chill Radio",
+    "pandora"
+   ],
+   [
+    "playlist",
+    "📚 Lofi / Chill Hop / Study Beats",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Lo-fi Chillhop",
+    "ytmusic"
+   ]
+  ],
+  "pick-22": [
+   [
+    "playlist",
+    "Chill hop",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Chill hop",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Chill Hop",
+    "ytmusic"
+   ]
+  ],
+  "plan-put-on-some-jazz": [
+   [
+    "station",
+    "Parov Stelar Radio",
+    "pandora"
+   ],
+   [
+    "station",
+    "Kruder & Dorfmeister Radio",
+    "pandora"
+   ],
+   [
+    "artist",
+    "De-Phazz",
+    "filesystem_local"
+   ]
+  ],
+  "inc-0930-search-deep-house-ytm": [
+   [
+    "playlist",
+    "Deep House 2026",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Ibiza Summer Deep House Mix 2026",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Best Deep House Music Playlist 2025 | Chill & Relaxing Deep House Mix",
+    "ytmusic"
+   ]
+  ],
+  "m11-some-deep-house-chill": [
+   [
+    "artist",
+    "Massive Attack & Mad Professor",
+    "filesystem_local"
+   ],
+   [
+    "station",
+    "Kruder & Dorfmeister Radio",
+    "pandora"
+   ],
+   [
+    "station",
+    "Tosca Radio",
+    "pandora"
+   ]
+  ],
+  "m11-italian-music": [
+   [
+    "playlist",
+    "The Best Italian Songs of All Time 🇮🇹 | Unforgettable 70s, 80s & 90s Music Hits🎶💖",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "ITALIAN GREATEST HITS",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Italian Songs",
+    "ytmusic"
+   ]
+  ],
+  "m11-deep-house": [
+   [
+    "station",
+    "Deep House Radio",
+    "pandora"
+   ],
+   [
+    "artist",
+    "Lilly Wood & The Prick & Robin Schulz",
+    "pandora"
+   ],
+   [
+    "artist",
+    "Bellestar & Sixth Finger",
+    "pandora"
+   ]
+  ],
+  "eval-play-some-jazz-on-the-sonos-move": [
+   [
+    "station",
+    "Parov Stelar Radio",
+    "pandora"
+   ],
+   [
+    "station",
+    "Kruder & Dorfmeister Radio",
+    "pandora"
+   ],
+   [
+    "artist",
+    "De-Phazz",
+    "filesystem_local"
+   ]
+  ],
+  "eval-put-on-some-mellow-pink-floyd-in": [
+   [
+    "station",
+    "Pink Floyd Radio",
+    "pandora"
+   ],
+   [
+    "playlist",
+    "Mellow Pink Floyd",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Pink Floyd Mellow",
+    "ytmusic"
+   ]
+  ],
+  "eval-play-deep-chill-house-radio-from-pandora": [
+   [
+    "station",
+    "Kruder & Dorfmeister Radio",
+    "pandora"
+   ],
+   [
+    "station",
+    "Tosca Radio",
+    "pandora"
+   ],
+   [
+    "station",
+    "Thievery Corporation Radio",
+    "pandora"
+   ]
+  ],
+  "eval-look-for-some-good-deep-house-chill": [
+   [
+    "playlist",
+    "Deep House 2026",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Ibiza Summer Deep House Mix 2026",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Best Deep House Music Playlist 2025 | Chill & Relaxing Deep House Mix",
+    "ytmusic"
+   ]
+  ],
+  "eval-search-youtube-music-for-some-deep-chill": [
+   [
+    "playlist",
+    "Deep House 2026",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Ibiza Summer Deep House Mix 2026",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "Best Deep House Music Playlist 2025 | Chill & Relaxing Deep House Mix",
+    "ytmusic"
+   ]
+  ],
+  "m11-jazz-music-style": [
+   [
+    "station",
+    "Parov Stelar Radio",
+    "pandora"
+   ],
+   [
+    "station",
+    "Kruder & Dorfmeister Radio",
+    "pandora"
+   ],
+   [
+    "artist",
+    "De-Phazz",
+    "filesystem_local"
+   ]
+  ],
+  "m11-the-song-jazz-music": [
+   [
+    "station",
+    "Parov Stelar Radio",
+    "pandora"
+   ],
+   [
+    "station",
+    "Kruder & Dorfmeister Radio",
+    "pandora"
+   ],
+   [
+    "artist",
+    "De-Phazz",
+    "filesystem_local"
+   ]
+  ],
+  "m11-some-jazz-on-the-basement-player": [
+   [
+    "station",
+    "Parov Stelar Radio",
+    "pandora"
+   ],
+   [
+    "station",
+    "Kruder & Dorfmeister Radio",
+    "pandora"
+   ],
+   [
+    "artist",
+    "De-Phazz",
+    "filesystem_local"
+   ]
+  ]
+ }
+}

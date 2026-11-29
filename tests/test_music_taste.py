@@ -260,9 +260,11 @@ def test_genre_phrase(text, phrase):
 
 
 def test_genre_terms_use_the_households_meaning():
+    """The phrase first (it is always searched, M46 ruling 1a), then the
+    household's meaning."""
     doc = taste.validate({"genres": {"chill": ["deep house", "downtempo"]}})
-    assert taste.genre_terms("chill", doc) == ["deep house", "downtempo", "chill"]
-    assert taste.genre_terms("deep chill", doc) == ["deep house", "downtempo", "deep chill"]
+    assert taste.genre_terms("chill", doc) == ["chill", "deep house", "downtempo"]
+    assert taste.genre_terms("deep chill", doc) == ["deep chill", "deep house", "downtempo"]
     assert taste.genre_terms("jazz", doc) == ["jazz"]
 
 

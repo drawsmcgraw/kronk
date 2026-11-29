@@ -611,7 +611,11 @@ def wait_for_trace(trace_id: str, timeout: float = 30) -> list[dict] | None:
     return convert.flat_spans(tempo_trace(trace_id) or {}) or None
 
 
-def bench_verdict(text: str, ks: list[dict]) -> dict:
+def bench_verdict(text: str, ks: list[dict], expect_pick: dict | None = None) -> dict:
+    """The played-against-asked verdict from the dev trace. `expect_pick`
+    (a corpus row's expect.pick, work item M46: {kind, provider}) is
+    compared with the dry-run span's music.pick_kind / music.pick_provider:
+    `pick_ok` true when every field it names matches."""
     dry = [s for s in ks if s["name"] == "music.dry_run"]
     if not dry:
         played = any(s["name"] == "tool.play_music" for s in ks)
@@ -626,6 +630,12 @@ def bench_verdict(text: str, ks: list[dict]) -> dict:
     mt = "genre" if genre else "radio" if station else (d.get("music.resolved_type") or d.get("music.would_media_type"))
     name, artist = d.get("music.resolved_name"), d.get("music.resolved_artist")
     out = {"media_type": mt, "resolved_name": name, "resolved_artist": artist, "station": station}
+    if d.get("music.pick_kind") is not None:
+        out["pick"] = {"kind": d.get("music.pick_kind"), "provider": d.get("music.pick_provider")}
+    if expect_pick:
+        got = out.get("pick") or {}
+        out["pick_expected"] = dict(expect_pick)
+        out["pick_ok"] = all(got.get(k) == v for k, v in expect_pick.items())
     if mt in convert.NAMED_VERDICT_TYPES:
         out["verdict"] = mt
     elif not name:
@@ -693,18 +703,21 @@ def bench(args) -> int:
                    "origin_area": (row.get("origin") or {}).get("area"),
                    "latency_s": latency, "reply": reply[:300], "trace_id": kev["trace_id"],
                    "rule": f"{kev['route']}/{kev['rule']}", "tools": kev["tools"],
-                   "expect": {k: row["expect"].get(k) for k in ("media_type", "kind", "name") if row["expect"].get(k)},
+                   "expect": {k: row["expect"].get(k) for k in ("media_type", "kind", "name", "pick")
+                              if row["expect"].get(k)},
                    "window": [t_start, t_end]}
             ks = wait_for_trace(kev["trace_id"]) if kev["trace_id"] else None
             if ks:
                 p = _pipeline_span(ks)
                 rec["stages"] = kronk_stages(ks, p["start_s"])
-                rec["verdict"] = bench_verdict(row["text"], ks)
+                rec["verdict"] = bench_verdict(row["text"], ks, row["expect"].get("pick"))
             else:
                 rec["stages"] = []
                 rec["verdict"] = {"verdict": None, "reason": "no trace" if not kev["trace_id"] else "trace not in Tempo"}
             result["runs"].append(rec)
             v = rec["verdict"].get("verdict") or rec["verdict"].get("reason")
+            if "pick_ok" in rec["verdict"]:
+                v = f"{v}, pick {'ok' if rec['verdict']['pick_ok'] else 'WRONG'} {rec['verdict'].get('pick')}"
             print(f"  {row['id']:40s} {latency:5.1f}s  {rec['rule']:22s} verdict {v}")
             after = vr.player_snapshot(token)
             changed = vr.snapshot_diff(ma_before, {e: after.get(e) for e in ma_before})
@@ -732,6 +745,7 @@ def bench_summary(runs: list[dict]) -> dict:
     stages: dict[str, list] = {}
     llm: dict[str, list] = {"prompt_ms": [], "predicted_ms": [], "prompt_n": [], "cache_n": []}
     verdicts: dict[str, int] = {}
+    picks: dict[str, int] = {}          # rows with expect.pick: the pick matched or not (M46)
     for r in runs:
         for s in r.get("stages") or []:
             stages.setdefault(s["stage"], []).append(s["ms"])
@@ -742,6 +756,9 @@ def bench_summary(runs: list[dict]) -> dict:
                     llm[k].append(s["timings"][k])
         v = (r.get("verdict") or {}).get("verdict") or f"none: {(r.get('verdict') or {}).get('reason')}"
         verdicts[v] = verdicts.get(v, 0) + 1
+        if "pick_ok" in (r.get("verdict") or {}):
+            k = "ok" if r["verdict"]["pick_ok"] else "wrong"
+            picks[k] = picks.get(k, 0) + 1
     # rows by the corpus row's own area, reported apart (M43 scope 9: office rows keep
     # satellite1, unavailable on dev; rows with no area take --no-area-room when given)
     by_area: dict[str, dict] = {}
@@ -757,7 +774,7 @@ def bench_summary(runs: list[dict]) -> dict:
         b["latency_s"] = dist(b.pop("_lat"))
     return {"rows": len(runs), "latency_s": dist([r.get("latency_s") for r in runs]),
             "stages": {k: dist(v) for k, v in stages.items()},
-            "llm_timings": {k: dist(v) for k, v in llm.items()}, "verdicts": verdicts,
+            "llm_timings": {k: dist(v) for k, v in llm.items()}, "verdicts": verdicts, "expect_pick": picks,
             "by_origin_area": dict(sorted(by_area.items())),
             "overlapped_production": sum(1 for r in runs if r.get("overlapped_production"))}
 

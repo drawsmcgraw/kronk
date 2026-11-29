@@ -682,7 +682,13 @@
    "pick": {
     "label": "Mushroom Jazz Radio",
     "phrase": "jazz",
-    "kind": "station"
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "jazz"
+    ],
+    "named": null
    }
   },
   "ma_reads": [
@@ -861,23 +867,31 @@
    "targets": [
     "media_player.home_assistant_voice_0ac919_pe_01"
    ],
-   "detail": "Dry run: would play Deep House Radio, for deep house chill, on the Kitchen speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play Deep House 2026, for deep house chill, on the Kitchen speaker. Nothing was sent to the speaker.",
    "would_play": {
-    "media_id": "library://radio/280",
-    "media_type": "radio",
+    "media_id": "ytmusic--kGmHoQDn://playlist/VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+    "media_type": "playlist",
     "enqueue": "replace"
    },
    "pick": {
-    "label": "Deep House Radio",
+    "label": "Deep House 2026",
     "phrase": "deep house chill",
-    "kind": "station"
+    "kind": "playlist",
+    "provider": "ytmusic",
+    "source": "search",
+    "terms": [
+     "deep house chill",
+     "deep house",
+     "downtempo"
+    ],
+    "named": "ytmusic"
    }
   },
   "ma_reads": [
    [
     "music/search",
     {
-     "search_query": "deep house",
+     "search_query": "deep house chill",
      "media_types": [
       "playlist"
      ],
@@ -887,7 +901,7 @@
    [
     "music/search",
     {
-     "search_query": "deep house",
+     "search_query": "deep house chill",
      "media_types": [
       "radio"
      ],
@@ -897,7 +911,7 @@
    [
     "music/search",
     {
-     "search_query": "downtempo",
+     "search_query": "deep house",
      "media_types": [
       "playlist"
      ],
@@ -907,7 +921,7 @@
    [
     "music/search",
     {
-     "search_query": "downtempo",
+     "search_query": "deep house",
      "media_types": [
       "radio"
      ],
@@ -1418,7 +1432,13 @@
    "pick": {
     "label": "Mushroom Jazz Radio",
     "phrase": "jazz",
-    "kind": "station"
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "jazz"
+    ],
+    "named": null
    }
   },
   "ma_reads": [
@@ -1468,14 +1488,22 @@
    "pick": {
     "label": "Deep House Radio",
     "phrase": "deep house chill",
-    "kind": "station"
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "deep house chill",
+     "deep house",
+     "downtempo"
+    ],
+    "named": null
    }
   },
   "ma_reads": [
    [
     "music/search",
     {
-     "search_query": "deep house",
+     "search_query": "deep house chill",
      "media_types": [
       "playlist"
      ],
@@ -1485,7 +1513,7 @@
    [
     "music/search",
     {
-     "search_query": "deep house",
+     "search_query": "deep house chill",
      "media_types": [
       "radio"
      ],
@@ -1495,7 +1523,7 @@
    [
     "music/search",
     {
-     "search_query": "downtempo",
+     "search_query": "deep house",
      "media_types": [
       "playlist"
      ],
@@ -1505,7 +1533,7 @@
    [
     "music/search",
     {
-     "search_query": "downtempo",
+     "search_query": "deep house",
      "media_types": [
       "radio"
      ],
@@ -1538,7 +1566,13 @@
    "pick": {
     "label": "italian cooking music",
     "phrase": "italian",
-    "kind": "playlist"
+    "kind": "playlist",
+    "provider": "ytmusic",
+    "source": "search",
+    "terms": [
+     "italian"
+    ],
+    "named": null
    }
   },
   "ma_reads": [
@@ -1588,7 +1622,13 @@
    "pick": {
     "label": "Deep House Radio",
     "phrase": "deep house",
-    "kind": "station"
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "deep house"
+    ],
+    "named": null
    }
   },
   "ma_reads": [
@@ -1898,7 +1938,13 @@
    "pick": {
     "label": "Mushroom Jazz Radio",
     "phrase": "jazz",
-    "kind": "station"
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "jazz"
+    ],
+    "named": null
    }
   },
   "ma_reads": [
@@ -3167,23 +3213,31 @@
    "targets": [
     "media_player.satellite1_d8d1bc"
    ],
-   "detail": "Dry run: would play Deep House Radio, for deep house chill, on the Office speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play Deep House 2026, for deep house chill, on the Office speaker. Nothing was sent to the speaker.",
    "would_play": {
-    "media_id": "library://radio/280",
-    "media_type": "radio",
+    "media_id": "ytmusic--kGmHoQDn://playlist/VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+    "media_type": "playlist",
     "enqueue": "replace"
    },
    "pick": {
-    "label": "Deep House Radio",
+    "label": "Deep House 2026",
     "phrase": "deep house chill",
-    "kind": "station"
+    "kind": "playlist",
+    "provider": "ytmusic",
+    "source": "search",
+    "terms": [
+     "deep house chill",
+     "deep house",
+     "downtempo"
+    ],
+    "named": "ytmusic"
    }
   },
   "ma_reads": [
    [
     "music/search",
     {
-     "search_query": "deep house",
+     "search_query": "deep house chill",
      "media_types": [
       "playlist"
      ],
@@ -3193,7 +3247,7 @@
    [
     "music/search",
     {
-     "search_query": "deep house",
+     "search_query": "deep house chill",
      "media_types": [
       "radio"
      ],
@@ -3203,7 +3257,7 @@
    [
     "music/search",
     {
-     "search_query": "downtempo",
+     "search_query": "deep house",
      "media_types": [
       "playlist"
      ],
@@ -3213,7 +3267,7 @@
    [
     "music/search",
     {
-     "search_query": "downtempo",
+     "search_query": "deep house",
      "media_types": [
       "radio"
      ],
@@ -3237,23 +3291,31 @@
    "targets": [
     "media_player.satellite1_d8d1bc"
    ],
-   "detail": "Dry run: would play Deep House Radio, for deep chill house, on the Office speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play Deep House 2026, for deep chill house, on the Office speaker. Nothing was sent to the speaker.",
    "would_play": {
-    "media_id": "library://radio/280",
-    "media_type": "radio",
+    "media_id": "ytmusic--kGmHoQDn://playlist/VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+    "media_type": "playlist",
     "enqueue": "replace"
    },
    "pick": {
-    "label": "Deep House Radio",
+    "label": "Deep House 2026",
     "phrase": "deep chill house",
-    "kind": "station"
+    "kind": "playlist",
+    "provider": "ytmusic",
+    "source": "search",
+    "terms": [
+     "deep chill house",
+     "deep house",
+     "downtempo"
+    ],
+    "named": "ytmusic"
    }
   },
   "ma_reads": [
    [
     "music/search",
     {
-     "search_query": "deep house",
+     "search_query": "deep chill house",
      "media_types": [
       "playlist"
      ],
@@ -3263,7 +3325,7 @@
    [
     "music/search",
     {
-     "search_query": "deep house",
+     "search_query": "deep chill house",
      "media_types": [
       "radio"
      ],
@@ -3273,7 +3335,7 @@
    [
     "music/search",
     {
-     "search_query": "downtempo",
+     "search_query": "deep house",
      "media_types": [
       "playlist"
      ],
@@ -3283,7 +3345,7 @@
    [
     "music/search",
     {
-     "search_query": "downtempo",
+     "search_query": "deep house",
      "media_types": [
       "radio"
      ],
@@ -3680,7 +3742,13 @@
    "pick": {
     "label": "Deep House Radio",
     "phrase": "deep house",
-    "kind": "station"
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "deep house"
+    ],
+    "named": null
    }
   },
   "ma_reads": [
@@ -3732,7 +3800,13 @@
    "pick": {
     "label": "Mushroom Jazz Radio",
     "phrase": "jazz",
-    "kind": "station"
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "jazz"
+    ],
+    "named": null
    }
   },
   "ma_reads": [
@@ -3785,7 +3859,13 @@
    "pick": {
     "label": "Mushroom Jazz Radio",
     "phrase": "jazz",
-    "kind": "station"
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "jazz"
+    ],
+    "named": null
    }
   },
   "ma_reads": [
@@ -4310,7 +4390,13 @@
    "pick": {
     "label": "Mushroom Jazz Radio",
     "phrase": "jazz",
-    "kind": "station"
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "jazz"
+    ],
+    "named": null
    }
   },
   "ma_reads": [
@@ -4617,7 +4703,13 @@
    "pick": {
     "label": "Mushroom Jazz Radio",
     "phrase": "jazz",
-    "kind": "station"
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "jazz"
+    ],
+    "named": null
    }
   },
   "ma_reads": [
@@ -4904,6 +4996,180 @@
      "search_query": "Dancing in the Dark",
      "media_types": [
       "track"
+     ],
+     "limit": 10
+    }
+   ]
+  ]
+ },
+ "inc-1129-search-ytm-chill-hop": {
+  "request": {
+   "query": "chill hop",
+   "said": "Search YouTube Music for some chill hop.",
+   "kind": "genre",
+   "origin_area": "Kitchen",
+   "origin_device": "e0949788663255952ce7778975527882"
+  },
+  "status": 200,
+  "answer": {
+   "status": "dry_run",
+   "dry_run": true,
+   "action": "play",
+   "player": "the Kitchen speaker",
+   "targets": [
+    "media_player.home_assistant_voice_0ac919_pe_01"
+   ],
+   "detail": "Dry run: would play Chill hop, for chill hop, on the Kitchen speaker. Nothing was sent to the speaker.",
+   "would_play": {
+    "media_id": "ytmusic--kGmHoQDn://playlist/VLPL83WAEO9VHHXqX4HnBtw0dmOLW7nEdFBy",
+    "media_type": "playlist",
+    "enqueue": "replace"
+   },
+   "pick": {
+    "label": "Chill hop",
+    "phrase": "chill hop",
+    "kind": "playlist",
+    "provider": "ytmusic",
+    "source": "search",
+    "terms": [
+     "chill hop"
+    ],
+    "named": "ytmusic"
+   }
+  },
+  "ma_reads": [
+   [
+    "music/search",
+    {
+     "search_query": "chill hop",
+     "media_types": [
+      "playlist"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "chill hop",
+     "media_types": [
+      "radio"
+     ],
+     "limit": 10
+    }
+   ]
+  ]
+ },
+ "inc-1129-search-ytm-lofi-chill-hop-radio": {
+  "request": {
+   "query": "lo-fi chill hop",
+   "said": "Search YouTube music for some lo-fi chill hop and start a radio station based on that.",
+   "kind": "genre",
+   "origin_area": "Kitchen",
+   "origin_device": "e0949788663255952ce7778975527882"
+  },
+  "status": 200,
+  "answer": {
+   "status": "dry_run",
+   "dry_run": true,
+   "action": "play",
+   "player": "the Kitchen speaker",
+   "targets": [
+    "media_player.home_assistant_voice_0ac919_pe_01"
+   ],
+   "detail": "Dry run: would play 📚 Lofi / Chill Hop / Study Beats, for lo fi chill hop, on the Kitchen speaker. Nothing was sent to the speaker.",
+   "would_play": {
+    "media_id": "ytmusic--kGmHoQDn://playlist/VLPL3WxO0HXyeYuK3p-6AvOFbHgwmS9PTOSp",
+    "media_type": "playlist",
+    "enqueue": "replace"
+   },
+   "pick": {
+    "label": "📚 Lofi / Chill Hop / Study Beats",
+    "phrase": "lo fi chill hop",
+    "kind": "playlist",
+    "provider": "ytmusic",
+    "source": "search",
+    "terms": [
+     "lo fi chill hop"
+    ],
+    "named": "ytmusic"
+   }
+  },
+  "ma_reads": [
+   [
+    "music/search",
+    {
+     "search_query": "lo fi chill hop",
+     "media_types": [
+      "playlist"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "lo fi chill hop",
+     "media_types": [
+      "radio"
+     ],
+     "limit": 10
+    }
+   ]
+  ]
+ },
+ "inc-1108-play-some-anime-pop": {
+  "request": {
+   "query": "anime pop",
+   "said": "play some anime pop",
+   "kind": "genre",
+   "origin_area": "Kitchen",
+   "origin_device": "e0949788663255952ce7778975527882"
+  },
+  "status": 200,
+  "answer": {
+   "status": "dry_run",
+   "dry_run": true,
+   "action": "play",
+   "player": "the Kitchen speaker",
+   "targets": [
+    "media_player.home_assistant_voice_0ac919_pe_01"
+   ],
+   "detail": "Dry run: would play Anime Pop Radio, for anime pop, on the Kitchen speaker. Nothing was sent to the speaker.",
+   "would_play": {
+    "media_id": "library://radio/253",
+    "media_type": "radio",
+    "enqueue": "replace"
+   },
+   "pick": {
+    "label": "Anime Pop Radio",
+    "phrase": "anime pop",
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "anime pop"
+    ],
+    "named": null
+   }
+  },
+  "ma_reads": [
+   [
+    "music/search",
+    {
+     "search_query": "anime pop",
+     "media_types": [
+      "playlist"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "anime pop",
+     "media_types": [
+      "radio"
      ],
      "limit": 10
     }

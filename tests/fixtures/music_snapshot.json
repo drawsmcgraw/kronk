@@ -13855,6 +13855,518 @@
 "playlists": [],
 "radio": []
 },
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"playlist\"], \"search_query\": \"anime pop\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLIW1UqILQWdF05_ZmZf5PlqL4Op4dMuzI",
+"name": "anime pop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLIW1UqILQWdF05_ZmZf5PlqL4Op4dMuzI",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLXaubs_9x1p2xGhx0rNyMhVbdiwv7SGNI",
+"name": "Anime Pop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLXaubs_9x1p2xGhx0rNyMhVbdiwv7SGNI",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLfIRnNciw5lM_D0ZWdocX__x9hL8p_5Lp",
+"name": "Anime Pop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLfIRnNciw5lM_D0ZWdocX__x9hL8p_5Lp",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLaodxkj-4NkSJ3vCfuFytfP29lgH3Eb1S",
+"name": "Best J-pop/Anime Songs Playlist 2026",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLaodxkj-4NkSJ3vCfuFytfP29lgH3Eb1S",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPL4qB8g9kfv7bifamSXFmNtPEuJ69giCMH",
+"name": "Top 100 Anime Openings 2000-2009",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPL4qB8g9kfv7bifamSXFmNtPEuJ69giCMH",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLxA687tYuMWjRmMc6B3eccQb_WY7mQHTk",
+"name": "Best Anime Openings/Endings",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLxA687tYuMWjRmMc6B3eccQb_WY7mQHTk",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLWcHjIkf-doX3D0Eydey__G2XbFYqt4cj",
+"name": "Jap anime pop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLWcHjIkf-doX3D0Eydey__G2XbFYqt4cj",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLCNTGoxz9j8bBQk9_A2I9mNCZFB40mOEj",
+"name": "Anime Openings That Always Slap",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLCNTGoxz9j8bBQk9_A2I9mNCZFB40mOEj",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLZBnT22Qq8k_NvCMPypaC3d1Bb5T08YlB",
+"name": "Anime-POP",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLZBnT22Qq8k_NvCMPypaC3d1Bb5T08YlB",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLWWA-yUeKqtTUODf2L7pviT9u95KQ_KGH",
+"name": "J-POP / Anime-Pop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLWWA-yUeKqtTUODf2L7pviT9u95KQ_KGH",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+}
+],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"playlist\"], \"search_query\": \"chill hop\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPL83WAEO9VHHXqX4HnBtw0dmOLW7nEdFBy",
+"name": "Chill hop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPL83WAEO9VHHXqX4HnBtw0dmOLW7nEdFBy",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLs9kPJdX5liwfI-dZQGLyqpU0bnLDk-Mg",
+"name": "Chill hop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLs9kPJdX5liwfI-dZQGLyqpU0bnLDk-Mg",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPL4VzU_83CWpK6g7pOmKBj-c3BC0RC4jse",
+"name": "Chill Hop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPL4VzU_83CWpK6g7pOmKBj-c3BC0RC4jse",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLzsvWo0FIQVuyqM6lHzkn_G-yz0dFfbZ6",
+"name": "Chill Hop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLzsvWo0FIQVuyqM6lHzkn_G-yz0dFfbZ6",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLVfI3adoR_OO_cWfxNzQ_sUEc6q0ohJqK",
+"name": "Chill hop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLVfI3adoR_OO_cWfxNzQ_sUEc6q0ohJqK",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLcLmxyaAHyS-mXDsiR2FikqYDxj5RMUxJ",
+"name": "Chill Hop Malayalam Songs",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLcLmxyaAHyS-mXDsiR2FikqYDxj5RMUxJ",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPL7JscgfWLSQVnR9uEtnKuDLt3Ecii0CwL",
+"name": "Chill with Chillhop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPL7JscgfWLSQVnR9uEtnKuDLt3Ecii0CwL",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLbyBNtE9s6Lc5iFT3iJTYuddITJ09uyAy",
+"name": "Chill hop essentials",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLbyBNtE9s6Lc5iFT3iJTYuddITJ09uyAy",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLrt9ooguKAGDOgWkMRRvrzG4W2MXrK85e",
+"name": "Chill-Hop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLrt9ooguKAGDOgWkMRRvrzG4W2MXrK85e",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLB9uINTSoeMk58ju9D6fnGyWCL1wwWAiK",
+"name": "Chill Hop Playlist",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLB9uINTSoeMk58ju9D6fnGyWCL1wwWAiK",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+}
+],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"playlist\"], \"search_query\": \"deep chill house\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+"name": "Deep House 2026",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLYufvrX4Wak6bMmF0p4nOQ6peQHE2IVxq",
+"name": "Ibiza Summer Deep House Mix 2026",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLYufvrX4Wak6bMmF0p4nOQ6peQHE2IVxq",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPL6IsV4LCPZE-ZNJijNTTZ3YUXqyy9DpBR",
+"name": "Best Deep House Music Playlist 2025 | Chill & Relaxing Deep House Mix",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPL6IsV4LCPZE-ZNJijNTTZ3YUXqyy9DpBR",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLSr_oFUba1jt_MujQWVcOzP0n2RNwi1aO",
+"name": "Chill House 2025",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLSr_oFUba1jt_MujQWVcOzP0n2RNwi1aO",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLTRU2u_bXJopqmr-9ZK5fayhCzH_BdWjG",
+"name": "Deep House 2026 - Chill Out Music, Ambient, Chillout Lounge, Relaxing Music 2027",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLTRU2u_bXJopqmr-9ZK5fayhCzH_BdWjG",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLhdfViUK4Uz4V4mcT7pvv8oElSwqKRFN4",
+"name": "SUMMER LOVE MIX 2019 🌴 Best Of Deep House Sessions Music Chill Out Mix",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLhdfViUK4Uz4V4mcT7pvv8oElSwqKRFN4",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLasM3aOYWdc2nkTmBLTBd-9NxMtQy6j37",
+"name": "Oriental deep house",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLasM3aOYWdc2nkTmBLTBd-9NxMtQy6j37",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLBtHXHTwTvCPQh4agq6Q21ueenp5lHo--",
+"name": "Ethnic Deep House & Ethno Deep House (Best Mix & Tracks) [Cafe De Anatolia, Desert Music, Glass Beams, Desert Rose]",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLBtHXHTwTvCPQh4agq6Q21ueenp5lHo--",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLqHOz7U-goBdE4_FmlPPws6byvT0T8kwp",
+"name": "Jazz House Series",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLqHOz7U-goBdE4_FmlPPws6byvT0T8kwp",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLHCTcP3PyPVpDScOHQ8Psy5yUwaAdMCn3",
+"name": "Ibiza Summer Mix 2024 🌊 The Best Of Vocal Deep House Music Mix 2024🌊 Chillout Lounge",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLHCTcP3PyPVpDScOHQ8Psy5yUwaAdMCn3",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+}
+],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"playlist\"], \"search_query\": \"deep house chill\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+"name": "Deep House 2026",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLSr_oFUba1jvgGaKhqcnEajazLQy-qydV",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLYufvrX4Wak6bMmF0p4nOQ6peQHE2IVxq",
+"name": "Ibiza Summer Deep House Mix 2026",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLYufvrX4Wak6bMmF0p4nOQ6peQHE2IVxq",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLqHOz7U-goBdE4_FmlPPws6byvT0T8kwp",
+"name": "Jazz House Series",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLqHOz7U-goBdE4_FmlPPws6byvT0T8kwp",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPL6IsV4LCPZE-ZNJijNTTZ3YUXqyy9DpBR",
+"name": "Best Deep House Music Playlist 2025 | Chill & Relaxing Deep House Mix",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPL6IsV4LCPZE-ZNJijNTTZ3YUXqyy9DpBR",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLfkTMEJBC-QnA1917WfweKHoVzJEnbGDr",
+"name": "Luxury Salon Music 2026 🌟💅 Deep House Covers",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLfkTMEJBC-QnA1917WfweKHoVzJEnbGDr",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLQ2fB9KJDNq5JWI51TwY2nlUt6h7GRC92",
+"name": "Ibiza Chill House Mix 2026 🌴",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLQ2fB9KJDNq5JWI51TwY2nlUt6h7GRC92",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLasM3aOYWdc2nkTmBLTBd-9NxMtQy6j37",
+"name": "Oriental deep house",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLasM3aOYWdc2nkTmBLTBd-9NxMtQy6j37",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLIPaB4hHh2xTLqbrvjqMhctDExTZYXUTR",
+"name": "House Covers of Popular Songs - 100 HITS",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLIPaB4hHh2xTLqbrvjqMhctDExTZYXUTR",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPL1zzrrn-Qjfnmpp0skfhQ7VsNF8G-rEy6",
+"name": "Best of Deep House 2026",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPL1zzrrn-Qjfnmpp0skfhQ7VsNF8G-rEy6",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLSr_oFUba1jt_MujQWVcOzP0n2RNwi1aO",
+"name": "Chill House 2025",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLSr_oFUba1jt_MujQWVcOzP0n2RNwi1aO",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+}
+],
+"radio": []
+},
 "[\"music/search\", {\"limit\": 10, \"media_types\": [\"playlist\"], \"search_query\": \"deep house\"}]": {
 "artists": [],
 "albums": [],
@@ -14486,6 +14998,134 @@
 "media_type": "playlist",
 "provider": "ytmusic--kGmHoQDn",
 "item_id": "VLPLtJz7e7kDkaP67S6s78ztAjjx4JbouTa-",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+}
+],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"playlist\"], \"search_query\": \"lo fi chill hop\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPL3WxO0HXyeYuK3p-6AvOFbHgwmS9PTOSp",
+"name": "📚 Lofi / Chill Hop / Study Beats",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPL3WxO0HXyeYuK3p-6AvOFbHgwmS9PTOSp",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPL_J1v8vhaQ-FXep6Tkt_JAlBsVpl8LM7z",
+"name": "Lo-fi Chillhop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPL_J1v8vhaQ-FXep6Tkt_JAlBsVpl8LM7z",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLyYQElbNHMj8cHYfBWnQ8EljeLavgFtpP",
+"name": "Lo-Fi / Chillhop Music",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLyYQElbNHMj8cHYfBWnQ8EljeLavgFtpP",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLJMKiTmRSsfOKxFgg8runUmfWltzUlVEB",
+"name": "Lofi Chillhop Lounge",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLJMKiTmRSsfOKxFgg8runUmfWltzUlVEB",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLIO6Ii4eXUMJh2_zcBSkDjY-iHVoTr_Om",
+"name": "Japanese Lofi Hip Hop 🌸️☯︎ asian / japanese lofi & chillhop Mix🌸️by LOFI MMMO",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLIO6Ii4eXUMJh2_zcBSkDjY-iHVoTr_Om",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLbdN3ygY8wx-cX8xgNPSkmcudWyS1XCkn",
+"name": "LoFi Chillhop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLbdN3ygY8wx-cX8xgNPSkmcudWyS1XCkn",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPL657HIiAP2mFZNvkFoK5wDtoYpFjDQy75",
+"name": "Lofi/Chillhop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPL657HIiAP2mFZNvkFoK5wDtoYpFjDQy75",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLwP39mX7yW91rLReQEk94QZEUJw92aeUg",
+"name": "Lofi / Chill Hop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLwP39mX7yW91rLReQEk94QZEUJw92aeUg",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLdPMgSXYMbcp0pZP-415Uj4Xrj7MoE9CK",
+"name": "Lo-Fi / Chillhop / Jazzhop",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLdPMgSXYMbcp0pZP-415Uj4Xrj7MoE9CK",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLUAtyUO0-KgyreCB6kg2rz_3qHSpnYFCY",
+"name": "Chill hop & lo-fi",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLUAtyUO0-KgyreCB6kg2rz_3qHSpnYFCY",
 "provider_mappings": [
 {
 "provider_domain": "ytmusic"
@@ -15797,6 +16437,33 @@
 "playlists": [],
 "radio": []
 },
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"anime pop\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [],
+"radio": [
+{
+"uri": "library://radio/253",
+"name": "Anime Pop Radio",
+"media_type": "radio",
+"provider": "library",
+"item_id": "253",
+"provider_mappings": [
+{
+"provider_domain": "pandora"
+}
+]
+}
+]
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"chill hop\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [],
+"radio": []
+},
 "[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"deep chill house Radio\"}]": {
 "artists": [],
 "albums": [],
@@ -15823,6 +16490,13 @@
 ]
 }
 ]
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"deep house chill\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [],
+"radio": []
 },
 "[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"deep house\"}]": {
 "artists": [],
@@ -16019,6 +16693,13 @@
 ]
 }
 ]
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"lo fi chill hop\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [],
+"radio": []
 },
 "[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"mellow pink floyd\"}]": {
 "artists": [],

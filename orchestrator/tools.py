@@ -945,7 +945,9 @@ async def _tool_play_music(client: httpx.AsyncClient, args: dict, turn: "Turn | 
             # Kronk chose this one — say what, and for what, so "not that"
             # has something to refer to.
             for_what = f", for {pick['phrase']}," if pick.get("phrase") else ""
-            return f"[Music playing: {pick['label']}{for_what} on {info.get('player')}]"
+            # A service the user named had nothing (work item M46): say so.
+            miss = f"; nothing on {pick['miss']} here" if pick.get("miss") else ""
+            return f"[Music playing: {pick['label']}{for_what} on {info.get('player')}{miss}]"
         if station := info.get("station"):
             # Radio queues always report shuffle on, so no "shuffled" here.
             lead = (f"Made a new Pandora station, {station['name']}." if station.get("created")
