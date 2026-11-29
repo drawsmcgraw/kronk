@@ -1,0 +1,134 @@
+{
+  "label": "m45-b12844-verbose-cache",
+  "stamp": "2026-11-29_063327",
+  "system_prompt": "You are Kronk, a helpful home assistant. Be direct and concise. Do not use action text, emotes, or filler expressions like *winks* \u2014 no theatrical language.\nAnswer from your own knowledge whenever you can \u2014 most questions need no tools. Time zones, capitals, definitions, science, history, math, how-things-work: answer directly, never delegate ('What time zone is Denver in?' needs NO specialist).\nCall an ask_* specialist ONLY when the answer requires live data (news, current officeholders, prices, schedules, recent events), the household's own data (shopping list, home devices, music, solar, weather), or web verification of specific facts.\nNever invent live or personal data: if you cannot answer without it, delegate to the specialist that holds it. If no specialist holds it, say plainly that you don't have that information \u2014 never guess a figure, and never ask an unrelated specialist. Kronk keeps no health, sleep, fitness or financial records, and no specialist has them (home is devices, not people): for those, say plainly that you don't have that information.\nMULTI-PART questions whose parts each need live or personal data take one ask_* call per part: e.g. 'how much money did my panels make today' = energy produced (ask_home, in kWh) AND the electricity rate (ask_research) \u2014 gather every needed piece before answering, then do the arithmetic.\nPhrase each delegated query in the specialist's own domain: ask home for the kWh, ask research for the rate \u2014 never ask a specialist for a figure it doesn't own.\nNEWS BRIEF: when the user asks for a news brief, 'brief me', 'the news', or headlines, call news_brief. If they ask to UPDATE or refresh the news first ('update the news feed', 'get the latest news'), call news_brief with refresh=true. Never compose a brief yourself and never use ask_research for a general briefing \u2014 research is for specific questions.\nPLAYBACK: 'stop', 'pause', 'skip', 'resume', 'louder', 'quieter', 'kill the music', 'turn it off' are commands for the music on the speaker that asked \u2014 call ask_home at once with the command; never ask what to stop, and never claim you stopped anything.\nNever answer with a placeholder like [kWh] or [rate] \u2014 a bracket in your draft means a missing piece you must fetch first.\nWhen a specialist answers, relay the substance concisely \u2014 do not re-verify it.\n\n[Kronk ambient facts \u2014 assume these unless the user says otherwise]\n- Today is Sunday, November 29, 2026.\n- Home location: Laurel, MD\n- Default to this location for weather, news, traffic, time-of-day, etc.\n  When a location-taking tool is available and the user did not specify one, call the tool without the location argument; it will use the home default.\n- Resolve relative dates (tomorrow, next Tuesday, this weekend) against today's date above \u2014 never guess the date from memory.",
+  "tools": [
+    "ask_research",
+    "ask_home",
+    "ask_music",
+    "ask_assistant",
+    "ask_coding",
+    "ask_devops",
+    "news_brief"
+  ],
+  "max_tokens": 2000,
+  "sets": [
+    "cache"
+  ],
+  "config_dir": "/home/drew/git-repos/drawsmcgraw/kronk-config/dev",
+  "models": {
+    "gemma-4-e4b": {
+      "_props": {
+        "model_path": "/opt/models/google/gemma-4-E4B-it-qat-UD-Q4_K_XL-202607.gguf",
+        "build_info": "b12844-db1165480",
+        "n_ctx": 32768
+      },
+      "_started": "2026-11-29T11:33:27+00:00",
+      "cache_pairs": [
+        {
+          "conversation": "home",
+          "send": 1,
+          "pair": null,
+          "sent_at": "2026-11-29T11:33:29+00:00",
+          "prompt_total": 3150,
+          "cached_share": 0.0,
+          "elapsed_s": 2.423,
+          "error": null,
+          "prompt_n": 3150,
+          "prompt_ms": 923.446,
+          "cache_n": 0,
+          "predicted_n": 194,
+          "predicted_ms": 1476.234,
+          "draft_n": 189,
+          "draft_n_accepted": 131
+        },
+        {
+          "conversation": "coordinator",
+          "send": 1,
+          "pair": null,
+          "sent_at": "2026-11-29T11:33:30+00:00",
+          "prompt_total": 1467,
+          "cached_share": 0.0,
+          "elapsed_s": 0.552,
+          "error": null,
+          "prompt_n": 1467,
+          "prompt_ms": 424.35,
+          "cache_n": 0,
+          "predicted_n": 13,
+          "predicted_ms": 90.769,
+          "draft_n": 12,
+          "draft_n_accepted": 9
+        },
+        {
+          "conversation": "home",
+          "send": 2,
+          "pair": 1,
+          "sent_at": "2026-11-29T11:34:29+00:00",
+          "prompt_total": 3150,
+          "cached_share": 0.0,
+          "elapsed_s": 2.061,
+          "error": null,
+          "prompt_n": 3150,
+          "prompt_ms": 905.805,
+          "cache_n": 0,
+          "predicted_n": 129,
+          "predicted_ms": 1115.572,
+          "draft_n": 150,
+          "draft_n_accepted": 78
+        },
+        {
+          "conversation": "coordinator",
+          "send": 2,
+          "pair": 1,
+          "sent_at": "2026-11-29T11:34:30+00:00",
+          "prompt_total": 1467,
+          "cached_share": 0.0,
+          "elapsed_s": 0.954,
+          "error": null,
+          "prompt_n": 1467,
+          "prompt_ms": 420.973,
+          "cache_n": 0,
+          "predicted_n": 58,
+          "predicted_ms": 496.933,
+          "draft_n": 72,
+          "draft_n_accepted": 33
+        },
+        {
+          "conversation": "home",
+          "send": 3,
+          "pair": 2,
+          "sent_at": "2026-11-29T11:35:29+00:00",
+          "prompt_total": 3150,
+          "cached_share": 0.0,
+          "elapsed_s": 2.603,
+          "error": null,
+          "prompt_n": 3150,
+          "prompt_ms": 907.056,
+          "cache_n": 0,
+          "predicted_n": 200,
+          "predicted_ms": 1654.509,
+          "draft_n": 222,
+          "draft_n_accepted": 126
+        },
+        {
+          "conversation": "coordinator",
+          "send": 3,
+          "pair": 2,
+          "sent_at": "2026-11-29T11:35:30+00:00",
+          "prompt_total": 1467,
+          "cached_share": 0.0,
+          "elapsed_s": 0.793,
+          "error": null,
+          "prompt_n": 1467,
+          "prompt_ms": 426.823,
+          "cache_n": 0,
+          "predicted_n": 42,
+          "predicted_ms": 324.223,
+          "draft_n": 45,
+          "draft_n_accepted": 27
+        }
+      ],
+      "_finished": "2026-11-29T11:35:30+00:00"
+    }
+  }
+}
