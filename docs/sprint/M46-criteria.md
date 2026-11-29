@@ -268,3 +268,25 @@ differ.
   `music_resolve.fold` plus adjacent pairs joined, compared as sets),
   serving tags, stations and result names; `taste.py:1019`'s second test
   goes.
+
+## Rulings on the build (coordinator, 2026-11-29)
+
+`docs/sprint/M46-build.md`.
+
+- **choose's head from the household's own picks** when there are any and
+  no service is named: accepted. It keeps the 2026-10-21 rule
+  (`taste.py:994-1001`) that the strict match would otherwise break about
+  one time in three ("anime pop" drew a stranger's playlist).
+- **Station-seeded artists play their station on every genre request,**
+  including "play some music" (Pink Floyd Radio, not Pink Floyd's library
+  tracks): accepted as ruling 4b wrote it. A genre request asks for a mix;
+  a household station is one, never runs dry, and starts at p50 1.71 s to
+  playing (production radio plays, n 16). Feedback stays on the artist.
+- **Replay changes 2-10** (deep house without plain-house artists, trip hop
+  radio to Trip Hop Radio, japanese city pop and anime pop without "pop"
+  artists, lo fi chill hop to Lo-Fi Chill Radio with no service, chill hop
+  to YouTube Music, the named-service rows to that service): accepted;
+  each plays closer to what was said.
+- The three unsettled points (a "from my library" request with a
+  station-seeded artist; the shadow-only M11 path; `/dev/message` with no
+  origin needing a room): no work.
