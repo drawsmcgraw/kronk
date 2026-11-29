@@ -290,3 +290,24 @@ differ.
 - The three unsettled points (a "from my library" request with a
   station-seeded artist; the shadow-only M11 path; `/dev/message` with no
   origin needing a room): no work.
+
+## Rulings on the test (coordinator, 2026-11-29)
+
+`docs/sprint/M46-e2e.md`, ITEM PASSES, no blocker.
+
+- **F1 gets the one fix round.** Drew's own sentence ("… lo-fi chill hop
+  and start a radio station based on that") reached YouTube Music 4 of 8,
+  and once the reply said "Nothing on YouTube Music here", which is false
+  (the phrase carried "radio station"; the service had ten lofi chillhop
+  playlists for the phrase without it). A false spoken claim is tenet 6's;
+  it happens in ordinary use. Fix: on the genre path, `genre_phrase` strips
+  a trailing "radio", "station" or "radio station" as it strips "playlist"
+  and "mix" (never to an empty phrase); and "nothing on <service>" is said
+  only when that service's searches returned no results at all, otherwise
+  the reply names what played without the miss. The named-radio path's
+  resolve of "Lo-Fi Chill Radio" at 0.74 is unchanged (out of scope).
+- `eval-what-song-is-playing-in-the-kitchen` (1 fail in 5, the music agent
+  calling `play_music` for a "what's playing" question): not M46's; a
+  leftover.
+- The 6 bench rows that didn't play are model-argument flaps outside the
+  genre path (two reruns each played or failed as in m45-post): no work.
