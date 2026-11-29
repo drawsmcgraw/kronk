@@ -178,7 +178,8 @@ same change so the next deploy keeps it.
 ## Gotchas
 
 - **The interleaving cache cost is real on this build.** When llama.cpp
-  (b9611) starts a task on one slot it saves the other idle slots to its
+  (b12844; b9611 before it did the same, `docs/sprint/M45-build.md`)
+  starts a task on one slot it saves the other idle slots to its
   host-memory prompt cache and clears them. A conversation that comes back
   is restored from RAM only when the cached prompt is a full prefix of the
   new one; a partial match on gemma-4 (SWA) re-processes the whole prompt
@@ -186,7 +187,9 @@ same change so the next deploy keeps it.
   lock keeps one generation per server per process, so a request alone
   keeps its slot; two requests alternating rounds may each pay a prompt
   re-process. Measured in the two-client case, research's cache reuse did
-  not drop.
+  not drop. b12844 logs that line at info level only with `-lv 4`; at the
+  unit's default verbosity it is not in the journal (b9611 logged it as a
+  warning), so a count of zero in the journal does not mean it stopped.
 - **Two lines in the prompt changed every minute** until work item M37:
   the clock in `agents.kronk_facts` and "fetched N minutes ago" in the
   weather block. A request in a new minute re-processed the prompt from
