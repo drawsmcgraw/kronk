@@ -27,6 +27,12 @@ Conventions:
 
 ## Now — in flight
 
+- **llama.cpp b9611 to b12844 for the gemma server** *(work item M45,
+  Drew 2026-11-29)* — the model rounds are the largest slice of a music
+  request (coordinator 2,165 ms, music 1,516 ms on the first play after
+  M44); the new build is benched against b9611 on a spare port, then the
+  unit is swapped. `docs/sprint/M45-criteria.md`.
+
 - **Home Assistant major upgrade** — 2026.5.4 to 2026.11.2, the first
   major under the upgrade cadence. Waits for Drew's greenlight and a
   window: `docs/upgrades/2026-11-18.md`, `docs/runbooks/major-upgrade.md`.
@@ -155,6 +161,14 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **The play verify sees the player start at once** *(2026-11-28, work
+  item M44, with its step work item M44-step2)* — after the play call
+  returns, the verify reads the player at once and then every
+  `verify.poll_s` (0.25 s) instead of waiting a fixed second; production
+  `verify_lag` p50 1,003 ms before, 2 ms on the first spoken play after.
+  Step 1, reasoning off for the music agent, broke tool calls on llama.cpp
+  b9611 and was reverted. `docs/features/voice-music-control.md`.
+  `docs/sprint/M44-promote.md`.
 - **One music path: a music agent plans every play** *(2026-11-28, work
   item M43)* — a `music` agent (short prompt, `play_music` only, every
   round a forced tool call, code-written answers) takes every play the
