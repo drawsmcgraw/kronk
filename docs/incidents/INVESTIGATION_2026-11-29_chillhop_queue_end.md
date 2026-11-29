@@ -127,6 +127,14 @@ station based on that." to `tests/voice_corpus.jsonl`.
   (`taste.py:894-897`) accepts a tag that is a subset of the phrase, so
   "anime pop" matched every "pop" artist (Sublime, 2026-11-08, stopped).
 - The genre-path fixes are work item M46 (`docs/sprint/M46-criteria.md`).
+- 2026-11-29, M46 built (`docs/sprint/M46-build.md`), not yet promoted:
+  "chill hop" and "lo fi chill hop" no longer take chill's meaning; one
+  folded match for tags, stations and result names (all 10 YouTube Music
+  names for each phrase pass); a broader tag no longer matches ("anime
+  pop" → Anime Pop Radio); a named service leads; an artist with a
+  household station seeded on it (Tosca) plays that station. Fault 4's
+  ranking change was dropped by ruling 4a. Corpus rows added for both
+  sentences and "play some anime pop".
 
 ## What would have caught it sooner
 

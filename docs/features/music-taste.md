@@ -219,11 +219,137 @@ listens to, and Kronk learns from what happens to its picks.
    for `love`, `never` excluded), our own stations named for the genre, and
    MA search playlists/stations whose *name* carries the genre (base
    0.25–0.28, below anything the household owns; a Pandora `seed:` station
-   0.15 — playing it would create a station).
+   0.15 — playing it would create a station). The phrase and the first
+   expansion term are searched, one search per type (four searches).
 3. One of the top three plays, weighted by score; the ranked list is kept
    per speaker for three hours for "not that". A pick that won't start falls
-   to the next.
-4. Artist picks play the artist's own tracks, shuffled (see latency).
+   to the next. With a service named, the top three are that service's
+   (below); otherwise they are the household's own when it has any, so a
+   search result plays first only when the household has nothing for the
+   phrase. M46's dev check found the gap: with one household item left
+   after the strict match, "play some anime pop" drew a stranger's "anime
+   pop" playlist (0.25) over Anime Pop Radio (1.00) one time in three.
+4. Artist picks play the artist's own tracks, shuffled (see latency); an
+   artist with a household station seeded on it plays that station.
+
+The rules in steps 1–4 below are work item M46
+(`docs/sprint/M46-criteria.md`, its rulings, and
+`docs/incidents/INVESTIGATION_2026-11-29_chillhop_queue_end.md`):
+"Search YouTube Music for some chill hop" played two library tracks by
+Tosca and stopped, because "chill" inside "chill hop" took the household's
+meaning of chill, the playlist filter didn't fold "lofi"/"lo fi", and the
+named service was dropped.
+
+#### How a phrase expands (`taste.genre_terms`)
+
+The terms are the phrase first, then the household's meaning of it. A
+mapped word (`genres` in the taste file) applies when the phrase is the
+word, or holds the word anywhere except inside a longer genre of the
+vocabulary that the phrase also holds. The vocabulary is `BUILTIN_GENRES`
+(which gained `chill hop`, `chillhop`, `lofi hip hop`, `jazz hop`), the
+mapped words, and every learned tag. With `chill: [deep house, downtempo]`:
+"chill", "deep chill", "deep house chill" and "deep chill house" expand;
+"chill hop", "lo fi chill hop", "chill hop beats" do not. The phrase comes
+first because only the first two terms are searched: before M46 "chill
+hop" searched "deep house" and "downtempo" and never "chill hop".
+
+#### How names match, and the fold (`taste.carries`)
+
+One match function serves artist tags, household station names and
+search result names. Both sides are folded (`music_resolve.fold`: case,
+accents, punctuation) and split into words, and each pair of adjacent
+words is also joined, so "lofi" = "lo-fi" = "lo fi", "chillhop" = "chill
+hop", "trip-hop" = "triphop" = "trip hop", and "pop" never matches inside
+"hiphop". A name *carries* a phrase when every word of the phrase is in
+the name, alone or joined with its neighbour; order is free ("Best
+J-pop/Anime Songs" carries "anime pop").
+
+- **Artist tags and result names are strict:** the tag or name carries
+  the whole term. A broader tag no longer matches a narrower phrase:
+  "pop" is not "anime pop" (it played Sublime, 2026-11-08), and "house"
+  is not "deep house" (decided in M46: 53 house artists here, Fantastic
+  Plastic Machine among them; Deep House Radio and the 10 deep house
+  artists stay). A narrower tag still serves a broader request: a "deep
+  house" artist matches "house".
+- **Household stations match either way round** (`taste.station_matches`):
+  the station carries the term, or the term carries the station's name
+  without "Radio". A station is the household's own and named on purpose,
+  so "japanese city pop" still reaches City Pop Radio (pick 11, listened),
+  and "lo fi", "lofi" and "lo fi chill hop" reach Lo-Fi Chill Radio ahead
+  of search results (intended, ruling 2d).
+- The 10 YouTube Music names MA returns for "lo fi chill hop" and the 10
+  for "chill hop" all pass (`tests/fixtures/m46/result_names.json`; before
+  M46, 1 and 3).
+
+Artists matched through the household's own expansion keep their place:
+search results still rank below anything the household has played or
+owns (the 2026-10-21 decision, `taste.py` `PLAYLIST_BASE`). A mapped word
+never hands the pick to search results unless a service is named.
+
+#### A named service (`taste.named_service`, `taste.rank`)
+
+The service comes from the query's own hint ("… on YouTube Music",
+`normalize` → `Query.provider`), else from the user's sentence (`said`):
+only the sentence that holds the request (the first that carries the
+phrase, else the first with a request verb), never a whole transcript.
+Both read `music_resolve._PROVIDERS`, the one table: YouTube Music / YT
+Music / YouTube → `ytmusic`, Pandora, Spotify, Atlas / the NAS / my
+library → `filesystem_local`. Code reads it; the model passes no provider
+(tenet 5).
+
+With a service named, its playlists and stations lead in their own score
+order, and `choose` picks from the top three of them; for "my library",
+the library artists lead. Everything else follows in score order. A
+search result's provider is its MA provider, or for a household item
+(provider `library`) the domain in its `provider_mappings` ("Anime Pop
+Radio" → `pandora`). Household stations count as Pandora: all 50 are,
+stored with provider `library`. A Pandora `seed:` result never leads,
+even when Pandora is named (it would create a station); none came back
+from MA 2.11.0b11 in M46's 32 recorded searches. A service with nothing
+here (Spotify: no account; or no result that carries the phrase) plays the
+best other pick, and the reply says so: "Nothing on Spotify here; playing
+De-Phazz, for jazz, on the Kitchen speaker."
+
+#### Station-seeded artists (`taste.local_genre_picks`)
+
+An artist with a household Pandora station seeded on it (`artists.station`
+= 1, 18 artists in this house: Tosca, Soulfood, Kruder & Dorfmeister,
+Pink Floyd, …) plays that station instead of its own library tracks. Tosca
+had two library tracks; the queue held ten minutes and ended. The pick
+keeps the artist's score and feedback key, so the ranking and what the
+household teaches it stay with the artist; it is announced by the
+station's name ("Tosca Radio"). Other artists play as before, and MA's
+Don't Stop The Music (on for the three puck queues since 2026-11-29)
+refills a short queue. A saved Pandora station starts about as fast as a
+plain artist play: production's radio plays from 2026-11-17 to 2026-11-29
+that reached playing (n = 16, `music_stages.py report`, radio rows) took
+1.24 s p50 for the play call (0.68–4.46 s) and 1.71 s p50 from the call to
+playing (1.09–5.47 s), against 11.3 s for MA artist radio. What it cannot
+tell: under "from my library" a station-seeded library artist plays its
+Pandora station, so it does not lead there.
+
+#### Telemetry, the dry run, and the replay test
+
+The `music.genre_plan` span carries `music.phrase` and `music.terms`
+(text: only with text recording on), `music.provider_named`,
+`music.provider_miss`, and the first pick's `music.first_kind`,
+`music.first_provider` and `music.first_source` (`taste`, `search` or
+`seed`). Under `MUSIC_DRY_RUN` the answer's `pick` carries `provider`,
+`source`, `terms` and `named`, and the `music.dry_run` span carries
+`music.pick_kind` and `music.pick_provider`; `music_stages.py bench`
+compares those with a corpus row's `expect.pick` (`pick_ok`, and
+`expect_pick` counts in the summary).
+
+`tests/test_m46_genre_match.py::test_replay_of_production_phrases` runs
+every distinct phrase of production's `picks` (10, from 13 picks) and the
+13 `m45-post` genre rows through the genre plan against a fixture copy of
+the production taste rows they touch and MA search results recorded
+read-only (`tests/fixtures/m46/replay.json`), with choose's random first
+replaced by the rank order. It holds the ranking before M46 (recorded) and
+the expected one now, and prints the top three of both per phrase
+(`./scripts/run_tests.sh tests/test_m46_genre_match.py -s -k replay`). A
+change to the matching or ranking that moves a top three fails it, and the
+new list is a ruling, not a fixture refresh.
 
 ### Voice — `ha/blueprints/mass_assist_kronk.yaml` change 9
 
@@ -249,6 +375,7 @@ until then: `voice-music-control.md`, "The hand-off to Kronk"). Radio misses sta
 | Voice, loose phrasing via blueprint → Kronk | 7.6–8.1 s end to end |
 | Voice, misspelled album via blueprint → Kronk | 8.1 s |
 | Artist start: plain / artist radio | 1.0 s / 11.3 s |
+| Saved Pandora station: play call / call to playing (production, 2026-11-17 to 11-29, n = 16) | 1.24 s / 1.71 s p50 |
 
 ## Gotchas
 
@@ -295,3 +422,9 @@ until then: `voice-music-control.md`, "The hand-off to Kronk"). Radio misses sta
 - The combined-search trap: one shared limit across types quietly hid the
   album we were looking for.
 - Latency vs taste: artist radio was the better mix and 10 seconds too slow.
+- "Chill hop" is not chill: a household's word for a mood rewrote a genre
+  that happens to contain it, and the fix was a vocabulary rule, not a
+  prompt.
+- "lofi", "lo-fi", "lo fi": ten playlists named for exactly what was
+  asked, and the filter passed one. Joining adjacent words is the whole
+  fold.
