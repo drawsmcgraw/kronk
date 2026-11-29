@@ -2110,6 +2110,7 @@ async def _genre_plan(nq: "music_resolve.Query", forced: bool, area: str | None,
                   "music.terms": telemetry.text(plan["terms"], 200) if plan else None,
                   "music.provider_named": plan["provider"] if plan else None,
                   "music.provider_miss": bool(plan["miss"]) if plan and plan["provider"] else None,
+                  "music.provider_results": plan.get("provider_results") if plan and plan["provider"] else None,
                   "music.first_kind": first.kind if first else None,
                   "music.first_provider": first.provider if first else None,
                   "music.first_source": first.source if first else None})
@@ -2132,7 +2133,7 @@ async def _genre_plan_inner(nq, forced, area, readonly=False, said=None):
         want = phrase or rule or ""
         terms = taste.genre_terms(want, taste_doc, vocab) if want else []
         local = taste.local_genre_picks(terms, con, taste_doc) if con else []
-        remote = []
+        remote, results = [], []
         if terms:
             # One search per type: MA 2.11 answers a combined playlist+radio
             # search with the radio only (measured 2026-10-21, "deep house").
@@ -2148,7 +2149,12 @@ async def _genre_plan_inner(nq, forced, area, readonly=False, said=None):
             con.close()
     # A named service with nothing here: the best other pick plays and the
     # reply says so (ruling 2e: "Nothing on Spotify here; playing …").
-    miss = taste.SERVICE_NAMES.get(provider, provider) if provider and not any(
+    # "Nothing" means its searches returned no results at all. Results that
+    # matched none of the terms are not nothing: the service has the genre
+    # under other names, and the reply names what played without the miss
+    # (M46 fix round 1, F1). The span's music.provider_miss is this value.
+    found = taste.provider_results(results, provider) if provider and terms else 0
+    miss = taste.SERVICE_NAMES.get(provider, provider) if provider and not found and not any(
         taste.serves(p, provider) for p in picks) else None
     # terms are parsed from the request (and rule is the household's stated
     # taste): text, like the request itself (M12 fix 1, F2)
@@ -2157,7 +2163,8 @@ async def _genre_plan_inner(nq, forced, area, readonly=False, said=None):
                 provider, " (none of its own)" if miss else "", len(picks), picks[:4])
     if not picks:
         return None
-    return {"phrase": want, "picks": picks, "start": 0, "terms": terms, "provider": provider, "miss": miss}
+    return {"phrase": want, "picks": picks, "start": 0, "terms": terms, "provider": provider, "miss": miss,
+            "provider_results": found}
 
 
 def _another_plan(entities: list[str]) -> dict:

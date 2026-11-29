@@ -1,5 +1,5 @@
 {
- "about": "M46 replay fixture (docs/sprint/M46-criteria.md, ruling 3). Production taste rows the replay phrases touch under the matching before or after M46, the top 25 of the profile, every household station, feedback totals for those keys, the learned tag vocabulary, and MA search results recorded read-only on 2026-11-29 (music/search, limit 10, one per type). `before` is the pre-M46 code's ranking on the full production data, recorded at capture; `after` is what the test expects now.",
+ "about": "M46 replay fixture (docs/sprint/M46-criteria.md, ruling 3). Production taste rows the replay phrases touch under the matching before or after M46, the top 25 of the profile, every household station, feedback totals for those keys, the learned tag vocabulary, and MA search results recorded read-only on 2026-11-29 (music/search, limit 10, one per type). `before` is the pre-M46 code's ranking on the full production data, recorded at capture; `after` is what the test expects now. The two \"french dinner\" searches were recorded the same way on 2026-11-29 for fix round 1 (F1), when \"french dinner radio\" became the phrase \"french dinner\".",
  "taste_doc": {
   "genres": {
    "chill": [
@@ -6478,6 +6478,135 @@
      ]
     }
    ]
+  },
+  "french dinner|playlist": {
+   "playlists": [
+    {
+     "name": "French Cafe Music Vintage",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLpSvML5p0tbCkw5V4D3PXS7C5OjTsV5Pf",
+     "item_id": "VLPLpSvML5p0tbCkw5V4D3PXS7C5OjTsV5Pf",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "French Dinner Music",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPL8HN3C_2iKW74GaHDyAu_LhlOdbD_sq2E",
+     "item_id": "VLPL8HN3C_2iKW74GaHDyAu_LhlOdbD_sq2E",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "French Dinner Party",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLloxRkIwt8TMkMCUcgrjr5NKXuJwIY5gw",
+     "item_id": "VLPLloxRkIwt8TMkMCUcgrjr5NKXuJwIY5gw",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "French dinner music",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLlzEnKdi594jbIKWkp_wdH2OxmkbWxH6w",
+     "item_id": "VLPLlzEnKdi594jbIKWkp_wdH2OxmkbWxH6w",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "100 Greatest Dinner Party Songs",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLHZxM78drSdP-4Nx8oRpFhGSuML8SkKql",
+     "item_id": "VLPLHZxM78drSdP-4Nx8oRpFhGSuML8SkKql",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Music for Cooking French Style",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLrb9fJcM87JfA4xuKGqoTUXZd3Me1nO6S",
+     "item_id": "VLPLrb9fJcM87JfA4xuKGqoTUXZd3Me1nO6S",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "french cafe - background instrumental music",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLl8G6d2M37zoIHLeBVLrmfT-ke3RP8rQe",
+     "item_id": "VLPLl8G6d2M37zoIHLeBVLrmfT-ke3RP8rQe",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "French dinner music",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLZUGMlIB2xpsiHfVix5t_eJkxn28weJ7E",
+     "item_id": "VLPLZUGMlIB2xpsiHfVix5t_eJkxn28weJ7E",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "French Dinner Music",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLeKs30GHRAHU",
+     "item_id": "VLPLeKs30GHRAHU",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    },
+    {
+     "name": "Cafe music - French, Italian and Spanish",
+     "uri": "ytmusic--kGmHoQDn://playlist/VLPLioNNoBDTJN7xM8tC-z0ktFkqscg2-ey7",
+     "item_id": "VLPLioNNoBDTJN7xM8tC-z0ktFkqscg2-ey7",
+     "provider": "ytmusic--kGmHoQDn",
+     "provider_mappings": [
+      {
+       "provider_domain": "ytmusic"
+      }
+     ]
+    }
+   ]
+  },
+  "french dinner|radio": {
+   "radio": [
+    {
+     "name": "French Dinner Radio",
+     "uri": "library://radio/269",
+     "item_id": "269",
+     "provider": "library",
+     "provider_mappings": [
+      {
+       "provider_domain": "pandora"
+      }
+     ]
+    }
+   ]
   }
  },
  "cases": [
@@ -6984,18 +7113,18 @@
   "pick-10": [
    [
     "station",
-    "Trip Hop Radio",
+    "Massive Attack Radio",
     "pandora"
    ],
    [
-    "playlist",
-    "Trip Hop Radio",
-    "ytmusic"
+    "artist",
+    "Massive Attack & Mad Professor",
+    "filesystem_local"
    ],
    [
-    "playlist",
-    "Trip Hop Radio",
-    "ytmusic"
+    "station",
+    "Kruder & Dorfmeister Radio",
+    "pandora"
    ]
   ],
   "pick-11": [
@@ -7105,6 +7234,16 @@
     "station",
     "French Dinner Radio",
     "pandora"
+   ],
+   [
+    "playlist",
+    "French Dinner Music",
+    "ytmusic"
+   ],
+   [
+    "playlist",
+    "French Dinner Party",
+    "ytmusic"
    ]
   ],
   "pick-21": [

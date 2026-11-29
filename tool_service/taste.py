@@ -775,15 +775,34 @@ BUILTIN_GENRES = {
 RANDOM = __import__("random").Random()
 
 
-def genre_phrase(text: str | None) -> str:
-    """'some deep house chill music' → 'deep house chill'; 'music' → ''."""
-    s = music_resolve.fold(text)
+# A genre request that ends in "radio station" asks for something to play,
+# not for a title carrying those words: "lo fi chill hop radio station"
+# matched no YouTube Music result name, and the reply said the service had
+# nothing (M46 fix round 1, F1). A station the sentence names is decided
+# before the genre path (main.py, music_resolve.radio_name).
+_STATION_WORDS = re.compile(r"\s+(?:radio\s+station|radio|station)s?$", re.IGNORECASE)
+_STATION_ONLY = re.compile(r"(?:radio|station)s?", re.IGNORECASE)
+
+
+def _strip_generic(s: str) -> str:
     prev = None
     while s != prev:
         prev = s
         s = _FILLER.sub("", s).strip()
         s = _GENERIC.sub("", s).strip()
-    return "" if s in GENERIC_WORDS else s
+    return s
+
+
+def genre_phrase(text: str | None) -> str:
+    """'some deep house chill music' → 'deep house chill'; 'music' → '';
+    'lo fi chill hop radio station' → 'lo fi chill hop'. A trailing
+    "radio"/"station" is never stripped to an empty phrase: "music radio"
+    stays "music radio", not "play some music"."""
+    s = _strip_generic(music_resolve.fold(text))
+    if s in GENERIC_WORDS:
+        return ""
+    t = _strip_generic(_STATION_WORDS.sub("", s).strip())
+    return t if t and t not in GENERIC_WORDS and not _STATION_ONLY.fullmatch(t) else s
 
 
 # ── a stripped request (sprint M23, fix 2) ──────────────────────────────────
@@ -1134,6 +1153,13 @@ def provider_genre_picks(terms: list[str], results: list[dict | None], con: sqli
                                 base + fb.get("uri:" + uri, 0.0), mt, provider=result_provider(it),
                                 source="seed" if seed else "search")
     return list(out.values())
+
+
+def provider_results(results: list[dict | None], provider: str) -> int:
+    """How many distinct items `provider`'s searches returned, matched or
+    not. Zero is the only "nothing on <service> here" (M46 fix round 1, F1)."""
+    return len({it.get("uri") or it.get("name") for res in results for key in ("playlists", "radio")
+                for it in (res or {}).get(key) or [] if result_provider(it) == provider})
 
 
 # ── a named service (M46 scope 5, rulings 2e and 2h) ────────────────────────

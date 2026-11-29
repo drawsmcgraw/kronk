@@ -435,6 +435,102 @@ def test_the_spans_keep_text_out_with_recording_off(m46_env, ts_traced, monkeypa
     assert g["music.provider_named"] == "ytmusic" and g["music.first_kind"] == "playlist"
 
 
+# ── fix round 1, F1: "radio station" in the phrase, and the miss ────────────
+# docs/sprint/M46-criteria.md, "Rulings on the test". The model folded
+# "start a radio station based on that" into the query; no YouTube Music
+# result name carries "radio station", so the service had no picks and the
+# reply said "Nothing on YouTube Music here", which was false.
+
+F1_SAID = "Search YouTube music for some lo-fi chill hop and start a radio station based on that."
+
+
+@pytest.mark.parametrize("text, phrase", [
+    ("lo-fi chill hop radio station", "lo fi chill hop"),
+    ("lo fi chill hop radio", "lo fi chill hop"),
+    ("some jazz radio", "jazz"),
+    ("jazz stations", "jazz"),
+    ("some deep house chill music radio", "deep house chill"),
+    ("jazz playlist radio", "jazz"),
+    # never to an empty phrase, and never to a station word alone
+    ("radio", "radio"), ("station", "station"), ("radio station", "radio station"),
+    ("some music radio", "music radio"),
+    ("music", ""),
+])
+def test_genre_phrase_strips_a_trailing_radio_station(text, phrase):
+    assert taste.genre_phrase(text) == phrase
+
+
+def test_lo_fi_chill_hop_radio_station_on_youtube_music_ranks_a_ytm_playlist_first(tmp_path):
+    con = _db(tmp_path, HOUSE, HOUSE_STATIONS)
+    names = json.loads((FIXTURES / "result_names.json").read_text())
+    phrase = taste.genre_phrase("lo-fi chill hop radio station")
+    ranked, lead = _plan(con, phrase, [_ytm(names["lo fi chill hop"])], said=F1_SAID)
+    assert lead == 10 and ranked[0].kind == "playlist" and ranked[0].provider == "ytmusic"
+    assert taste.term_matches("chill hop", ranked[0].label)
+
+
+def test_jazz_radio_keeps_the_households_jazz(tmp_path):
+    con = _db(tmp_path, HOUSE, HOUSE_STATIONS)
+    ranked, lead = _plan(con, taste.genre_phrase("jazz radio"), [_ytm(["Jazz Classics", "Late Night Jazz"])])
+    assert lead == 0 and [p.label for p in ranked[:2]] == ["De-Phazz", "Miles Davis"]
+
+
+def test_provider_results_counts_every_item_of_the_service():
+    res = [_ytm(["Coffee Shop Beats", "Rainy Day"]), {"radio": [{"name": "Anime Pop Radio", "uri": "library://radio/253",
+           "provider": "library", "provider_mappings": [{"provider_domain": "pandora"}]}]}, None]
+    assert taste.provider_results(res, "ytmusic") == 2
+    assert taste.provider_results(res, "pandora") == 1
+    assert taste.provider_results(res, "spotify") == 0
+
+
+def test_dry_run_the_f1_sentence_plays_youtube_music_without_a_miss(m46_env):
+    r = _post(query="lo-fi chill hop radio station", media_type="radio", kind="genre", said=F1_SAID)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["pick"]["kind"] == "playlist" and body["pick"]["provider"] == "ytmusic"
+    assert body["pick"]["phrase"] == "lo fi chill hop" and "miss" not in body["pick"]
+    assert "Nothing on" not in body["detail"]
+
+
+def test_dry_run_jazz_radio_plays_the_households_jazz(m46_env):
+    r = _post(query="jazz radio", kind="genre")
+    body = r.json()
+    assert (body["pick"]["label"], body["pick"]["phrase"]) == ("De-Phazz", "jazz")
+
+
+def test_a_service_with_zero_results_is_a_miss(m46_env):
+    """YouTube Music named, and its searches came back empty: the miss."""
+    r = _post(query="jazz", kind="genre", said="play some jazz on YouTube Music")
+    body = r.json()
+    assert body["pick"]["miss"] == "YouTube Music"
+    assert body["detail"].startswith("Dry run: Nothing on YouTube Music here; would play De-Phazz")
+
+
+def test_a_service_with_results_that_match_nothing_is_not_a_miss(m46_env):
+    """YouTube Music answered, with names that carry no term: not "nothing
+    on YouTube Music". The reply names what played, without the miss."""
+    m46_env.search["jazz"] = _ytm(["Coffee Shop Beats", "Rainy Day Study"], "j")
+    r = _post(query="jazz", kind="genre", said="play some jazz on YouTube Music")
+    body = r.json()
+    assert body["pick"]["label"] == "De-Phazz" and "miss" not in body["pick"]
+    assert body["detail"] == ("Dry run: would play De-Phazz, for jazz, on the Kitchen speaker. "
+                              "Nothing was sent to the speaker.")
+    with patch.object(ts, "MUSIC_DRY_RUN", False):
+        info = _post(query="jazz", kind="genre", said="play some jazz on YouTube Music").json()
+    assert "miss" not in info["pick"]
+    assert ts.voice_sentence(info) == "De-Phazz, for jazz, on the Kitchen speaker."
+
+
+def test_the_span_miss_is_the_replys_miss(m46_env, ts_traced, monkeypatch):
+    monkeypatch.setattr(ts.telemetry, "RECORD_TEXT", False)
+    said = "play some jazz on YouTube Music"
+    _under_server_span(lambda: ts._genre_plan(music_resolve.normalize("jazz"), True, None, said=said))
+    m46_env.search["jazz"] = _ytm(["Coffee Shop Beats"], "j")
+    _under_server_span(lambda: ts._genre_plan(music_resolve.normalize("jazz"), True, None, said=said))
+    g = [dict(s.attributes) for s in ts_traced.get_finished_spans() if s.name == "music.genre_plan"]
+    assert [(x["music.provider_miss"], x["music.provider_results"]) for x in g] == [(True, 0), (False, 1)]
+
+
 # ── the bench compares expect.pick (ruling 1c) ──────────────────────────────
 
 def test_bench_compares_expect_pick():
