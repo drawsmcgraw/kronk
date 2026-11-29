@@ -194,3 +194,77 @@ None.
   kitchen; it should play a chillhop playlist and keep playing.
 - The next genre picks on production read from `music_taste.db` `picks`
   (outcome) and the `music.genre_plan` spans.
+
+## Rulings on the design review (coordinator, 2026-11-29)
+
+`docs/sprint/M46-review.md`. Spot-checked: `main.py:2075`
+`GENRE_SEARCH_TERMS = 2`, `taste.py:994-1001` (the 2026-10-21 decision to
+rank search results below household items), `music_resolve.py:51`
+`_PROVIDERS`. These rulings override the scope and criteria above where they
+differ.
+
+- **1a accepted.** The phrase is always searched first, then the first
+  expansion term (still two terms, four searches).
+- **1b accepted.** The unit fixture is the result names the review captured
+  for the folded phrases the code searches (`lo fi chill hop`, 10 names;
+  `chill hop`, 10 names), committed as a fixture file.
+- **1c accepted.** Corpus rows gain `expect.pick: {kind, provider}`; the
+  `music.dry_run` span gains `music.pick_kind` and `music.pick_provider`;
+  the dry-run `pick` carries `provider`; `music_stages.py bench` compares
+  `expect.pick` with the span. Layer one checks the parse only, `xfail`
+  where the parser already fails (as `inc-0930-search-deep-house-ytm`).
+- **1d accepted.** Unit tests assert on the ranked list or a seeded `rng`.
+  With a named service that has picks, `choose`'s top three come from that
+  service.
+- **1e accepted.** Criterion 3 replaces "play City Pop radio" with "play
+  some japanese city pop" and adds "play some deep house chill music".
+- **1f accepted.** `music.genre_plan` p50 within 20 ms of `m45-post` on the
+  same rows.
+- **2a accepted: the rule.** `chill hop`, `chillhop`, `lofi hip hop` and
+  `jazz hop` join `BUILTIN_GENRES`. A mapped word in a phrase expands unless
+  it sits inside a longer vocabulary genre in that phrase. "chill hop",
+  "lo fi chill hop", "chill hop beats" do not expand; "deep chill", "deep
+  house chill", "deep chill house" still do.
+- **2b accepted.** Household station names keep the subset match (a
+  station is the household's own, named on purpose); artist tags and
+  provider result names take the strict match.
+- **2c accepted.** Artists matched through the household's own expansion
+  count as carrying the phrase; a mapped word never hands the pick to
+  search results unless a service is named.
+- **2d accepted.** "lo fi" and "lofi" alone reach Lo-Fi Chill Radio (the
+  household's) ahead of search results. Intended.
+- **2e accepted.** The named service comes from `music_resolve._PROVIDERS`
+  (one table). A service with no MA provider or no picks plays the best
+  other pick and the reply says so ("Nothing on Spotify here; playing …").
+  "my library" / the NAS puts library artists first.
+- **2f accepted.** A result's provider is read from `provider_mappings`
+  when `provider` is `library`; household `stations` rows count as Pandora
+  (all 50 are), stated in a comment.
+- **2g accepted.** A `seed:` station stays last even when Pandora is named;
+  the build says whether seeds still occur on MA 2.11.0b11.
+- **2h accepted.** Named service = `nq.provider`, else the request's
+  segment of `said` (not the whole transcript).
+- **2i, 2j accepted.** See 4b for thin artists. The dry-run pick and span
+  carry the provider and the terms.
+- **3 accepted: the replay test is the guard.** A deterministic test runs
+  every distinct `picks` phrase (13) and the 13 `m45-post` genre rows
+  through old and new matching and ranking (no `choose`), against a
+  fixture copy of the taste rows they touch and recorded search results,
+  and the build report prints the top three before and after per phrase.
+  Each change is listed for the coordinator's ruling. It stands beside
+  criterion 4's bench comparison.
+- **4a accepted: scope 4 is dropped.** Scopes 1-3 fix the three sentences;
+  scope 5 covers a named service. The 2026-10-21 ranking stays
+  (`taste.py:994-1001`).
+- **4b accepted: thin artists.** Scope 6 becomes: an artist pick whose
+  taste row has `station` = 1 plays the household's station seeded on that
+  artist; other artists play as today (Don't Stop The Music now refills a
+  short queue on the pucks). No new config key: criterion 2 is dropped. The
+  start time of a saved Pandora station is read from production's existing
+  radio plays (`music_stages.py report`, radio rows) and stated in the
+  report; no dev play is made real.
+- **4c, 4d accepted.** One provider reader (`_PROVIDERS`, `nq.provider`);
+  one match function with the fold inside it (tokens after
+  `music_resolve.fold` plus adjacent pairs joined, compared as sets),
+  serving tags, stations and result names; `taste.py:1019`'s second test
+  goes.
