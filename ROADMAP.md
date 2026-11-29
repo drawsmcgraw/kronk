@@ -162,7 +162,7 @@ points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
 - **The play verify sees the player start at once** *(2026-11-28, work
-  item M44, with its step work item M44-step2)* — after the play call
+  item M44)* — after the play call
   returns, the verify reads the player at once and then every
   `verify.poll_s` (0.25 s) instead of waiting a fixed second; production
   `verify_lag` p50 1,003 ms before, 2 ms on the first spoken play after.
