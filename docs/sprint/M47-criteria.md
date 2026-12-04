@@ -133,3 +133,26 @@ Joey Pecoraro" in the office; it should play on the office satellite.
   may send dry-run requests while a player plays, after checking dry run
   is on, and must not touch any player. The music bench keeps its own gate
   and waits for a quiet house (`--gate-wait`).
+
+## Rulings on the test (Drew, 2026-12-04)
+
+`docs/sprint/M47-e2e.md`.
+
+- **Criterion 3 waived.** The bench and the voice replay never ran: the
+  kitchen puck played throughout and the bench's gate waited on it. Drew
+  tested the fix on production himself ("I actually just tested it on prod
+  and it works. I think we're good.") and closed the item on that.
+- **Dry-run tests run while players play, from now on.** "Future runs
+  should definitely run tests and proceed with them if speakers are playing
+  BUT the tests don't actually make speakers play music. Otherwise, we'll
+  never get any work done." A playing speaker no longer holds a test that
+  sends nothing to a speaker; the brief's guard rail says so
+  (`WORKFLOW.md`, "Guard rails in every brief"). `scripts/music_stages.py`
+  `gate()` still waits on any playing Music Assistant player (`ma_playing`);
+  dropping that rung is a code change for a later item or session.
+  `scripts/voice_replay.py` keeps its own guards, which the ruling does not
+  cover: it skips a fuzzy built-in row (one HA executes for real) while any
+  player plays, and it stops on any change in a player's state or media
+  title, so a track change on a playing speaker stops a replay. Running it
+  beside music needs the snapshot to tolerate a playing player's track
+  changes: also code, also later.

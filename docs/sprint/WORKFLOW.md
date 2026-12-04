@@ -491,9 +491,11 @@ brief carries these, in full:
   `/magicmirror/update`, `/fetch`, `/http_check`, `/config/reload`; no
   state-changing request to production `/settings`. Test on the dev pair.
 - Make no sound. Music Assistant read commands only. Before any dev music
-  request, check that nothing is playing and that `MUSIC_DRY_RUN=1`; never
-  turn dry-run off. No STT or wake-stage run (audio capture is on). Do not
-  run `scripts/pipeline_bench.sh`.
+  request, check that `MUSIC_DRY_RUN=1`; never turn dry-run off. A test that
+  sends nothing to a speaker (dry-run requests, the music bench, the voice
+  replay) runs while players play (Drew, 2026-12-04); never pause, stop or
+  change a player that is playing. No STT or wake-stage run (audio capture
+  is on). Do not run `scripts/pipeline_bench.sh`.
 - Leave the Shields alone, always (Drew, 2026-11-28): no command of any
   kind to `media_player.upper_shield`, `upper_shield_2`, `shield` or
   `shield_2` (or the TVs behind them), through HA, adb or anything else.
