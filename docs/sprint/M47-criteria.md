@@ -116,3 +116,20 @@ Suite; tag `item-M47`; `deploy_tag.sh plan`, `deploy`; both production
 shims with a non-music request. No music request to production by the
 coordinator. Drew's spoken test: "Okay Nabu, play the album Sea Monster by
 Joey Pecoraro" in the office; it should play on the office satellite.
+
+## Rulings on the build (coordinator, 2026-12-04)
+
+`docs/sprint/M47-build.md`.
+
+- **A said target beats the origin:** accepted. A sentence that ends "in
+  the Kitchen" means the Kitchen whoever heard it, the same order as a
+  spoken room in `resolve_players`.
+- **The warning on any room word** (a title like "Kitchen Sink" that
+  plays on the default logs it): accepted; a log line and a span
+  attribute, no behaviour.
+- **The dev request the build held** (the kitchen puck was playing): the
+  test agent runs it. Drew is listening on the kitchen puck; dev is a
+  dry run (`MUSIC_DRY_RUN=1`) and sends nothing to a speaker, so the test
+  may send dry-run requests while a player plays, after checking dry run
+  is on, and must not touch any player. The music bench keeps its own gate
+  and waits for a quiet house (`--gate-wait`).
