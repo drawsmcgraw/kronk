@@ -314,6 +314,37 @@ template the basement shape fails. Carrying the device id across the
 hand-off (M11's `rest_command` cutover, "Not done" below) retires the
 workaround.
 
+**tool_service reads the hand-off's room (work item M47, 2026-12-04).** The
+room in the words reached `/music` only if the music agent copied it into
+`play_music`'s `player`, and it didn't always: "Play the album Sea Monster
+by Joey Pecoraro. in the Office" came with no `player` and played on the
+default, the kitchen puck (`../sprint/M47-criteria.md`; the M45 test and the
+M46 bench had seen the same drop). The target is now chosen by
+`resolve_play_target` (`tool_service/main.py`):
+
+1. the model's `player`, when it sent one;
+2. else the trailing `in the <X>` / `on the <X>` of `said` (the user's
+   sentence, which the orchestrator forwards with every `play_music` call),
+   when `<X>` is exactly a Music Assistant player's name or a room that
+   holds one (`said_target`, the comparison `resolve_players`' exact rungs
+   use, so "the Kitchen speaker" is the Kitchen); clauses are tried from the
+   right-hand end, so "Spirit on the Water by Bob Dylan. in the Kitchen"
+   reads the Kitchen. A room with no player, an unknown name, a substring,
+   or a room mid-sentence ("in the office on shuffle") is not read;
+3. else the origin (own device, own room), else `MUSIC_DEFAULT_PLAYER`, as
+   before.
+
+The `music.target` span records `music.target_source` (`model`, `said`,
+`origin` or `default`), the targets, and the words read
+(`music.target_said`); tool_service's `music request` log line ends with
+`(target from <source>)`. A play that fell to the default while the sentence
+names a room or player logs a warning and sets
+`music.default_but_said_names`. Only `/music` (the music agent; also
+`/music/voice`, whose `rest_command` sends no `said`) reads it: playback
+control, ratings and now-playing carry no `said`, and the blueprint does not
+hand them off. `tests/test_m47_handoff_room.py` resolves every rendered
+hand-off shape with `player` missing.
+
 **Kronk-side radio (2026-11-08).** MA's Pandora `offer_new_stations` is on
 (briefly off the same day, back on by operator decision): a station name the
 account doesn't have, by either tier, creates a station from the first

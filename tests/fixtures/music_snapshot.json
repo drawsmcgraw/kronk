@@ -1,7 +1,7 @@
 {
 "meta": {
-"recorded": "2026-11-28T17:49:18Z",
-"rows": 3,
+"recorded": "2026-12-04T20:56:38Z",
+"rows": 1,
 "paths": [
 "live",
 "new"
@@ -774,6 +774,7 @@
 ]
 }
 ],
+"[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"Sea Monster\"}]": [],
 "[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"The Girl with the Sun in Her Head\"}]": [],
 "[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"Toys in the Attic\"}]": [],
 "[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"U2\"}]": [
@@ -7705,6 +7706,209 @@
 "artists": [
 {
 "name": "Various"
+}
+]
+}
+],
+"tracks": [],
+"playlists": [],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"album\"], \"search_query\": \"Sea Monster by Joey Pecoraro\"}]": {
+"artists": [],
+"albums": [
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_ALdjwmUi2gA",
+"name": "Sea Monster",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_ALdjwmUi2gA",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Joey Pecoraro"
+}
+]
+}
+],
+"tracks": [],
+"playlists": [],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"album\"], \"search_query\": \"Sea Monster\"}]": {
+"artists": [],
+"albums": [
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_LQAC2G1kkx9",
+"name": "Sea Monster",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_LQAC2G1kkx9",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Sculle Scullbakken"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_hl6J1oqYZDC",
+"name": "CAR SEA MONSTER",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_hl6J1oqYZDC",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Fexarion"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_niCPwIpVoFa",
+"name": "The Sea Monster's Postcard",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_niCPwIpVoFa",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "SYAIFUL HIDAYAT F1T"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_YrERgvUosNL",
+"name": "Sea Monster (Halloween Special)",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_YrERgvUosNL",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Tooter"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_pdSWIGfygmz",
+"name": "Hand Sea Monster (Shark Eater)",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_pdSWIGfygmz",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Ozlip"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_YnM3GtFep8a",
+"name": "Sea Monster Hunt",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_YnM3GtFep8a",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Bluebonnet Kids Adventures"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_MjDWPOGslQ9",
+"name": "Human Head Sea Monster",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_MjDWPOGslQ9",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Ozlip"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_YD1JglaPCmX",
+"name": "MEGALODON SEA MONSTER",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_YD1JglaPCmX",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Ozlip"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_grDpEv1N4ii",
+"name": "Deep Sea Monster",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_grDpEv1N4ii",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "HEADLESS SCULPTURES"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_q3N7kwERLrS",
+"name": "The Sea Beast (Soundtrack from the Netflix Film)",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_q3N7kwERLrS",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Mark Mancina"
 }
 ]
 }

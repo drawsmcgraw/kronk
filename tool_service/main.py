@@ -1544,6 +1544,98 @@ def resolve_players(spoken: str | None, origin_area: str | None,
     return dflt, (label + _NO_SPEAKER_NOTE.format(area=bare_origin) if bare_origin else label)
 
 
+# The music blueprint's hand-off writes the target into the words, because
+# conversation.process can't carry the satellite's device id
+# (ha/blueprints/mass_assist_kronk.yaml, kronk_text): "<sentence> in the
+# <room>" or "<sentence> on the <player friendly name>". The model is asked
+# to copy it into play_music's `player` and sometimes doesn't, and the play
+# then fell to MUSIC_DEFAULT_PLAYER (work item M47: an office album played
+# in the kitchen). Only that trailing clause is read, and only when its words
+# are exactly a player's name or a room that holds a player, so a title such
+# as "Spirit on the Water" or "Kitchen Sink" is never taken for a room.
+_SAID_TARGET_RE = re.compile(r"(?:^|\s)(?:in|on)\s+the\s+", re.IGNORECASE)
+
+
+def said_target(said: str | None, players: list[dict]) -> str | None:
+    """The target words of a trailing "in the <room>" / "on the <player>"
+    in the user's sentence when they exactly name a Music Assistant player
+    or a room holding one (resolve_players' exact rungs), else None. Tried
+    from the right-hand end, so the hand-off's own clause wins over one
+    inside a title."""
+    if not said or not players:
+        return None
+    names = {_norm(p["name"]) for p in players if p.get("name")}
+    names |= {_norm(p["area"]) for p in players if p.get("area")}
+    names.discard("")
+    for m in reversed(list(_SAID_TARGET_RE.finditer(said))):
+        target = said[m.end():].strip().rstrip(".!?,;: ").strip()
+        if target and _norm(target) in names:
+            return target
+    return None
+
+
+def _fallback_source(players: list[dict], origin_area: str | None, origin_key: str | None) -> str:
+    """Which of resolve_players' unnamed rungs picked the target: the
+    satellite's own player or room ("origin"), or the default."""
+    if origin_key and any(p.get("device_key") == origin_key for p in players):
+        return "origin"
+    if origin_area and _by_area(players, origin_area):
+        return "origin"
+    return "default"
+
+
+def _said_names_room(said: str | None, players: list[dict], ha_areas: list[str] | None) -> str | None:
+    """A room or player name the sentence holds as whole words, for the
+    warning when a play fell to the default anyway."""
+    if not said:
+        return None
+    words = f" {' '.join(re.sub(r'[^0-9a-z]+', ' ', said.lower()).split())} "
+    cands = [p.get("name") for p in players] + [p.get("area") for p in players] + list(ha_areas or [])
+    for c in cands:
+        k = " ".join(re.sub(r"[^0-9a-z]+", " ", _norm(c)).split())
+        if k and f" {k} " in words:
+            return c
+    return None
+
+
+def resolve_play_target(req: "MusicRequest", players: list[dict], origin_key: str | None,
+                        ha_areas: list[str] | None) -> tuple[list[dict], str, str]:
+    """(targets, label, source) for a play: the model's `player`, else the
+    hand-off's trailing room in `said` (said_target), else origin, else the
+    default, through resolve_players. `source` is model | said | origin |
+    default, recorded on the music.target span (work item M47)."""
+    spoken, source = req.player, "model"
+    said_hit = None
+    if not (spoken and spoken.strip()):
+        spoken, source = None, None
+        if (said_hit := said_target(req.said, players)):
+            try:
+                targets, label = resolve_players(said_hit, None, players, MUSIC_DEFAULT_PLAYER,
+                                                 origin_key=None, ha_areas=ha_areas)
+                spoken, source = said_hit, "said"
+            except HTTPException as e:
+                logger.info("music: said target %r did not resolve (%s); falling through",
+                            telemetry.text(said_hit, 80), telemetry.text(e.detail, 200))
+                said_hit = None
+    if source != "said":
+        targets, label = resolve_players(spoken, req.origin_area, players, MUSIC_DEFAULT_PLAYER,
+                                         origin_key=origin_key, ha_areas=ha_areas)
+        if source is None:
+            source = _fallback_source(players, req.origin_area, origin_key)
+    room = _said_names_room(req.said, players, ha_areas) if source == "default" else None
+    if room:
+        # A room or player name from HA's own list, not free text: logged as is.
+        logger.warning("music: no player named and none read from the sentence, but it names %r; "
+                       "playing on the default %s", room, [t["entity_id"] for t in targets])
+    # said_hit is a name from the same list (said_target matches it exactly).
+    with telemetry.span("music.target", **{"music.target_source": source,
+                                           "music.targets": [t["entity_id"] for t in targets],
+                                           "music.target_said": said_hit,
+                                           "music.default_but_said_names": room}):
+        pass
+    return targets, label, source
+
+
 async def _fetch_players(client: httpx.AsyncClient, headers: dict,
                          origin_device: str | None = None) -> tuple[list[dict], str | None, list[str]]:
     """(players, origin_key, HA area names) from one HA template call."""
@@ -1626,8 +1718,7 @@ async def _play_music_live(req: MusicRequest, combine_artist: bool):
     headers = {"Authorization": f"Bearer {HA_TOKEN}", "Content-Type": "application/json"}
     async with httpx.AsyncClient(timeout=10) as client:
         players, origin_key, ha_areas = await _fetch_players(client, headers, req.origin_device)
-        targets, label = resolve_players(req.player, req.origin_area, players,
-                                         MUSIC_DEFAULT_PLAYER, origin_key=origin_key, ha_areas=ha_areas)
+        targets, label, source = resolve_play_target(req, players, origin_key, ha_areas)
 
         # The list carries live state, so a powered-off player is caught here
         # with a clear sentence instead of a misleading 200 from the service call.
@@ -1638,11 +1729,11 @@ async def _play_music_live(req: MusicRequest, combine_artist: bool):
                 detail=_unavailable_sentence(targets, label, " — it may be powered off or asleep."),
             )
         entities = [t["entity_id"] for t in live]
-        logger.info("music request query=%r artist=%r media_type=%r player=%r shuffle=%r%s -> %s",
+        logger.info("music request query=%r artist=%r media_type=%r player=%r shuffle=%r%s -> %s (target from %s)",
                     telemetry.text(req.query, 120), telemetry.text(req.artist, 120), req.media_type,
                     req.player, req.shuffle,
                     f" pick={req.pick.media_type} {telemetry.text(req.pick.uri, 120)!r}" if req.pick else "",
-                    entities)
+                    entities, source)
         if req.pick is not None:
             return await _play_pick(client, headers, entities, label, req)
 

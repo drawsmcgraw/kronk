@@ -5175,5 +5175,59 @@
     }
    ]
   ]
+ },
+ "inc-1204-sea-monster-album-office": {
+  "request": {
+   "query": "Sea Monster by Joey Pecoraro",
+   "said": "Play the album Sea Monster by Joey Pecoraro.",
+   "media_type": "album",
+   "kind": "named",
+   "origin_area": "Office",
+   "origin_device": "ac6dd1f1c8cf1d229cda0f42224a2013"
+  },
+  "status": 200,
+  "answer": {
+   "status": "dry_run",
+   "dry_run": true,
+   "action": "play",
+   "player": "the Office speaker",
+   "targets": [
+    "media_player.satellite1_d8d1bc"
+   ],
+   "detail": "Dry run: would play the album Sea Monster by Joey Pecoraro on the Office speaker. Nothing was sent to the speaker.",
+   "would_play": {
+    "media_id": "ytmusic--kGmHoQDn://album/MPREb_ALdjwmUi2gA",
+    "media_type": "album",
+    "enqueue": "replace"
+   },
+   "shuffle": false,
+   "resolved": {
+    "name": "Sea Monster",
+    "artist": "Joey Pecoraro",
+    "media_type": "album"
+   }
+  },
+  "ma_reads": [
+   [
+    "music/search",
+    {
+     "search_query": "Sea Monster by Joey Pecoraro",
+     "media_types": [
+      "album"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "Sea Monster",
+     "media_types": [
+      "album"
+     ],
+     "limit": 10
+    }
+   ]
+  ]
  }
 }
