@@ -37,7 +37,10 @@ Silent and safe by construction:
    the fuzzy stage; HA 2026.5.4 `conversation/default_agent.py`); as a second
    guard such a row is skipped when any player is playing.
 4. Player check. Every `media_player` state and media title is snapshotted
-   before the run and after each executed row. Any change stops the run.
+   before the run and after each executed row. Any change stops the run,
+   except a new track on a player that was playing and still plays (the
+   household's own music moving on; dry-run tests run while players play,
+   Drew 2026-12-04). A player that starts, stops or pauses still stops it.
 5. Rows tagged `needs-context` (a follow-up with no history in a replay) or
    `url` (a typed link) are skipped and reported.
 
@@ -177,10 +180,20 @@ def player_snapshot(token: str) -> dict:
     return snap
 
 
+def _still_playing(before: dict | None, after: dict | None) -> bool:
+    """Both snapshots show the player active: its track may move on by itself."""
+    return (isinstance(before, dict) and isinstance(after, dict)
+            and before.get("state") in ACTIVE_STATES and after.get("state") in ACTIVE_STATES)
+
+
 def snapshot_diff(a: dict, b: dict) -> list[dict]:
+    """Players that changed between two snapshots. A player that was playing
+    and still plays is not a change when only its track moved on: tests run
+    while the household listens (Drew, 2026-12-04), and a dry-run test sends
+    nothing to a speaker. A start, stop or pause is always a change."""
     out = []
     for eid in sorted(set(a) | set(b)):
-        if a.get(eid) != b.get(eid):
+        if a.get(eid) != b.get(eid) and not _still_playing(a.get(eid), b.get(eid)):
             out.append({"entity_id": eid, "before": a.get(eid), "after": b.get(eid)})
     return out
 

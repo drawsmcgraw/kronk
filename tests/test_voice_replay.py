@@ -520,3 +520,18 @@ def test_tool_service_calls_reads_the_access_log(monkeypatch):
         'INFO:     172.18.0.6:1 - "GET /weather?location=Boston%2C+MA HTTP/1.1" 200 OK',
         'INFO:     172.18.0.6:1 - "POST /music HTTP/1.1" 502 Bad Gateway'])
     assert vr.tool_service_calls("c", 0) == ["GET /weather?location=Boston, MA 200", "POST /music 502"]
+
+
+def test_snapshot_diff_lets_a_playing_player_move_to_its_next_track():
+    """Dry-run tests run while the household listens (Drew, 2026-12-04): a
+    playing speaker's next track is not a change; a start, stop or pause is."""
+    a = {"m.k": {"state": "playing", "media_title": "One", "media_artist": "X", "media_content_id": "1"}}
+    next_track = {"m.k": {"state": "playing", "media_title": "Two", "media_artist": "Y", "media_content_id": "2"}}
+    buffering = {"m.k": {"state": "buffering", "media_title": "Two", "media_artist": "Y", "media_content_id": "2"}}
+    paused = {"m.k": {"state": "paused", "media_title": "One", "media_artist": "X", "media_content_id": "1"}}
+    assert vr.snapshot_diff(a, next_track) == []
+    assert vr.snapshot_diff(a, buffering) == []
+    assert [d["entity_id"] for d in vr.snapshot_diff(a, paused)] == ["m.k"]
+    assert [d["entity_id"] for d in vr.snapshot_diff(paused, a)] == ["m.k"]
+    idle = {"m.k": {"state": "idle", "media_title": None, "media_artist": None, "media_content_id": None}}
+    assert [d["entity_id"] for d in vr.snapshot_diff(idle, next_track)] == ["m.k"]

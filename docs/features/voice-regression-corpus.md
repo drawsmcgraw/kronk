@@ -143,7 +143,8 @@ run checks the speech mount's code path; it is not a spoken request.
 Gates as below: the Kronk URL must be `http://localhost/dev` (or
 `127.0.0.1`), dry-run is read from `/dev/api/status` before the run and
 before every request, and the players are snapshotted before and after
-every request. Per request it records the tools the orchestrator logged,
+every request (a playing player's next track is not a change; a start,
+stop or pause is). Per request it records the tools the orchestrator logged,
 what tool_service was asked (its `music request` and `music dry run` lines
 and the tool routes it served, such as `GET /weather?location=Boston`), the
 reply, and whether the reply claims an action with no tool call (a false

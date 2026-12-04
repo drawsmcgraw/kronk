@@ -147,12 +147,9 @@ Joey Pecoraro" in the office; it should play on the office satellite.
   BUT the tests don't actually make speakers play music. Otherwise, we'll
   never get any work done." A playing speaker no longer holds a test that
   sends nothing to a speaker; the brief's guard rail says so
-  (`WORKFLOW.md`, "Guard rails in every brief"). `scripts/music_stages.py`
-  `gate()` still waits on any playing Music Assistant player (`ma_playing`);
-  dropping that rung is a code change for a later item or session.
-  `scripts/voice_replay.py` keeps its own guards, which the ruling does not
-  cover: it skips a fuzzy built-in row (one HA executes for real) while any
-  player plays, and it stops on any change in a player's state or media
-  title, so a track change on a playing speaker stops a replay. Running it
-  beside music needs the snapshot to tolerate a playing player's track
-  changes: also code, also later.
+  (`WORKFLOW.md`, "Guard rails in every brief"). The scripts follow it (same day): `scripts/music_stages.py`
+  `gate()` no longer waits on a playing Music Assistant player (it records
+  them in `meta.ma_playing_at_start`), and `voice_replay.snapshot_diff`
+  lets a playing player move to its next track; a start, stop or pause
+  still stops either run. `voice_replay.py` still skips a fuzzy built-in
+  row (one HA executes for real) while any player plays.

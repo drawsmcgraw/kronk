@@ -933,3 +933,16 @@ def test_report_row_carries_the_blueprint_trigger(voice_payload, bp_payload, kro
                          handoff=_handoff(kronk_payload))
     # The Modern Times baseline run went to Kronk through the catch-all (M42).
     assert row["bp_trigger"] == "catchall" and row["handoff"] == "other"
+
+
+def test_bench_gate_stays_open_while_music_plays(monkeypatch):
+    """The bench is a dry run: a playing Music Assistant player does not hold
+    it (Drew, 2026-12-04); a busy satellite still does."""
+    states = [{"entity_id": KITCHEN, "state": "playing", "attributes": {"app_id": "music_assistant"}},
+              {"entity_id": "assist_satellite.a", "state": "idle", "attributes": {}}]
+    monkeypatch.setattr(ms.vr, "require_dry_run", lambda target: {"music_dry_run": True})
+    monkeypatch.setattr(ms.vr, "http_json", lambda url, token: states)
+    monkeypatch.setattr(ms, "prod_pipeline_spans", lambda start, end: [])
+    assert ms.gate({}, "t") == []
+    states[1]["state"] = "listening"
+    assert ms.gate({}, "t") == ["assist satellite busy: ['assist_satellite.a']"]

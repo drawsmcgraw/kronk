@@ -160,7 +160,7 @@ verdict, and the report uses them. Summary: count, p50, p90 (nearest rank)
 per stage and path, the playing figure by source, llama.cpp prompt and
 decode figures, the verdicts or the proxy, runs with no figure by reason.
 
-The dev bench, a quiet house only (about 103 rows at 6 to 8 s):
+The dev bench, music playing or not (about 103 rows at 6 to 8 s):
 
 ```bash
 python3 scripts/music_stages.py bench [--no-area-room "Basement Theater"] \
@@ -183,12 +183,15 @@ is set and the sentence names no player or room; no device id). Rows with
 a history or tagged `needs-context` / `url` are skipped and named. It uses
 `voice_replay.py`'s target, dry-run gate, player snapshot and request
 evidence. Before every row: dry run on, no assist satellite busy
-(`unavailable` is not busy), no Music Assistant queue playing (a TV app on
-a Shield is not), and no production Kronk `pipeline.*` span in Tempo in
-the last five minutes; a closed gate is waited on up to `--gate-wait`
+(`unavailable` is not busy), and no production Kronk `pipeline.*` span in
+Tempo in the last five minutes; a Music Assistant player that is playing
+does not close the gate (dry run, nothing goes to a speaker; Drew,
+2026-12-04), and the players playing at the start are in the result's
+`meta.ma_playing_at_start`; a closed gate is waited on up to `--gate-wait`
 (600 s), then the run stops. After the run, rows that overlapped a
 production span are flagged (`overlapped_production`), not retried. A Music
-Assistant player that changes during the run stops it. Bench stages:
+Assistant player that starts, stops or pauses during the run stops it; a
+playing player's next track does not (`voice_replay.snapshot_diff`). Bench stages:
 routing, LLM rounds with lock wait, tools, the music steps, MA searches.
 The verdict reads the `music.dry_run` span, not the reply sentence (titles
 holding " by " break a parse). It is not `pipeline_bench.sh` and clears no

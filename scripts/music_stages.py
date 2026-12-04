@@ -27,9 +27,12 @@ stand-in for the text the blueprint hand-off sends (the row's text, plus
 player or room; with --no-area-room, a row with no area that names no player
 or room gets " in the <ROOM>" instead of going bare). Its stages come from the dev trace; its verdict from the
 music.dry_run span's resolved item. Gates before every row: dry run on
-(voice_replay.require_dry_run), no assist satellite busy, no Music
-Assistant player playing, no production Kronk pipeline span in Tempo in the
-last five minutes (the two orchestrators share one llama.cpp server). A
+(voice_replay.require_dry_run), no assist satellite busy, no production
+Kronk pipeline span in Tempo in the last five minutes (the two
+orchestrators share one llama.cpp server). Music Assistant players that are
+playing do not close the gate: the bench is a dry run and sends nothing to a
+speaker (Drew, 2026-12-04); the players playing at the start are recorded
+in the result's meta. A
 row that overlapped a production span is flagged afterwards, not retried.
 Never pipeline_bench.sh; clears no history.
 
@@ -589,8 +592,6 @@ def gate(target: dict, token: str) -> list[str]:
     why = []
     if busy_satellites(states):
         why.append(f"assist satellite busy: {busy_satellites(states)}")
-    if ma_playing(states):
-        why.append(f"Music Assistant playing: {ma_playing(states)}")
     now = time.time()
     recent = prod_pipeline_spans(now - QUIET_S, now)
     if recent:
@@ -670,6 +671,7 @@ def bench(args) -> int:
                        "target": target, "tool_service_health": ts, "corpus": str(corpus),
                        "git_commit": _git_commit(), "rows": len(rows), "skipped": skipped,
                        "stand_in": BENCH_STAND_IN, "no_area_room": args.no_area_room,
+                       "ma_playing_at_start": ma_playing(states),
                        "notes": ["offsets are from the start of the dev pipeline span",
                                  "no listen, transcribe, HA intent, play call, verify or playing: dry run",
                                  "percentiles are nearest-rank", STAGE_NOTES[2]]},
