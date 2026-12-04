@@ -27,6 +27,12 @@ Conventions:
 
 ## Now — in flight
 
+- **A handed-off play goes to the room the blueprint named** *(work
+  item M47, Drew 2026-12-04)* — "play the album Sea Monster" in the
+  office played in the kitchen: the blueprint's hand-off carries the room
+  only in the text, the model left `player` out, and tool_service fell to
+  the default player. `docs/sprint/M47-criteria.md`.
+
 - **Home Assistant major upgrade** — 2026.5.4 to 2026.11.2, the first
   major under the upgrade cadence. Waits for Drew's greenlight and a
   window: `docs/upgrades/2026-11-18.md`, `docs/runbooks/major-upgrade.md`.
