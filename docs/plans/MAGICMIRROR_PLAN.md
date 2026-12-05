@@ -95,7 +95,13 @@ Build report: `docs/sprint/M4b-build.md`.
   command that ran. **Masking is best-effort on output**, the same width
   as the deny list (Drew's ruling of 2026-11-16): an allowed command such
   as `cut -c`, `tr -d` or `head -c` can still print a value in a shape the
-  patterns do not know.
+  patterns do not know. Known gaps (M48 test): a quoted value over 4,096
+  characters is left unmasked; a value that opens `{` or `[` is skipped
+  and the keys inside it are checked one by one; a bare value stops at
+  its first terminator (`password=ab;cd` shows `cd`); an
+  `Authorization: Bearer …` header, a key that only contains `key`
+  (`siteKey`) and a token with no key are not masked; the audit line
+  records the command as typed, unmasked.
 - **The cap is 20,000 characters** (was 8,000, cut silently). The mirror's
   `config.js` (18,198 bytes) comes back in one read. A `config.js`-sized
   fixture is about 6,100 tokens on gemma-4-E4B, about 1.8 s of prefill.
