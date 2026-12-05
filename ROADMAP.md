@@ -27,13 +27,6 @@ Conventions:
 
 ## Now — in flight
 
-- **A question about the magic mirror reaches devops** *(work item M48,
-  Drew 2026-12-05)* — "check the magic mirror, it's not showing the family
-  calendar" got a refusal: the coordinator sends calendar wording about
-  the mirror to home, not devops. Devops' read-only access already worked; its
-  output is cut at 8,000 characters without a mark, and the mirror's config
-  holds private calendar addresses. `docs/sprint/M48-criteria.md`.
-
 - **Home Assistant major upgrade** — 2026.5.4 to 2026.11.2, the first
   major under the upgrade cadence. Waits for Drew's greenlight and a
   window: `docs/upgrades/2026-11-18.md`, `docs/runbooks/major-upgrade.md`.
@@ -161,6 +154,12 @@ Conventions:
 Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
+
+- **A calendar question about the magic mirror reaches devops** *(2026-12-05,
+  work item M48)* — the coordinator's menu names the mirror's config and
+  module diagnosis under devops; `/ops/exec` masks secrets in its output
+  (private calendar addresses, API keys), returns up to 20,000 characters
+  and says when it cuts. `docs/plans/MAGICMIRROR_PLAN.md`.
 
 - **A handed-off play goes to the room the blueprint named** *(2026-12-05,
   work item M47)* — when the music blueprint hands a play to Kronk with the
