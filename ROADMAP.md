@@ -155,6 +155,11 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **Devops knows where the mirror's config lives** *(2026-12-05, work item
+  M49)* — devops' prompt names `/home/pi/MagicMirror/config/config.js` for
+  questions about what the mirror shows; "the family calendar isn't
+  showing" is now answered from the config. `docs/sprint/M49-promote.md`.
+
 - **A calendar question about the magic mirror reaches devops** *(2026-12-05,
   work item M48)* — the coordinator's menu names the mirror's config and
   module diagnosis under devops; `/ops/exec` masks secrets in its output
