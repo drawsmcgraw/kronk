@@ -147,7 +147,7 @@ cannot see this change.
    `tr -d '-'`, and `head -c`. All are allowlisted (`ops.py:1256`, `:1260`,
    `:1245`). *Change:* the docs state masking is best-effort on output, the
    same width as Drew's 2026-11-16 ruling (`ops.py:91-93`), not a guarantee.
-   Also mask the two error paths that carry output, `main.py:1144` (logged
+   Also mask the two error paths that carry output, `main.py:1146` (logged
    `text[:300]`) and the 502 detail.
 10. **The cap.** `config.js` is 18,198 bytes. At 8000, devops needs 3 reads,
     which is its whole round budget, to see it once. **Ruling: 20,000
