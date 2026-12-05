@@ -232,7 +232,7 @@ def _pre_m43_tools(menu):
 # ── work item M48's delta (module docstring) ─────────────────────────────────
 
 M48_DEVOPS_BEFORE = "(uptime, status, logs)"
-M48_DEVOPS_AFTER = "(uptime, status, logs, its config.js and module settings such as the calendar)"
+M48_DEVOPS_AFTER = "(uptime, status, logs, its config.js and module settings such as the calendar, and diagnosing why the mirror or one of its modules, such as the calendar or the weather, shows the wrong thing or misses something)"
 
 
 def _pre_m48_tools(menu):

@@ -381,7 +381,14 @@ AGENTS: dict[str, AgentConfig] = {
         # read the magic mirror's config file? ..." 5 -> 5. "please upgrade
         # the mirror to the latest version": ask_home 10/10 both, no
         # ask_devops (docs/sprint/M48-build.md).
-        description="SSH commands, server administration, Linux troubleshooting, infrastructure, Docker, systemd, networking, host automation, and read-only checks on the magic mirror (uptime, status, logs, its config.js and module settings such as the calendar), never updating or upgrading it: that is ask_home. It has no web access: when a task also needs documentation, ask research first and put its findings in the query.",
+        # M48 round 2 added "and diagnosing why the mirror or one of its
+        # modules, such as the calendar or the weather, shows the wrong
+        # thing or misses something", for the incident sentence, which has
+        # no "config" in it. Dev, 5 each: incident sentence ask_devops 4/5
+        # (ask_home 1); the other three calendar sentences 5/5; the two ops
+        # sentences 2/2; the upgrade sentence ask_home 10/10, no
+        # ask_devops (docs/sprint/M48-build.md, "Round 2").
+        description="SSH commands, server administration, Linux troubleshooting, infrastructure, Docker, systemd, networking, host automation, and read-only checks on the magic mirror (uptime, status, logs, its config.js and module settings such as the calendar, and diagnosing why the mirror or one of its modules, such as the calendar or the weather, shows the wrong thing or misses something), never updating or upgrading it: that is ask_home. It has no web access: when a task also needs documentation, ask research first and put its findings in the query.",
         routing_hint="servers, SSH, Docker, Linux, nginx, web servers, systemd, networking, infrastructure, the magic mirror (status/logs/uptime/diagnostics — anything other than updating it)",
         icon="🛠️",
         probe="llm",
