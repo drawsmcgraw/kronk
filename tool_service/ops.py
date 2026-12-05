@@ -1452,6 +1452,130 @@ def classify_readonly(command: str) -> tuple[bool, str]:
     return True, "read-only"
 
 
+# ── output masking and the output cap (work item M48) ─────────────────────────
+#
+# What a command prints goes to the model, the chat history and the trace,
+# so secrets in it are masked here, before it leaves tool_service. This is
+# best-effort on output, the same width as the deny list above (Drew's
+# ruling of 2026-11-16): an allowed command can still reach a value in a
+# shape these patterns do not know (`cut -c` on its columns, `tr -d`,
+# `head -c`). It covers the shapes the mirror's config.js and its logs use.
+#
+# Three patterns, applied in this order (each replacement removes what a
+# later pattern would have matched, so nothing is counted twice):
+#   1. the value of a secret-named key, in `key: value`, `key=value` and
+#      JSON `"key": "value"` forms; key bare or quoted (' " `), value
+#      quoted, backticked or bare. A bare value ends at whitespace, a quote,
+#      & , ; ( ) { } or #, so a query string keeps its other parameters and
+#      its host. A value that opens an object or array is left alone: its
+#      own keys are checked one by one.
+#   2. URL userinfo: scheme://user:pass@host shows as user:[masked]@host.
+#   3. a Google Calendar private iCal token, private-<token>, anywhere.
+# No pattern is anchored to a line start, so a git diff line (`+  apiKey:
+# "x"`) or a journalctl line (`... token=x ...`) is masked too.
+
+MASK = "[masked]"
+OUTPUT_CAP = 20_000      # characters of masked output returned per command
+
+# A key is a secret when, case ignored and _ and - dropped, it contains one
+# of these, or is exactly "key".
+_SECRET_KEY_WORDS = ("apikey", "password", "passwd", "token", "secret",
+                     "appid", "credential")
+
+# A key and its separator; the value is matched separately (_VALUE_RE, at
+# the separator's end) and only for a secret key, so a key that is not a
+# secret costs its own length and the scan stays linear.
+_KEY_SEP_RE = re.compile(
+    r"(?<![A-Za-z0-9_\-])"
+    r"(?P<kq>[\"'`]?)(?P<key>[A-Za-z0-9_\-]+)(?P=kq)"
+    r"(?P<sep>[ \t]*[:=][ \t]*)"
+)
+# A quoted value is bounded so an unclosed quote cannot scan a long line
+# once per key. A quoted value over 4,096 characters is therefore left
+# unmasked; API keys, tokens and a PEM key on one line are all shorter.
+_VALUE_RE = re.compile(
+    r"(?P<vq>[\"'`])(?P<qval>(?:(?!(?P=vq))[^\n]){1,4096})(?P=vq)"
+    r"|(?P<bval>[^\s&'\"`,;(){}\[\]#=:>][^\s&'\"`,;(){}#]*)"
+)
+_USERINFO_RE = re.compile(
+    r"(?P<scheme>\b[A-Za-z][A-Za-z0-9+.\-]*://)"
+    r"(?P<user>[^\s/:@'\"`]*):(?P<pw>[^\s/@'\"`]+)@")
+_ICAL_TOKEN_RE = re.compile(r"private-[A-Za-z0-9]+")
+
+
+def _is_secret_key(key: str) -> bool:
+    k = key.lower().replace("_", "").replace("-", "")
+    return k == "key" or any(w in k for w in _SECRET_KEY_WORDS)
+
+
+def mask_secrets(text: str) -> tuple[str, int]:
+    """(masked text, number of values masked). See the block comment above
+    for what is masked and how far that goes."""
+    count = 0
+
+    # Pattern 1 is a scan, not re.sub: a key that is not a secret must not
+    # consume its value, or a secret inside that value
+    # (url: "https://x/?token=...") would never be looked at.
+    parts, last, pos = [], 0, 0
+    while (k := _KEY_SEP_RE.search(text, pos)) is not None:
+        pos = k.end()
+        if not _is_secret_key(k.group("key")):
+            continue
+        v = _VALUE_RE.match(text, k.end())
+        if v is None or v.group("qval") == MASK:   # no value, or masked already
+            continue
+        count += 1
+        q = v.group("vq") or ""
+        parts += [text[last:k.end()], q, MASK, q]
+        last = pos = v.end()
+    text = "".join(parts) + text[last:]
+
+    def _userinfo(m: re.Match) -> str:
+        nonlocal count
+        count += 1
+        return f"{m.group('scheme')}{m.group('user')}:{MASK}@"
+
+    def _ical(m: re.Match) -> str:
+        nonlocal count
+        count += 1
+        return "private-" + MASK
+
+    text = _USERINFO_RE.sub(_userinfo, text)
+    text = _ICAL_TOKEN_RE.sub(_ical, text)
+    return text, count
+
+
+def _line_count(text: str) -> int:
+    if not text:
+        return 0
+    return text.count("\n") + (0 if text.endswith("\n") else 1)
+
+
+def cap_output(text: str, cap: int = OUTPUT_CAP) -> tuple[str, bool]:
+    """(text to return, cut?). Takes masked text. Over the cap, the text is
+    cut at the last newline before it, so what is shown is whole lines and
+    `head -n N FILE | tail -n M` picks up exactly where it stops; a mark
+    after it gives lines and characters shown of the total and names the
+    reads that get the rest."""
+    if len(text) <= cap:
+        return text, False
+    cut = text[:cap]
+    nl = cut.rfind("\n")
+    total_lines, total_chars = _line_count(text), len(text)
+    if nl >= 0:
+        shown = cut[:nl + 1]
+        where = f"lines 1-{_line_count(shown)} of {total_lines}"
+    else:
+        shown = cut
+        where = f"part of line 1 of {total_lines}"
+    mark = (f"[output cut: showing {where} ({len(shown):,} of {total_chars:,} "
+            "characters). Read the rest with a narrower command: "
+            "'head -n N FILE | tail -n M' for a line range, 'tail -n N FILE' "
+            "for the end, 'grep -n -A N PATTERN FILE' around a match, "
+            "'journalctl -n N' for fewer log lines.]")
+    return shown + ("" if shown.endswith("\n") else "\n") + mark, True
+
+
 # ── remote wrapper ────────────────────────────────────────────────────────────
 
 # The local wait in ops_exec is 30 s. Killing the local ssh does not stop
@@ -1479,14 +1603,19 @@ def remote_command(command: str, timeout_s: int = REMOTE_TIMEOUT_S) -> str:
 # ── audit ──────────────────────────────────────────────────────────────────────
 
 def audit_exec(host: str, command: str, exit_code, out_len: int,
-               allowed: bool, note: str = "") -> None:
+               allowed: bool, note: str = "", masked: int | None = None) -> None:
     """Append-only record of every exec attempt (allowed or refused). Trust
-    after the fact requires reconstructing what ran on a managed host."""
-    line = json.dumps({
+    after the fact requires reconstructing what ran on a managed host.
+    `masked` (M48) is how many values mask_secrets() hid in a command's
+    output; the field is written only for a command that ran."""
+    rec = {
         "ts": round(time.time(), 3), "host": host, "command": command,
         "allowed": allowed, "exit_code": exit_code, "out_len": out_len,
         "note": note,
-    })
+    }
+    if masked is not None:
+        rec["masked"] = masked
+    line = json.dumps(rec)
     try:
         with OPS_AUDIT_LOG.open("a") as f:
             f.write(line + "\n")

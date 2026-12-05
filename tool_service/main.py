@@ -1130,8 +1130,12 @@ async def ops_exec(req: OpsExecRequest):
            "-o", "UserKnownHostsFile=/data/mm_known_hosts",
            "-i", entry["key"], entry["ssh_target"],
            ops.remote_command(req.command)]
-    rc, text = await _run(cmd, OPS_EXEC_TIMEOUT_S)
-    ops.audit_exec(req.host, req.command, rc, len(text), allowed=True)
+    rc, raw = await _run(cmd, OPS_EXEC_TIMEOUT_S)
+    # Masked before anything else reads it (the log line and the 502 detail
+    # below included), and before the cut, so a secret that straddles the
+    # cap cannot show half unmasked (M48). out_len stays the raw length.
+    text, masked = ops.mask_secrets(raw)
+    ops.audit_exec(req.host, req.command, rc, len(raw), allowed=True, masked=masked)
     if rc is None:
         raise HTTPException(status_code=504,
                             detail=f"command timed out after {OPS_EXEC_TIMEOUT_S}s on {req.host}")
@@ -1147,8 +1151,9 @@ async def ops_exec(req: OpsExecRequest):
         last = text.strip().splitlines()[-1] if text.strip() else "connection failed"
         raise HTTPException(status_code=502,
                             detail=f"could not reach {req.host}: {last}")
+    output, _ = ops.cap_output(text)
     return {"host": req.host, "command": req.command, "exit_code": rc,
-            "output": text[:8000]}
+            "output": output}
 
 
 @app.post("/magicmirror/update")

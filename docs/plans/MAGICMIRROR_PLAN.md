@@ -76,6 +76,38 @@ terminal answer, an `mm_update_refused` event, and
 is a one-line change to the pattern. Tests: `tests/test_mm_update_pin.py`.
 Build report: `docs/sprint/M4b-build.md`.
 
+**Update 2026-12-05 (work item M48):** what `/ops/exec` returns changed in three ways (`tool_service/ops.py`,
+`mask_secrets` and `cap_output`, beside `classify_readonly`):
+
+- **Secrets are masked before the output leaves tool_service**, so they
+  never reach the model, the chat history or the trace. Masked: the value
+  of a key whose name, case ignored and `_`/`-` dropped, contains
+  `apikey`, `password`, `passwd`, `token`, `secret`, `appid` or
+  `credential`, or is exactly `key` (bare or quoted key; quoted, backticked
+  or bare value; `key: value`, `key=value`, JSON; in a query string the
+  value ends at `&`, whitespace, a quote, `,`, `;`, `(`, `)`, `{`, `}` or
+  `#`); URL userinfo, shown as `user:[masked]@host`; and a Google Calendar
+  private iCal token, `private-<token>`, anywhere in the output. Nothing is
+  anchored to a line start, so git diff and journalctl lines are covered.
+  Host names, calendar ids and `client_id` stay visible. The two error
+  paths that carry output (the transport-failure log line and the 502
+  detail) are masked too. The audit line gains `masked`, the count, for a
+  command that ran. **Masking is best-effort on output**, the same width
+  as the deny list (Drew's ruling of 2026-11-16): an allowed command such
+  as `cut -c`, `tr -d` or `head -c` can still print a value in a shape the
+  patterns do not know.
+- **The cap is 20,000 characters** (was 8,000, cut silently). The mirror's
+  `config.js` (18,198 bytes) comes back in one read. A `config.js`-sized
+  fixture is about 6,100 tokens on gemma-4-E4B, about 1.8 s of prefill.
+- **A cut says so.** Masking happens first, then the cut, at the last
+  newline before the cap, so a secret straddling the cap cannot show half
+  unmasked and the next line-range read starts where the shown text stops.
+  The mark gives lines and characters shown of the total and names
+  `head -n N FILE | tail -n M`, `tail -n N FILE`, `grep -n -A N PATTERN
+  FILE` and `journalctl -n N`.
+
+Tests: `tests/test_ops_output.py`.
+
 ## General ops agent — spec (remote_exec + host registry + routing) — 2026-07-11
 
 Motivating trace: today "what's the uptime of the magic mirror?" dead-ends.
