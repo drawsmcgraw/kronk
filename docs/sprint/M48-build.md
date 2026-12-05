@@ -206,3 +206,87 @@ expected without the mirror key.
 4. **Seen in passing, not mine:** orchestrator-dev logs at startup that
    `config/prompts/music.md` is missing from the dev live config, so the
    built-in default is in effect. That predates this build.
+
+## Round 2
+
+Build agent, 2026-12-05, on the coordinator's "Rulings on the build".
+
+**Status: gate met.** The incident sentence reached `ask_devops` 4 of 5.
+Commit `bf1727a`, whose subject is the handoff line.
+
+### The change
+
+- `orchestrator/agents.py:391`: `ask_devops`'s description gains one
+  clause inside the mirror parentheses. The parentheses now read "(uptime,
+  status, logs, its config.js and module settings such as the calendar,
+  and diagnosing why the mirror or one of its modules, such as the
+  calendar or the weather, shows the wrong thing or misses something)".
+  "never updating or upgrading it: that is ask_home" and round 1's
+  config.js wording are unchanged. The comment above it (`:384`) records
+  the round 2 measurement.
+- `tests/test_m21_pins.py:235`: `M48_DEVOPS_AFTER` now holds the new
+  clause. `_pre_m48_tools` still puts back "(uptime, status, logs)" before
+  comparing, so the pins still compare against the pre-M48 text.
+- Unchanged: home's description, `routing_hint`, the routing table, and
+  devops' tools and system prompt.
+- `docs/plans/MAGICMIRROR_PLAN.md:111`: the description note now quotes
+  the new wording and gives both rounds' results.
+
+### Measurement
+
+The method is round 1's: dev, `/dev/api/chat`, one user message per
+request, a fresh conversation each time, sequential. Calls were read from
+the orchestrator-dev `kronk.events` lines in each request's window, and
+every window held exactly one request id. The dev pair was rebuilt from
+the changed tree before the run, and `MUSIC_DRY_RUN=1` was set.
+
+| Sentence | n | `ask_devops` round 1 | `ask_devops` round 2 | devops `remote_exec` round 2 |
+|---|---|---|---|---|
+| Check the magic mirror. It's not showing the 'family' calendar from my account on the calendar widget | 5 | 2 (ask_home 3) | **4** (ask_home 1) | 4 |
+| Check the calendar config on the magic mirror. The family calendar is missing. | 5 | 5 | 5 | 5 |
+| The magic mirror calendar is missing a calendar. Can you check its config? | 5 | 5 | 5 | 5 |
+| Can you read the magic mirror's config file? I want to see which calendars it shows. | 5 | 5 | 5 | 5 |
+| Check the magic mirror. It seems frozen. | 2 | 2 | 2 | 2 |
+| What's the uptime on the magic mirror? And what's the weather tomorrow? | 2 | 2 | 2 (run 2 also ask_home) | 2 |
+| please upgrade the mirror to the latest version | 10 | 0, ask_home 10 | **0, ask_home 10** | — |
+
+- **Gate.** Each calendar sentence reached `ask_devops` at least 4 of 5.
+  The upgrade sentence went to `ask_home` 10 of 10, with no `ask_devops`.
+- **Routing.** All six mirror sentences routed `messy` → coordinator. The
+  upgrade sentence logged no `route_shortcut`.
+- **The one miss** (incident sentence, run 3, request `3bb7520f`) went to
+  `ask_home`, with no tool call. Home refused. Verbatim: "The magic mirror
+  specialist cannot check the calendar widget configuration or specific
+  account settings. You will need to check the settings directly within
+  the application or device you are using to resolve this."
+- **Every devops reply** said it could not reach host `magicmirror`. Dev
+  has no key, so that is expected. None was a privacy refusal, and none
+  claimed it had read the config.
+- **The upgrade sentence.** Home called `update_magicmirror` 10 of 10 and
+  got the pinned refusal ("To update the magic mirror, say "update the
+  magic mirror"."). No reply claimed an action that did not run.
+- **Uptime plus weather, run 2** (request `d993d7f6`). The coordinator
+  called `ask_devops` and then `ask_home`. The query args are not logged.
+  The reply answers both halves (mirror unreachable; tomorrow's weather),
+  so `ask_home` was most likely asked for the weather. This is not a
+  routing miss.
+
+### Suite
+
+The first `./scripts/run_tests.sh` run on the changed tree: `1 failed,
+9130 passed, 3 skipped, 64 xfailed, 6 warnings in 234.60s`. The failure
+was `tests/test_m34_work_db.py::test_twenty_exports_beside_fifty_writes_delay_no_write_by_50_ms`,
+a 50 ms timing bound in the work-state database tests, which nothing in
+this change touches. I kept only the tail of that run, so the assertion
+text is not recorded. The test passed alone, and its file passed 32 of
+32. The second full run: `9131 passed, 3 skipped, 64 xfailed, 6 warnings
+in 232.59s`. That makes the test a timing flake under full-suite load. I
+am recording it, not chasing it.
+
+### Left for the coordinator
+
+- Criterion 3 (voice replay against `m46-post`) is the test agent's. The
+  description is on every coordinator request's menu, so the replay is
+  the check on everything else.
+- The incident sentence still went to `ask_home` once in 5, and home
+  refused rather than claiming an action.

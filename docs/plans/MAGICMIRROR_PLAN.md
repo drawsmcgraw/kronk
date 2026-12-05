@@ -113,11 +113,15 @@ mirror. It's not showing the 'family' calendar…") reached `ask_home` or no
 agent, never devops, because `ask_devops`'s description (the coordinator's
 menu, `orchestrator/agents.py`) named only "uptime, status, logs" for the
 mirror. It now reads "(uptime, status, logs, its config.js and module
-settings such as the calendar)"; the "never updating or upgrading it: that
-is ask_home" half is unchanged. No routing rule was added. On dev this
-took three calendar sentences to `ask_devops` 5 of 5, and the incident
-sentence itself from 0 to 2 of 5 (the other 3 still `ask_home`), short of
-the item's 4-of-5 gate. Measurements: `docs/sprint/M48-build.md`.
+settings such as the calendar, and diagnosing why the mirror or one of its
+modules, such as the calendar or the weather, shows the wrong thing or
+misses something)"; the "never updating or upgrading it: that is
+ask_home" half is unchanged. No routing rule was added. Round 1 (the
+config.js clause) took three calendar sentences to `ask_devops` 5 of 5
+and the incident sentence from 0 to 2 of 5; round 2 (the diagnosing
+clause) took the incident sentence to 4 of 5, meeting the item's 4-of-5
+gate, with "please upgrade the mirror to the latest version" still
+`ask_home` 10 of 10. Measurements: `docs/sprint/M48-build.md`.
 
 ## General ops agent — spec (remote_exec + host registry + routing) — 2026-07-11
 
