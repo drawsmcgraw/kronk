@@ -29,8 +29,8 @@ Conventions:
 
 - **A question about the magic mirror reaches devops** *(work item M48,
   Drew 2026-12-05)* — "check the magic mirror, it's not showing the family
-  calendar" got a refusal: two sentences trip the messy gate, and the
-  coordinator answered alone. Devops' read-only access already worked; its
+  calendar" got a refusal: the coordinator sends calendar wording about
+  the mirror to home, not devops. Devops' read-only access already worked; its
   output is cut at 8,000 characters without a mark, and the mirror's config
   holds private calendar addresses. `docs/sprint/M48-criteria.md`.
 
