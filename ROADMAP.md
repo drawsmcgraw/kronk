@@ -33,6 +33,13 @@ Conventions:
   only in the text, the model left `player` out, and tool_service fell to
   the default player. `docs/sprint/M47-criteria.md`.
 
+- **A question about the magic mirror reaches devops** *(work item M48,
+  Drew 2026-12-05)* — "check the magic mirror, it's not showing the family
+  calendar" got a refusal: two sentences trip the messy gate, and the
+  coordinator answered alone. Devops' read-only access already worked; its
+  output is cut at 8,000 characters without a mark, and the mirror's config
+  holds private calendar addresses. `docs/sprint/M48-criteria.md`.
+
 - **Home Assistant major upgrade** — 2026.5.4 to 2026.11.2, the first
   major under the upgrade cadence. Waits for Drew's greenlight and a
   window: `docs/upgrades/2026-11-18.md`, `docs/runbooks/major-upgrade.md`.
