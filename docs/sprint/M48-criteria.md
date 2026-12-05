@@ -213,3 +213,29 @@ where they differ.
 - **Handoff line:** a calendar question about the magic mirror reaches
   devops, and devops reads the mirror's config in one read, with its
   secrets masked.
+
+## Rulings on the build (coordinator, 2026-12-05)
+
+`docs/sprint/M48-build.md`.
+
+- **Keep both commits.** `cf1e3db` (masking, the 20,000 cap, the mark)
+  meets its part. `7951860` takes three of the four calendar sentences
+  from 0, 0 and 2 of 5 to 5 of 5 and the read-config path from 2 to 5
+  `remote_exec` calls, with the upgrade sentence unchanged (ask_home 10
+  of 10).
+- **One more wording step, build round 2.** The incident sentence (no
+  "config" in it: "isn't showing the 'family' calendar … on the calendar
+  widget") reached `ask_devops` 2 of 5. The next single variable is
+  `ask_devops`'s description only: name diagnosing why the mirror or one
+  of its modules (the calendar, the weather) shows the wrong thing or
+  misses something. Home's description, the routing table, devops' own
+  tools and prompt stay as they are. Same measurement, same gate (4 of 5
+  for each calendar sentence, ask_home 9 of 10 on the upgrade sentence),
+  plus the two ops sentences. If the incident sentence misses again, the
+  build stops and the choice (the guarded routing rule, which needs
+  Drew's sign-off on the stopping rule, or ship at this level) is
+  Drew's.
+- **Pre-change false claim** (upgrade sentence, before the change, run 3:
+  "I will update the MagicMirror…" with no tool call): not this item's;
+  it did not recur after the change (10 of 10 called the tool). Recorded
+  as a coordinator leftover.
