@@ -27,12 +27,6 @@ Conventions:
 
 ## Now — in flight
 
-- **A handed-off play goes to the room the blueprint named** *(work
-  item M47, Drew 2026-12-04)* — "play the album Sea Monster" in the
-  office played in the kitchen: the blueprint's hand-off carries the room
-  only in the text, the model left `player` out, and tool_service fell to
-  the default player. `docs/sprint/M47-criteria.md`.
-
 - **A question about the magic mirror reaches devops** *(work item M48,
   Drew 2026-12-05)* — "check the magic mirror, it's not showing the family
   calendar" got a refusal: two sentences trip the messy gate, and the
@@ -167,6 +161,12 @@ Conventions:
 Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
+
+- **A handed-off play goes to the room the blueprint named** *(2026-12-05,
+  work item M47)* — when the music blueprint hands a play to Kronk with the
+  room in the sentence ("… in the Office"), tool_service plays in that
+  room even if the model leaves the player out; the play span records
+  where the target came from. `docs/features/voice-music-control.md`.
 
 - **Genre requests play what was asked** *(2026-11-29, work item M46)*
   — a genre phrase is matched whole, with spellings folded ("lo-fi" =
