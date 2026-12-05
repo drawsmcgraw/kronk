@@ -137,3 +137,79 @@ production `/ops/exec`: `cat` of `config.js` shows the truncation mark and
 incident sentence once through production `/api/chat`: devops answers from
 the config. Drew's check: ask the chat UI about the family calendar on the
 mirror again.
+
+## Rulings on the design review (coordinator, 2026-12-05)
+
+`docs/sprint/M48-review.md`. These override the scope and criteria above
+where they differ.
+
+- **Scope 1 is replaced: no routing rule.** The review measured that messy
+  ops wording about the mirror already reaches devops (3 of 3); the misses
+  are calendar-flavoured wording, which the coordinator sends to
+  `ask_home` (0 of 4), because `ask_devops`'s description lists only
+  "(uptime, status, logs)" (`orchestrator/agents.py:373`). A rule would
+  move mixed requests that work today (mirror uptime plus weather) and
+  needs the stopping rule's data. The build changes `ask_devops`'s
+  description (the coordinator's menu) to name the mirror's config: its
+  `config.js` and module settings such as the calendar. That is the one
+  prompt-side change in scope; devops' own tool descriptions and system
+  prompt stay out. If the description misses (below 4 of 5 on any
+  sentence in criterion 2), the build stops and reports; a routing rule
+  then needs Drew's sign-off on the stopping rule, and is not built here.
+- **The cap is 20,000 characters** (review 2.10). `config.js` (18,198
+  bytes) comes back in one read. The build measures a `config.js`-sized
+  fixture with llama-server `/tokenize` and records the count and the
+  prefill time in the build report. Mask first, then cut at the last
+  newline before the cap; the mark gives lines and characters shown of the
+  total and names `head -n N FILE | tail -n M`, `tail -n`, `grep -n -A`
+  and `journalctl -n`.
+- **Masking, as the review's 2.6–2.9.** A key is a secret when, with
+  case ignored and `_`/`-` dropped, it contains `apikey`, `password`,
+  `passwd`, `token`, `secret`, `appid` or `credential`, or is exactly
+  `key`. Forms: bare, single-, double- or backtick-quoted keys; quoted,
+  backticked or bare values (`key: value`, `key=value`, JSON `"key":
+  "value"`); in a query string the value ends at `&`, whitespace, a
+  quote, `,`, `;`, `)`, `}` or `#`. No anchoring to line start (git diff,
+  journalctl lines). Userinfo shows as `user:[masked]@host`. The iCal
+  token `private-[A-Za-z0-9]+` is masked anywhere in the output. The two
+  error paths that carry output (`tool_service/main.py:1146`'s logged
+  slice and the 502 detail) are masked too. The docs say masking is
+  best-effort on output (`cut -c`, `tr`, `head -c` can still reach a
+  value), the same width as `ops.py:91-93`.
+- **The real `config.js`, by key name only** (coordinator, read through
+  production `/ops/exec`, values not printed): `apikey` twice (one
+  `MMM-OpenWeatherMapForecast`, a 50-character double-quoted string),
+  `key` twice, a `credentials` block holding `client_id` and
+  `client_secret`, three Google private iCal addresses; no secret in a
+  query string, no userinfo. The fixture uses these names with fake
+  values.
+- **Criterion 2 is replaced.** On dev through `/dev/api/chat`, 5 each: the
+  incident sentence; "Check the calendar config on the magic mirror. The
+  family calendar is missing."; "The magic mirror calendar is missing a
+  calendar. Can you check its config?"; "Can you read the magic mirror's
+  config file? I want to see which calendars it shows." Pass:
+  `ask_devops` at least 4 of 5 for each, and devops calls `remote_exec`
+  (on dev the host is unknown; the reply says it could not reach the
+  mirror). The three ops sentences in the review's table still reach
+  `ask_devops` (2 each). M4-fix1's case, "please upgrade the mirror to
+  the latest version", 10 times: `ask_home` at least 9 of 10 and no
+  `ask_devops` (dev cannot reach the Pi, and `update_magicmirror` refuses
+  any sentence but the pinned one). Measured before the change as well,
+  same counts, for the build report.
+- **Criterion 1 / scope 4:** the routing tests in scope 4 go (no rule);
+  the masking, cut and mark tests stay, with a git-diff line and a
+  journalctl line among the fixtures, and a token straddling the cap.
+- **Criterion 3 stays** (voice replay against `m46-post`): the
+  description is on every coordinator request's menu.
+- **Scope 5:** `docs/features/messy-transcript-gate.md` is not touched;
+  the cap, mark and masking go in one place (the build picks), and the
+  `ask_devops` description change is noted in `MAGICMIRROR_PLAN.md`'s
+  devops section or the feature doc.
+- **Promotion check:** `cat` of `config.js` through production
+  `/ops/exec` has no mark, `private-[masked]` three times and no
+  unmasked `private-` token; `journalctl --user -n 3000` on the Pi shows
+  the mark. The incident sentence once through production `/api/chat`:
+  devops reads the config and answers.
+- **Handoff line:** a calendar question about the magic mirror reaches
+  devops, and devops reads the mirror's config in one read, with its
+  secrets masked.
