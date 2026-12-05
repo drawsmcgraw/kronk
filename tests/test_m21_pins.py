@@ -66,6 +66,13 @@ The coordinator's system text, every other agent and every tuning value
 are compared unchanged. docs/sprint/M43-fix1.md lists the keys whose
 expected value M43 still changes.
 
+Work item M48 widened ask_devops's description (the coordinator's menu):
+the magic mirror clause "(uptime, status, logs)" now also names its
+config.js and module settings such as the calendar
+(docs/sprint/M48-criteria.md, rulings on the design review). The fixtures
+are not regenerated; _pre_m48_tools puts the old clause back before
+comparing, and fails if the description changed in any other way.
+
 Retargeted in M21 step 2 (criterion 20). What these pins hold is the
 shipped defaults: the repo's config/ (tests/conftest.py points every test
 at it) and the loaders' built-in defaults, which must equal it
@@ -222,6 +229,30 @@ def _pre_m43_tools(menu):
     return menu
 
 
+# ── work item M48's delta (module docstring) ─────────────────────────────────
+
+M48_DEVOPS_BEFORE = "(uptime, status, logs)"
+M48_DEVOPS_AFTER = "(uptime, status, logs, its config.js and module settings such as the calendar)"
+
+
+def _pre_m48_tools(menu):
+    """A tool menu with ask_devops's description as it was before M48."""
+    if not menu:
+        return menu
+    menu = json.loads(json.dumps(menu))
+    for t in menu:
+        if t["function"]["name"] == "ask_devops":
+            d = t["function"]["description"]
+            assert d.count(M48_DEVOPS_AFTER) == 1, "ask_devops's description changed beyond M48"
+            t["function"]["description"] = d.replace(M48_DEVOPS_AFTER, M48_DEVOPS_BEFORE)
+    return menu
+
+
+def _pinned_tools(menu):
+    """A tool menu with every stated delta (M43, M48) taken back out."""
+    return _pre_m48_tools(_pre_m43_tools(menu))
+
+
 def _pre_m43_values(v: dict) -> dict:
     v = dict(v)
     assert "ask_music" in v["agent.coordinator.tool_names"]
@@ -281,9 +312,9 @@ async def _render_one(cap, agent, *, style, voice, stamp, escalation, extra, wea
         origin.voice.reset(tok_v)
     call = cap.calls[n]
     if context:
-        return _with_old_context_block(call, _CONTEXT), _pre_m43_tools(call["tools"])
+        return _with_old_context_block(call, _CONTEXT), _pinned_tools(call["tools"])
     assert call["messages"][1:-2] == []
-    return _pre_m37(call), _pre_m43_tools(call["tools"])
+    return _pre_m37(call), _pinned_tools(call["tools"])
 
 
 async def _render_direct() -> tuple[dict, dict, dict]:
@@ -385,7 +416,7 @@ async def _render_pipeline(tmp_state: Path) -> dict:
                 text = text[: -len(spoken)]
                 SPOKEN_LINE_SEEN.append(f"{name}|call={i}")
             out[f"pipeline|{name}|call={i}"] = _sha(text)
-            out[f"pipeline|{name}|call={i}|tools"] = _sha(json.dumps(_pre_m43_tools(c["tools"]), sort_keys=True))
+            out[f"pipeline|{name}|call={i}|tools"] = _sha(json.dumps(_pinned_tools(c["tools"]), sort_keys=True))
     return out
 
 

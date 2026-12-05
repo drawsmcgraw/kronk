@@ -108,6 +108,17 @@ Build report: `docs/sprint/M4b-build.md`.
 
 Tests: `tests/test_ops_output.py`.
 
+Also in M48: a calendar question about the mirror ("Check the magic
+mirror. It's not showing the 'family' calendar…") reached `ask_home` or no
+agent, never devops, because `ask_devops`'s description (the coordinator's
+menu, `orchestrator/agents.py`) named only "uptime, status, logs" for the
+mirror. It now reads "(uptime, status, logs, its config.js and module
+settings such as the calendar)"; the "never updating or upgrading it: that
+is ask_home" half is unchanged. No routing rule was added. On dev this
+took three calendar sentences to `ask_devops` 5 of 5, and the incident
+sentence itself from 0 to 2 of 5 (the other 3 still `ask_home`), short of
+the item's 4-of-5 gate. Measurements: `docs/sprint/M48-build.md`.
+
 ## General ops agent — spec (remote_exec + host registry + routing) — 2026-07-11
 
 Motivating trace: today "what's the uptime of the magic mirror?" dead-ends.

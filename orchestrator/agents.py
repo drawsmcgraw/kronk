@@ -370,7 +370,18 @@ AGENTS: dict[str, AgentConfig] = {
         # but without "upgrading" in home's description, the coordinator
         # refused upgrades itself 5/15 (docs/sprint/M4-fix1.md). The last
         # sentence is how documentation reaches a devops task (M4).
-        description="SSH commands, server administration, Linux troubleshooting, infrastructure, Docker, systemd, networking, host automation, and read-only checks on the magic mirror (uptime, status, logs), never updating or upgrading it: that is ask_home. It has no web access: when a task also needs documentation, ask research first and put its findings in the query.",
+        # M48 added "its config.js and module settings such as the
+        # calendar": calendar-flavoured mirror requests went to ask_home or
+        # ask_assistant. Dev, ask_devops before -> after, 5 each: "Check the
+        # magic mirror. It's not showing the 'family' calendar from my
+        # account on the calendar widget" 0 -> 2 (ask_home 3, below the
+        # 4/5 gate); "Check the calendar config on the magic mirror. The
+        # family calendar is missing." 0 -> 5; "The magic mirror calendar is
+        # missing a calendar. Can you check its config?" 2 -> 5; "Can you
+        # read the magic mirror's config file? ..." 5 -> 5. "please upgrade
+        # the mirror to the latest version": ask_home 10/10 both, no
+        # ask_devops (docs/sprint/M48-build.md).
+        description="SSH commands, server administration, Linux troubleshooting, infrastructure, Docker, systemd, networking, host automation, and read-only checks on the magic mirror (uptime, status, logs, its config.js and module settings such as the calendar), never updating or upgrading it: that is ask_home. It has no web access: when a task also needs documentation, ask research first and put its findings in the query.",
         routing_hint="servers, SSH, Docker, Linux, nginx, web servers, systemd, networking, infrastructure, the magic mirror (status/logs/uptime/diagnostics — anything other than updating it)",
         icon="🛠️",
         probe="llm",
