@@ -155,6 +155,13 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **The music canary has no side effects** *(2026-12-06, work item M50)* —
+  the daily canary reads Music Assistant and checks the YouTube cookie in a
+  separate probe process; it no longer reloads the provider (the reload
+  upgraded yt-dlp in place and took YouTube Music down on 2026-12-06), and
+  it names "MA restart needed" apart from a dead cookie.
+  `docs/sprint/M50-promote.md`.
+
 - **Devops knows where the mirror's config lives** *(2026-12-05, work item
   M49)* — devops' prompt names `/home/pi/MagicMirror/config/config.js` for
   questions about what the mirror shows; "the family calendar isn't
