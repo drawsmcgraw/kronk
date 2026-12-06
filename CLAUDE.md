@@ -121,6 +121,15 @@ When a change would violate one, say so and get operator sign-off first.
     can undo; never `down -v` on stateful stacks.
 12. **Latency is a feature spec.** Voice budget ~2 s local tier, ~15–25 s
     worst-case Kronk tier; new voice features state expected latency up front.
+13. **Observing a system never changes it.** Canaries, health checks,
+    monitors, probes and investigations read only: no reload, restart,
+    reconfigure, install, cache write or state change on the system
+    watched. When a check needs an effect to see something (a load-time
+    check, a cookie test), run it in a separate throwaway process with no
+    path back into the system, and prove the system is unchanged before
+    and after. *(The music canary's daily provider reload made Music
+    Assistant upgrade yt-dlp in place and took YouTube Music down,
+    `docs/incidents/INVESTIGATION_2026-12-06_ytmusic_down.md`; M50.)*
 
 ## Tone
 
