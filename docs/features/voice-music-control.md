@@ -817,6 +817,23 @@ thing obtainable while HA is the broker.
   account's history. The library then follows the new account at the next
   YT sync; the operator's playlists must be shared to it to stay playable.
 
+- **The daily music canary checks the cookie without touching MA (work
+  item M50, 2026-12-06).** A dead cookie still streams signed-out (format
+  140) while MA calls the provider available, and MA only checks at provider
+  load. The canary (`scripts/music_provider_canary.sh`,
+  `kronk-music-canary.timer`, 07:00) used to reload the provider daily to
+  re-run that check; on 2026-12-06 the reload upgraded yt-dlp in place and
+  took YouTube Music down until a restart
+  (`docs/incidents/INVESTIGATION_2026-12-06_ytmusic_down.md`). Now it reads
+  MA's provider state and `last_error`, greps MA's log since its start for
+  "yt-dlp was updated … restart the server", and runs MA's Premium check
+  (format 141) in a separate process inside the MA container
+  (`scripts/lib/ytmusic_cookie_probe.py`): the stored cookie is decrypted
+  in-process and never printed, rotated cookies stay in that process,
+  nothing is installed or cached in MA's paths. The push says "paste a
+  fresh cookie" for a dead cookie and "MA restart needed (Drew's step)" for
+  an in-place upgrade; the canary never restarts MA.
+
 - **Kronk never lets the coordinator answer a music request (2026-10-05).**
   Blueprint misses ("Start an orbital radio station on YouTube Music")
   used to land on the coordinator, which answered with invented refusals

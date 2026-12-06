@@ -1,6 +1,8 @@
-# Daily music-provider canary: reloads MA's YouTube Music provider (re-running
-# MA's own cookie/Premium check) and alerts via HA if ytmusic, pandora or the
-# NAS provider is unavailable. Fired by kronk-music-canary.timer.
+# Daily music-provider canary: reads MA's provider state and log and checks the
+# YouTube Music cookie with a side-effect-free probe (M50; it no longer reloads
+# the provider); alerts via HA if ytmusic, pandora or the NAS provider is
+# unavailable, the cookie is dead, or MA needs a restart. Fired by
+# kronk-music-canary.timer. Exit 3 (the old "skipped") is no longer produced.
 #
 # Operations:
 #   install:  cp systemd/kronk-music-canary.{service,timer} ~/.config/systemd/user/

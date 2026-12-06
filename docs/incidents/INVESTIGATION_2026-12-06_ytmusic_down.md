@@ -1,7 +1,8 @@
 # INVESTIGATION 2026-12-06 — YouTube Music provider down after the canary's reload
 
-**Status:** root cause found; fix proposed, not applied. YouTube Music is
-unavailable in Music Assistant until MA restarts (operator's step).
+**Status:** root cause found. YouTube Music is unavailable in Music
+Assistant until MA restarts (operator's step). The canary's reload, the
+trigger, was removed in work item M50 (see "Proposed fix").
 
 ## Symptom
 
@@ -166,6 +167,22 @@ Upstream `main` and 2.11.0rc3 have the same `_install_packages()` code.
 
 Option 1 restores service; 2 and 3 stop the next ejs bump from reading as
 a mystery or happening at all.
+
+**Applied (work item M50, 2026-12-06): the canary no longer reloads.**
+Option 2 went further than proposed: the daily reload was the trigger, so
+it is gone. `scripts/music_provider_canary.sh` now only reads MA
+(`providers`, `config/providers`, `config/providers/get`; anything else is
+refused before it is sent), greps MA's log since its last start for "yt-dlp
+was updated … restart the server", and checks the cookie with
+`scripts/lib/ytmusic_cookie_probe.py`: a separate `python -I -B` process
+inside `music-assistant-server` that runs MA's Premium check (format 141 on
+`dQw4w9WgXcQ`) with the provider's options and the stored cookie, decrypted
+in-process and never printed, `cachedir` off and HOME/DENO_DIR in a temp
+dir it removes. It installs nothing and changes nothing MA reads. The report
+names "MA restart needed" (the log warning, or the probe passing while MA's
+provider is down) apart from "cookie dead". MA still upgrades yt-dlp in
+place on any provider load it does itself (a config save, a retry), so the
+restart check stays useful. `docs/sprint/M50-build.md`.
 
 ## What would have caught it sooner
 
