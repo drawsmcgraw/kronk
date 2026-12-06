@@ -271,7 +271,7 @@ their tools. Each agent's system prompt is `config/prompts/<name>.md`.
 | `music` | `gemma-4-e4b` | `play_music` | Every play request, spoken or typed (work item M43): one terminal tool that searches, plays a strong match and verifies it, or returns numbered candidates for one more round. Every round must call a tool (`tool_choice: "required"`) and nothing the model writes is spoken; its endings are code-written ([`docs/features/voice-music-control.md`](docs/features/voice-music-control.md)) |
 | `assistant` | `gemma-4-e4b` | `get_kronk_context`, `generate_diagram` | Kronk's own architecture; Graphviz diagrams |
 | `coding` | `gemma-4-e4b` | `web_search`, `fetch_url` | Writing/debugging code |
-| `devops` | `gemma-4-e4b` | `remote_exec`, `http_check` | Server admin; read-only audited exec on managed hosts; reachability checks (`http_check`: one GET to any address the host can reach). No web tools (sprint M4): the coordinator gets documentation from `research` first |
+| `devops` | `gemma-4-e4b` | `remote_exec`, `http_check` | Server admin; read-only audited exec on managed hosts that writes nothing on them ([`docs/features/remote-exec.md`](docs/features/remote-exec.md)); reachability checks (`http_check`: one GET to any address the host can reach). No web tools (sprint M4): the coordinator gets documentation from `research` first |
 | `talkie` | `talkie` | — | Vintage-1930 persona; only when asked for by name ("ask talkie …", rule `talkie_explicit`). Replies capped on the speech mount; if its server fails, the failure is the reply (the coordinator does not answer in its place) |
 
 No agent holds both a web tool and `remote_exec` or `http_check`, so fetched

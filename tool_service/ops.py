@@ -32,7 +32,9 @@ convenience. Its shape (M3, 2026-11-15; closed tables in M3 fix 1,
 remote_command() is the wrapper ops_exec sends: the classified line runs
 under bash (the shell the lexer models) inside coreutils `timeout`, so a
 command that never returns is killed on the host, not only abandoned by
-the local wait.
+the local wait, and under `env` with REMOTE_ENV, so that git and npm write
+nothing on the host while they read it (M51, CLAUDE.md tenet 13).
+docs/features/remote-exec.md.
 """
 import fnmatch
 import json
@@ -140,6 +142,12 @@ _REMOVED = {
     "printenv": "it prints the environment, which holds secrets",
     "docker": ("never used on a managed host; 'logs -f' and 'stats' never "
                "return and 'inspect' prints container environments"),
+    # M51: pm2 is not installed on the mirror, and 'pm2 list' and friends
+    # start a pm2 daemon when none runs (a write, CLAUDE.md tenet 13).
+    "pm2": ("pm2 is not on the mirror, and 'pm2 list' and friends start a "
+            "pm2 daemon when none runs; the mirror runs under systemd: "
+            "'systemctl --user status magicmirror', "
+            "'journalctl --user -u magicmirror'"),
 }
 
 # Shell syntax the classifier does not run. Keyed by the character that
@@ -804,70 +812,24 @@ def _check_systemctl(args):
     _apply("systemctl", rest, _SYSTEMCTL_RULE)
 
 
-# pm2 and npm parse options with their own libraries (commander, nopt), not
-# getopt, so each allowed form is spelled out word by word.
-_PM2_READ = {"list", "ls", "status", "logs", "describe", "show", "info"}
-_PM2_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._@-]*")
+# npm parses options with its own library (nopt), not getopt, so each
+# allowed form is spelled out word by word.
 _VERSION_ONLY = (["--version"], ["-v"])
 
 
-def _check_pm2(args):
-    if not args or args in _VERSION_ONLY:
-        return
-    if args[0].startswith("-"):
-        raise _Refused("pm2: put the subcommand first")
-    env = "it prints every process's environment (secrets)"
-    verb, rest = _verb_first("pm2", args, set(), _PM2_READ,
-                             {"jlist": env, "prettylist": env, "env": env})
-    if verb in ("list", "ls", "status"):
-        if rest:
-            raise _Refused(f"pm2 {verb}: no options or operands are allowed "
-                           "(--watch redraws forever and never returns)")
-        return
-    if verb in ("describe", "show", "info"):
-        if len(rest) != 1 or not _PM2_NAME.fullmatch(rest[0]):
-            raise _Refused(f"pm2 {verb}: give exactly one process name or id, "
-                           "and no options")
-        return
-    names, nostream, i = [], False, 0
-    while i < len(rest):
-        a = rest[i]
-        i += 1
-        if a == "--":
-            names += rest[i:]       # after '--' nothing is an option
-            break
-        if a == "--nostream":
-            nostream = True
-        elif a in ("--err", "--out", "--raw"):
-            pass
-        elif a == "--lines" or a.startswith("--lines="):
-            if "=" in a:
-                v = a.partition("=")[2]
-            else:
-                v = rest[i] if i < len(rest) else ""
-                i += 1
-            if not re.fullmatch(r"\d{1,4}", v):
-                raise _Refused("pm2 logs: --lines takes a number up to 9999 "
-                               "(without one, pm2 swallows the next option "
-                               "as the count)")
-        elif a.startswith("-"):
-            raise _Refused(f"pm2 logs: option {a!r} is not on the allowed "
-                           "list (--nostream, --lines N, --err, --out, --raw)")
-        else:
-            names.append(a)
-    if not nostream:
-        raise _Refused("pm2: 'pm2 logs' streams forever; add --nostream "
-                       "(and --lines N)")
-    if len(names) > 1 or any(not _PM2_NAME.fullmatch(x) for x in names):
-        raise _Refused("pm2 logs: at most one process name or id")
-
-
-_NPM_READ = {"ls", "list", "view", "outdated", "root", "prefix", "why"}
+_NPM_READ = {"ls", "list", "root", "prefix", "why"}
+# M51: these contact the npm registry from the host and write npm's cache
+# there.
+_NPM_REGISTRY = ("it contacts the npm registry from the host and writes "
+                 "npm's cache there; 'npm ls --depth 0' shows what is "
+                 "installed")
+_NPM_REFUSED = {"view": _NPM_REGISTRY, "outdated": _NPM_REGISTRY,
+                "info": _NPM_REGISTRY, "show": _NPM_REGISTRY,
+                "v": _NPM_REGISTRY}
 _NPM_FLAGS = {"--json", "--long", "-l", "--parseable", "-p", "--all", "-a",
               "--global", "-g"}
 _NPM_NAME = re.compile(r"(@[A-Za-z0-9][A-Za-z0-9._~-]*/)?[A-Za-z0-9][A-Za-z0-9._~-]*"
                        r"(@[A-Za-z0-9._^~-]+)?")
-_NPM_FIELD = re.compile(r"[A-Za-z0-9_.\[\]-]+")
 
 
 def _check_npm(args):
@@ -875,7 +837,7 @@ def _check_npm(args):
         return
     if args[0].startswith("-"):
         raise _Refused("npm: put the subcommand first")
-    verb, rest = _verb_first("npm", args, set(), _NPM_READ)
+    verb, rest = _verb_first("npm", args, set(), _NPM_READ, _NPM_REFUSED)
     operands, i = [], 0
     while i < len(rest):
         a = rest[i]
@@ -899,9 +861,8 @@ def _check_npm(args):
         operands.append(a)
     if verb in ("root", "prefix") and operands:
         raise _Refused(f"npm {verb}: no operands are allowed")
-    for k, o in enumerate(operands):
-        if _NPM_NAME.fullmatch(o) or (verb == "view" and k > 0
-                                      and _NPM_FIELD.fullmatch(o)):
+    for o in operands:
+        if _NPM_NAME.fullmatch(o):
             continue
         raise _Refused(f"npm {verb}: operand {o!r} is not a registry package "
                        "name (paths, URLs and git addresses are not allowed)")
@@ -990,6 +951,26 @@ _GIT_LOG_EQ = (
     "format date since until after before author committer grep max-count "
     "skip min-parents max-parents glob exclude decorate-refs "
     "decorate-refs-exclude encoding")
+# M51: remote_command() runs git with diff.autoRefreshIndex off, so that a
+# work-tree diff does not rewrite .git/index. Without the refresh, these
+# report a file whose stat changed and whose content did not as modified
+# (and --quiet/--exit-code exit 1 on a clean tree). The patch and the
+# --stat/--numstat/--shortstat/--summary output stay right. git log and git
+# show compare commits, never the work tree, and keep them.
+_GIT_DIFF_STAT_ONLY = ("reports a file whose timestamp changed and whose "
+                       "content did not as modified (the index is never "
+                       "refreshed on a managed host); use 'git status "
+                       "--porcelain' for the changed files, or 'git diff "
+                       "--stat'")
+_GIT_DIFF_UNRELIABLE = ("name-only", "name-status", "raw", "quiet", "exit-code")
+_GIT_DIRTY_ALT = "use 'git status --porcelain' to see whether the tree is dirty"
+_GIT_DESCRIBE_FORBID = {
+    "--dirty": ("locks and rewrites .git/index to check the work tree; "
+                + _GIT_DIRTY_ALT),
+    "--broken": ("answers -dirty for a file whose timestamp changed and whose "
+                 "content did not (the index is never refreshed on a managed "
+                 "host); " + _GIT_DIRTY_ALT),
+}
 _GIT_LOG_RULE = _R(
     "pusRabwzmcrtiEFPg", args="nSGL", opt="MCBU",
     longs=_GIT_DIFF_LONGS + " " + _GIT_LOG_LONGS,
@@ -1001,9 +982,13 @@ _GIT_RULES = {
     "show": _GIT_LOG_RULE,
     "diff": _R(
         "pusRabwz", args="SG", opt="MCBU",
-        longs=_GIT_DIFF_LONGS + " cached staged merge-base exit-code quiet check",
+        longs=" ".join(w for w in _GIT_DIFF_LONGS.split()
+                       if w not in _GIT_DIFF_UNRELIABLE)
+              + " cached staged merge-base check",
         long_opt=_GIT_DIFF_OPT, long_eq=_GIT_DIFF_EQ,
-        digits=True, forbid=_GIT_FORBID),
+        digits=True,
+        forbid={**_GIT_FORBID,
+                **{f"--{w}": _GIT_DIFF_STAT_ONLY for w in _GIT_DIFF_UNRELIABLE}}),
     "status": _R(
         "sbvz", opt="u",
         longs="short branch long verbose show-stash ahead-behind "
@@ -1023,8 +1008,8 @@ _GIT_RULES = {
         forbid=_GIT_FORBID),
     "describe": _R(
         longs="all tags always long contains exact-match first-parent debug",
-        long_opt="dirty broken", long_eq="abbrev match exclude candidates",
-        forbid=_GIT_FORBID),
+        long_eq="abbrev match exclude candidates",
+        forbid={**_GIT_FORBID, **_GIT_DESCRIBE_FORBID}),
     "ls-files": _R(
         "cdmoiksuvtfz",
         longs="cached deleted modified others ignored stage unmerged killed "
@@ -1377,7 +1362,6 @@ _RULES: dict = {
     "systemctl": _check_systemctl,
     "git": _check_git,
     "npm": _check_npm,
-    "pm2": _check_pm2,
     "ip": _check_ip,
     "vcgencmd": _check_vcgencmd,
 }
@@ -1588,15 +1572,58 @@ REMOTE_TIMEOUT_S = 25
 REMOTE_KILL_AFTER_S = 2
 REMOTE_TIMEOUT_EXIT_CODES = (124, 137)
 
+# The environment every command runs under on the host (work item M51,
+# CLAUDE.md tenet 13: observing a system never changes it). An allowed
+# command must write nothing there:
+#   GIT_OPTIONAL_LOCKS=0         git status takes no index.lock and does not
+#                                rewrite .git/index to refresh its stat cache
+#                                (it refreshes in memory; its output is right).
+#                                git describe --dirty takes the lock anyway, so
+#                                the classifier refuses --dirty and --broken.
+#   GIT_CONFIG_COUNT/KEY_0/VALUE_0 = diff.autoRefreshIndex false
+#                                git diff on a work tree rewrites .git/index
+#                                when its stat cache is stale, and git 2.39
+#                                (the Pi's) does it whatever GIT_OPTIONAL_LOCKS
+#                                says. With the refresh off, the patch and
+#                                --stat/--numstat output stay right, but
+#                                --name-only, --name-status, --raw, --quiet and
+#                                --exit-code report a file whose stat changed
+#                                and whose content did not as modified; the
+#                                classifier refuses those five on git diff.
+#                                GIT_CONFIG_COUNT needs git 2.31 or later.
+#   npm_config_logs_max=0        npm writes no debug log under ~/.npm/_logs.
+#   npm_config_update_notifier=false
+#                                npm does not check the registry for a newer
+#                                npm or write ~/.npm/_update-notifier-last-checked.
+#   npm_config_cache=/dev/null   npm 10 creates its cache directory (~/.npm) on
+#                                every start; under /dev/null nothing can be
+#                                created, by any user. No kept npm verb reads
+#                                the cache.
+# Set by `env` outside the classified string, so nothing the caller sends
+# can unset or override them: the classifier refuses `env`, `unset` and
+# NAME=value prefixes. ssh would forward variables only if the host's sshd
+# accepted them, which would be a change on the host.
+# docs/features/remote-exec.md; the proof is docs/sprint/M51-build.md.
+REMOTE_ENV = (
+    ("GIT_OPTIONAL_LOCKS", "0"),
+    ("GIT_CONFIG_COUNT", "1"),
+    ("GIT_CONFIG_KEY_0", "diff.autoRefreshIndex"),
+    ("GIT_CONFIG_VALUE_0", "false"),
+    ("npm_config_logs_max", "0"),
+    ("npm_config_update_notifier", "false"),
+    ("npm_config_cache", "/dev/null"),
+)
+
 
 def remote_command(command: str, timeout_s: int = REMOTE_TIMEOUT_S) -> str:
     """The command line handed to ssh for a classified command.
 
-    `bash -c` pins the shell that parses the line to the one _lex models,
-    whatever the account's login shell is. The login shell itself sees only
-    plain words and one single-quoted string. The command is passed whole
-    and unchanged."""
-    return (f"timeout -k {REMOTE_KILL_AFTER_S} {int(timeout_s)} "
+    `env` sets REMOTE_ENV for the whole command. `bash -c` pins the shell
+    that parses the line to the one _lex models, whatever the account's
+    login shell is. The login shell itself sees only plain words and one
+    single-quoted string. The command is passed whole and unchanged."""
+    env = " ".join(f"{k}={v}" for k, v in REMOTE_ENV)
+    return (f"env {env} timeout -k {REMOTE_KILL_AFTER_S} {int(timeout_s)} "
             f"bash -c {shlex.quote(command)}")
 
 

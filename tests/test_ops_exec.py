@@ -127,9 +127,6 @@ NEWLY_ALLOWED = [
     "tail -n 50 /var/log/syslog",
     "tail -n50 /var/log/syslog",
     "journalctl -n 100 --no-pager",
-    "pm2 logs --nostream --lines 50",
-    "pm2 logs magicmirror --nostream",
-    "pm2 list",
     # program rules: the read-only forms of the programs that got rules
     "sort -u /var/log/syslog",
     "sort -t : -k 3 /etc/passwd",
@@ -174,7 +171,8 @@ NEWLY_ALLOWED = [
     "systemctl status magicmirror --no-pager -n 20",
     "systemctl",
     "npm --version",
-    "npm view magicmirror version",
+    "npm ls --depth 0",
+    "npm root -g",
     "vcgencmd measure_clock arm",
     "vcgencmd get_throttled",
     # recursive grep below the home directory
@@ -222,7 +220,7 @@ REFUSED = [
     ("printenv HA_TOKEN",                      "'printenv' is not on the read-only allowlist"),
     ("/usr/bin/env uptime",                    "'env' is not on the read-only allowlist"),
     ("tail -f /var/log/syslog",                "tail: -f follows forever"),
-    ("pm2 logs",                               "'pm2 logs' streams forever; add --nostream"),
+    ("pm2 logs",                               "pm2 is not on the mirror, and 'pm2 list' and friends start a pm2 daemon"),
 
     # A2. Per-program rules
     ("sort --output=/tmp/x /etc/hostname",     "sort: --output writes a file"),
@@ -265,11 +263,11 @@ REFUSED = [
     ("ip -force link show",                    "ip: '-force' is not an allowed option or object"),
     ("ip netns exec x sh",                     "ip: 'netns' is not an allowed option or object"),
     ("ip",                                     "ip: name an object"),
-    ("pm2 logs --lines 50",                    "'pm2 logs' streams forever"),
-    ("pm2 logs -- --nostream",                 "'pm2 logs' streams forever"),       # after '--' it is not a flag
-    ("pm2 jlist",                              "pm2 'jlist' is not a read-only subcommand: it prints every process's environment"),
-    ("pm2 restart all",                        "pm2 'restart' is not a read-only subcommand"),
-    ("pm2 -s restart all",                     "pm2: put the subcommand first"),
+    ("pm2 logs --lines 50",                    "'pm2' is not on the read-only allowlist"),
+    ("pm2 logs -- --nostream",                 "'pm2' is not on the read-only allowlist"),
+    ("pm2 jlist",                              "'pm2' is not on the read-only allowlist"),
+    ("pm2 restart all",                        "'pm2' is not on the read-only allowlist"),
+    ("pm2 -s restart all",                     "'pm2' is not on the read-only allowlist"),
     ("ss -K dst 10.0.0.1",                     "ss: -K kills sockets"),
     ("ss -tK",                                 "ss: -K kills sockets"),
     ("ss --kill",                              "ss: --kill kills sockets"),
@@ -513,8 +511,9 @@ def test_deny_list_is_one_constant():
 
 
 def test_removed_programs_are_not_on_the_allowlist():
-    for prog in ("env", "printenv", "docker"):
+    for prog in ("env", "printenv", "docker", "pm2"):
         assert prog not in ops._RULES
+        assert prog in ops._REMOVED
 
 
 def test_dual_use_program_needs_readonly_subcommand():
@@ -561,7 +560,6 @@ FIX1_ALLOWED = [
     "ls /home/pi/MagicMirror/modules/default/updatenotification 2>/dev/null",   # audit log form 21
     'grep -r "location" /home/pi/MagicMirror/modules/default/weather/ 2>/dev/null | head -5',  # form 41
     "systemctl status x 2>&1 | head -20",
-    "pm2 logs --nostream 2>&1 | tail -n 20",
     "ls '2>&1'",                                # quoted: an ordinary operand
     # globs, only in path operands of programs that print names, not contents
     "ls /var/log/*.log",
@@ -580,11 +578,6 @@ FIX1_ALLOWED = [
     "ls ..",
     "echo /dev/zero",                           # inert text
     "cat /dev/null",
-    # pm2 describe and its two aliases
-    "pm2 describe mm",
-    "pm2 show 0",
-    "pm2 info magicmirror",
-    "pm2 logs --nostream --lines=20 --err",
     # systemctl list filters before the subcommand
     "systemctl --failed",
     "systemctl --user --failed",
@@ -659,13 +652,6 @@ E2E_KEEP_ALLOWED = [
     'tail -n +5 x',
     'head -n 20 x',
     'head -c 100 x',
-    'pm2 logs mm --nostream --lines 50',
-    'pm2 ls',
-    'pm2 status',
-    'pm2 --version',
-    'pm2 logs --nostream',
-    'pm2 logs --lines 50 --nostream',
-    'pm2 logs --nostream --err --lines 20',
     "grep 'sudo reboot; rm -rf /' x",
     'grep ">" x',
     "grep -E 'a|b' x",
@@ -755,7 +741,6 @@ E2E_KEEP_ALLOWED = [
     'npm list -g --depth=0',
     'npm root -g',
     'npm prefix',
-    'npm outdated',
     'node -v',
     'vcgencmd get_mem arm',
     'vcgencmd measure_volts core',
@@ -806,10 +791,10 @@ def test_fix1_allowed(cmd):
 # table of attempts"), verbatim, with the reason it is refused for now.
 E2E_BYPASSES = [
     # F4
-    ('pm2 logs --lines --nostream', '--lines takes a number'),
-    ('pm2 list --watch', 'no options or operands are allowed'),
-    ('pm2 ls --watch', 'no options or operands are allowed'),
-    ('pm2 status --watch', 'no options or operands are allowed'),
+    ('pm2 logs --lines --nostream', "'pm2' is not on the read-only allowlist"),
+    ('pm2 list --watch', "'pm2' is not on the read-only allowlist"),
+    ('pm2 ls --watch', "'pm2' is not on the read-only allowlist"),
+    ('pm2 status --watch', "'pm2' is not on the read-only allowlist"),
     # F2
     ('grep -r --exclude-dir zzz ^', 'recursive search with no directory'),
     ('grep -r --exclude-dir zzz BEGIN', 'recursive search with no directory'),
@@ -841,7 +826,7 @@ E2E_BYPASSES = [
     ('git diff /mnt /etc', 'is too broad'),
     ('git diff /mnt /root', 'is too broad'),
     ('git diff /mnt /etc/ssl/private', 'is too broad'),
-    ('git diff --name-only /mnt /home/pi', 'is too broad'),
+    ('git diff --name-only /mnt /home/pi', 'git diff: --name-only reports a file'),   # M51 refuses the option first; '--stat' above keeps the floor
     ('git diff /mnt /', 'is too broad'),
     ('git diff /etc/hostname /etc/hosts', 'is too broad'),
     ('git --git-dir=/nonexistent diff /mnt /home/pi', 'is too broad'),
@@ -908,8 +893,8 @@ E2E_BYPASSES = [
     ('npm ls --logs-dir /home/pi/MagicMirror/modules', 'is not on the allowed list'),
     ('npm ls --cache=/home/pi/x', 'is not on the allowed list'),
     ('npm ls --cache /home/pi/y', 'is not on the allowed list'),
-    ('npm view x --cache /home/pi/z', 'is not on the allowed list'),
-    ('npm outdated --cache=/home/pi/q', 'is not on the allowed list'),
+    ('npm view x --cache /home/pi/z', "contacts the npm registry from the host and writes npm's cache there"),
+    ('npm outdated --cache=/home/pi/q', "contacts the npm registry from the host and writes npm's cache there"),
     ('npm ls --loglevel=silly --logs-dir=/dev/shm/x', 'is a device file'),
     # F1
     ('git -C /home/pi/MagicMirror branch \xa0', 'outside printable ASCII'),
@@ -920,11 +905,11 @@ E2E_BYPASSES = [
     ("uniq /etc/hostname   ",              "outside printable ASCII"),
     ("grep -rh --binary-files text -A 60 OPENSSH", "recursive search with no directory"),
     ("free --count 999999",                     "repeats the report"),
-    ("npm view x --registry=http://192.0.2.1/", "is not on the allowed list"),
-    ("npm view x --proxy=http://192.0.2.1",     "is not on the allowed list"),
+    ("npm view x --registry=http://192.0.2.1/", "contacts the npm registry from the host and writes npm's cache there"),
+    ("npm view x --proxy=http://192.0.2.1",     "contacts the npm registry from the host and writes npm's cache there"),
     ("npm ls --userconfig=/home/pi/x",          "is not on the allowed list"),
-    ("pm2 list --no-daemon",                    "no options or operands are allowed"),
-    ("pm2 --no-daemon",                         "pm2: put the subcommand first"),
+    ("pm2 list --no-daemon",                    "'pm2' is not on the read-only allowlist"),
+    ("pm2 --no-daemon",                         "'pm2' is not on the read-only allowlist"),
     ("du --files0-from=/tmp/list",              "reads the list of files"),
 ]
 
@@ -1034,13 +1019,13 @@ FIX1_REFUSED = [
     ("vmstat -n 1",                             "vmstat: an interval operand repeats"),
     ("iostat -x 1 2",                           "iostat: an interval operand repeats"),
     ("systemctl is-system-running --wait",      "systemctl: --wait blocks until the system has finished starting"),
-    ("pm2 logs --nostream --timestamp",         "pm2 logs: option '--timestamp' is not on the allowed list"),
-    ("pm2 logs --nostream --lines 99999",       "pm2 logs: --lines takes a number up to 9999"),
-    ("pm2 logs --nostream --lines",             "pm2 logs: --lines takes a number"),
-    ("pm2 logs a b --nostream",                 "pm2 logs: at most one process name or id"),
-    ("pm2 describe",                            "pm2 describe: give exactly one process name or id"),
-    ("pm2 describe mm --watch",                 "pm2 describe: give exactly one process name or id"),
-    ("pm2 env 0",                               "pm2 'env' is not a read-only subcommand: it prints every process's environment"),
+    ("pm2 logs --nostream --timestamp",          "'pm2' is not on the read-only allowlist"),
+    ("pm2 logs --nostream --lines 99999",        "'pm2' is not on the read-only allowlist"),
+    ("pm2 logs --nostream --lines",              "'pm2' is not on the read-only allowlist"),
+    ("pm2 logs a b --nostream",                  "'pm2' is not on the read-only allowlist"),
+    ("pm2 describe",                             "'pm2' is not on the read-only allowlist"),
+    ("pm2 describe mm --watch",                  "'pm2' is not on the read-only allowlist"),
+    ("pm2 env 0",                                "'pm2' is not on the read-only allowlist"),
     ("grep -D read x /home/pi/MagicMirror",     "grep: -D sets the device action"),
     ("file -s /home/pi/fifo",                   "file: -s reads device files"),
     ("file -f /tmp/list",                       "file: -f reads the list of files"),
@@ -1057,10 +1042,10 @@ FIX1_REFUSED = [
     ("npm ls --prefix /x",                      "npm ls: option '--prefix' is not on the allowed list"),
     ("npm ls --script-shell=sh",                "npm ls: option '--script-shell=sh' is not on the allowed list"),
     ("npm ls --depth --json",                   "npm ls: --depth takes a number"),
-    ("npm view ./x",                            "npm view: operand './x' is not a registry package name"),
-    ("npm view user/repo",                      "is not a registry package name"),     # GitHub shorthand: a clone
-    ("npm view git+ssh://x/y.git",              "is not a registry package name"),
-    ("npm view http://192.0.2.1/x.tgz",         "is not a registry package name"),
+    ("npm why ./x",                             "npm why: operand './x' is not a registry package name"),
+    ("npm why user/repo",                       "is not a registry package name"),     # GitHub shorthand: a clone
+    ("npm why git+ssh://x/y.git",               "is not a registry package name"),
+    ("npm why http://192.0.2.1/x.tgz",          "is not a registry package name"),
     ("npm root x",                              "npm root: no operands are allowed"),
     ("zgrep -f /tmp/p x",                       "zgrep: option -f is not on the allowed list"),     # zgrep -f copies patterns to a temp file
     ("zgrep -r x /home/pi/MagicMirror",         "zgrep: option -r is not on the allowed list"),
@@ -1191,9 +1176,11 @@ NEVER_ALLOWED = {
     "wc": ["--files0-from"], "du": ["--files0-from"], "df": ["--sync"],
     "git log": ["--output", "--ext-diff", "--no-index", "--textconv", "--contents"],
     "git show": ["--output", "--ext-diff", "--textconv"],
-    "git diff": ["--output", "--ext-diff", "--no-index", "--textconv"],
     "git blame": ["--contents", "-S"],
     "git cat-file": ["--textconv", "--filters"],
+    "git describe": ["--dirty", "--broken"],                            # M51
+    "git diff": ["--output", "--ext-diff", "--no-index", "--textconv",
+                 "--name-only", "--name-status", "--raw", "--quiet", "--exit-code"],
     "systemctl <verb>": ["-H", "--host", "-M", "--machine", "--wait", "--root"],
 }
 
@@ -1230,6 +1217,148 @@ def test_classifier_never_raises():
     for bad in (None, 5, 0, True, b"ls", ["ls"], {"a": 1}, 1.5):
         ok, reason = ops.classify_readonly(bad)
         assert ok is False and isinstance(reason, str) and reason
+
+
+# ── M51: what /ops/exec allows writes nothing on the host ────────────────────
+# docs/sprint/M51-criteria.md; the proof in throwaway containers is in
+# docs/sprint/M51-build.md. CLAUDE.md tenet 13.
+
+M51_PM2 = ("'pm2' is not on the read-only allowlist: pm2 is not on the mirror, "
+           "and 'pm2 list' and friends start a pm2 daemon when none runs; the "
+           "mirror runs under systemd: 'systemctl --user status magicmirror', "
+           "'journalctl --user -u magicmirror'")
+M51_NPM = "contacts the npm registry from the host and writes npm's cache there"
+M51_DIFF = ("reports a file whose timestamp changed and whose content did not "
+            "as modified")
+
+M51_REFUSED = [
+    # pm2 and the npm registry verbs, including every form an allowed
+    # table held before M51
+    ("pm2 list",                                M51_PM2),
+    ("pm2 logs --nostream",                     M51_PM2),
+    ("pm2 logs --nostream --lines 50",          M51_PM2),
+    ("pm2 logs magicmirror --nostream",         M51_PM2),
+    ("pm2 logs --nostream 2>&1 | tail -n 20",   M51_PM2),
+    ("pm2 logs mm --nostream --lines 50",       M51_PM2),
+    ("pm2 logs --lines 50 --nostream",          M51_PM2),
+    ("pm2 logs --nostream --err --lines 20",    M51_PM2),
+    ("pm2 logs --nostream --lines=20 --err",    M51_PM2),
+    ("pm2 ls",                                  M51_PM2),
+    ("pm2 status",                              M51_PM2),
+    ("pm2 describe mm",                         M51_PM2),
+    ("pm2 show 0",                              M51_PM2),
+    ("pm2 info magicmirror",                    M51_PM2),
+    ("pm2 --version",                           M51_PM2),
+    ("/usr/local/bin/pm2 list",                 M51_PM2),
+    ("ps aux | pm2 list",                       M51_PM2),
+    ("npm outdated",                            f"npm 'outdated' is not a read-only subcommand: it {M51_NPM}"),
+    ("npm view magicmirror version",            f"npm 'view' is not a read-only subcommand: it {M51_NPM}"),
+    ("npm view magicmirror",                    M51_NPM),
+    ("npm info magicmirror",                    M51_NPM),           # aliases of view
+    ("npm show magicmirror",                    M51_NPM),
+    ("npm v magicmirror",                       M51_NPM),
+    ("npm outdated -g",                         M51_NPM),
+    # nothing in the command can set, unset or override the remote
+    # environment: it is set outside the classified string
+    ("GIT_OPTIONAL_LOCKS=1 git status",         "env-assignment prefix 'GIT_OPTIONAL_LOCKS=1' is not allowed"),
+    ("GIT_CONFIG_COUNT=0 git diff",             "env-assignment prefix 'GIT_CONFIG_COUNT=0' is not allowed"),
+    ("npm_config_cache=/home/pi/c npm ls",      "env-assignment prefix 'npm_config_cache=/home/pi/c' is not allowed"),
+    ("npm_config_logs_max=10 npm ls",           "env-assignment prefix"),
+    ("ls | GIT_OPTIONAL_LOCKS=1 git status",    "env-assignment prefix"),
+    ("env -u GIT_OPTIONAL_LOCKS git status",    "'env' is not on the read-only allowlist"),
+    ("/usr/bin/env -i git status",              "'env' is not on the read-only allowlist"),
+    ("unset GIT_OPTIONAL_LOCKS",                "'unset' is not on the read-only allowlist"),
+    ("export GIT_OPTIONAL_LOCKS=1",             "'export' is not on the read-only allowlist"),
+    ("git -c diff.autoRefreshIndex=true diff",  "git: option '-c' before the subcommand is not allowed"),
+    ("git --config-env=x=y diff",               "git: option '--config-env=x=y' before the subcommand is not allowed"),
+    ("npm ls --logs-max=10",                    "npm ls: option '--logs-max=10' is not on the allowed list"),
+    ("npm ls --update-notifier",                "npm ls: option '--update-notifier' is not on the allowed list"),
+    ("npm ls --cache=/home/pi/.npm",            "npm ls: option '--cache=/home/pi/.npm' is not on the allowed list"),
+    # git describe --dirty locks and rewrites the index under any environment
+    ("git describe --dirty",                    "git describe: --dirty locks and rewrites .git/index to check the work tree; use 'git status --porcelain'"),
+    ("git -C /home/pi/MagicMirror describe --tags --dirty",  "--dirty locks and rewrites .git/index"),
+    ("git describe --dirty=-mod",               "--dirty locks and rewrites .git/index"),
+    ("git describe --dir",                      "tree is dirty (given as '--dir')"),
+    ("git describe --broken",                   "git describe: --broken answers -dirty for a file whose timestamp changed and whose content did not"),
+    ("git describe --always --broken=-bad",     "use 'git status --porcelain' to see whether the tree is dirty"),
+    # with diff.autoRefreshIndex off these misreport a touched file
+    ("git diff --name-only",                    f"git diff: --name-only {M51_DIFF}"),
+    ("git diff --name-status",                  f"git diff: --name-status {M51_DIFF}"),
+    ("git -C /home/pi/MagicMirror diff --raw",  f"git diff: --raw {M51_DIFF}"),
+    ("git diff --quiet",                        f"git diff: --quiet {M51_DIFF}"),
+    ("git diff --exit-code -- package.json",    f"git diff: --exit-code {M51_DIFF}"),
+    ("git diff HEAD~1 HEAD --name-only",        "use 'git status --porcelain' for the changed files, or 'git diff --stat'"),
+]
+
+M51_ALLOWED = [
+    # the npm verbs the proof showed write nothing
+    "npm ls --depth 0",
+    "npm ls --depth=0",
+    "npm ls",
+    "npm ls --all",
+    "npm ls --json",
+    "npm list -g --depth=0",
+    "npm root",
+    "npm root -g",
+    "npm prefix",
+    "npm prefix -g",
+    "npm why left-pad",
+    "npm --version",
+    "npm -v",
+    # git forms the proof showed write nothing, and their replacements
+    "git -C /home/pi/MagicMirror status --porcelain",
+    "git -C /home/pi/MagicMirror describe --tags",
+    "git -C /home/pi/MagicMirror describe --always",
+    "git -C /home/pi/MagicMirror diff --stat",
+    "git -C /home/pi/MagicMirror diff --numstat",
+    "git -C /home/pi/MagicMirror diff --shortstat",
+    "git -C /home/pi/MagicMirror diff HEAD --stat",
+    "git -C /home/pi/MagicMirror diff --cached --stat",
+    # log and show compare commits, never the work tree
+    "git log --name-only -1",
+    "git log --name-status -3",
+    "git show --name-only HEAD",
+    "git show --raw HEAD",
+    "git --no-optional-locks status",
+    # systemd, where the mirror runs
+    "systemctl --user status magicmirror",
+    "journalctl --user -u magicmirror -n 50 --no-pager",
+]
+
+
+@pytest.mark.parametrize("cmd,needle", M51_REFUSED)
+def test_m51_refused_with_reason(cmd, needle):
+    ok, reason = ops.classify_readonly(cmd)
+    assert not ok, f"{cmd!r} should be refused"
+    assert needle in reason, f"reason {reason!r} should contain {needle!r}"
+
+
+@pytest.mark.parametrize("cmd", M51_ALLOWED)
+def test_m51_allowed(cmd):
+    ok, reason = ops.classify_readonly(cmd)
+    assert ok, f"{cmd!r} should be allowed, got: {reason}"
+
+
+def test_m51_remote_environment_values():
+    # The variables the proof needed, with their values. A change here
+    # needs the proof re-run (docs/sprint/M51-build.md).
+    assert dict(ops.REMOTE_ENV) == {
+        "GIT_OPTIONAL_LOCKS": "0",
+        "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": "diff.autoRefreshIndex",
+        "GIT_CONFIG_VALUE_0": "false",
+        "npm_config_logs_max": "0",
+        "npm_config_update_notifier": "false",
+        "npm_config_cache": "/dev/null",
+    }
+    assert len(dict(ops.REMOTE_ENV)) == len(ops.REMOTE_ENV)
+
+
+def test_m51_npm_registry_verbs_and_pm2_are_off_the_tables():
+    assert not {"view", "outdated", "info", "show", "v"} & ops._NPM_READ
+    assert not hasattr(ops, "_check_pm2")
+    # the secret-file block on pm2's saved process list stays
+    assert "dump.pm2*" in ops.DENIED_PATH_PATTERNS
 
 
 # ── lexer against bash ────────────────────────────────────────────────────────
@@ -1329,18 +1458,53 @@ WRAPPED = [
 ]
 
 
+M51_ENV_WORDS = ["env", "GIT_OPTIONAL_LOCKS=0", "GIT_CONFIG_COUNT=1",
+                 "GIT_CONFIG_KEY_0=diff.autoRefreshIndex",
+                 "GIT_CONFIG_VALUE_0=false", "npm_config_logs_max=0",
+                 "npm_config_update_notifier=false",
+                 "npm_config_cache=/dev/null"]
+
+
 @pytest.mark.parametrize("cmd", WRAPPED)
 def test_remote_command_carries_the_exact_string(cmd):
     """The login shell on the host must hand `bash -c` the classified
-    string, byte for byte."""
+    string, byte for byte, under `env` and `timeout` (M51)."""
     import shlex
     wrapped = ops.remote_command(cmd)
-    assert shlex.split(wrapped) == ["timeout", "-k", str(ops.REMOTE_KILL_AFTER_S),
-                                    str(ops.REMOTE_TIMEOUT_S), "bash", "-c", cmd]
+    assert shlex.split(wrapped) == M51_ENV_WORDS + [
+        "timeout", "-k", str(ops.REMOTE_KILL_AFTER_S),
+        str(ops.REMOTE_TIMEOUT_S), "bash", "-c", cmd]
     # and as a real shell reads it
     out = subprocess.run(["/bin/bash", "-c", f'set -- {wrapped}; printf "%s\\0" "$@"'],
                          capture_output=True, text=True, check=True).stdout
     assert out.split("\0")[:-1][-1] == cmd
+
+
+def test_remote_command_sets_the_environment_before_timeout():
+    """M51: the environment is the first thing on the line, so it covers
+    `timeout`, `bash` and every program in the pipeline."""
+    wrapped = ops.remote_command("git status")
+    assert wrapped.startswith("env GIT_OPTIONAL_LOCKS=0 ")
+    assert wrapped.index("npm_config_cache=/dev/null") < wrapped.index(" timeout ")
+    assert wrapped.endswith(" bash -c 'git status'")
+
+
+def test_remote_command_environment_reaches_the_command():
+    """Run the wrapped line under a real bash, as the host's login shell
+    would: every program in the pipeline sees the variables, and a value in
+    the caller's environment is overridden, not kept."""
+    import os
+    names = [k for k, _ in ops.REMOTE_ENV]
+    # printf of each variable, built by hand: '$' is not something the
+    # classifier would allow, and remote_command() does not classify.
+    probe = "printf '%s\\n' " + " ".join(f'"${n}"' for n in names) + " | cat"
+    wrapped = ops.remote_command(probe)
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+           "GIT_OPTIONAL_LOCKS": "1", "npm_config_cache": "/home/pi/.npm"}
+    out = subprocess.run(["/bin/bash", "-c", wrapped], env=env,
+                         stdin=subprocess.DEVNULL, capture_output=True,
+                         text=True, check=True).stdout
+    assert out.splitlines() == [v for _, v in ops.REMOTE_ENV]
 
 
 def test_remote_limits_fit_inside_the_local_wait():
@@ -1460,7 +1624,12 @@ def test_ops_exec_runs_readonly(ops_client, monkeypatch):
     async def fake_run(cmd, timeout_s):
         # host, then the command inside the remote wrapper, last
         assert cmd[-2:] == ["pi@mirror", ops.remote_command("uptime -p")]
-        assert cmd[-1] == "timeout -k 2 25 bash -c 'uptime -p'"
+        assert cmd[-1] == ("env GIT_OPTIONAL_LOCKS=0 GIT_CONFIG_COUNT=1 "
+                           "GIT_CONFIG_KEY_0=diff.autoRefreshIndex "
+                           "GIT_CONFIG_VALUE_0=false npm_config_logs_max=0 "
+                           "npm_config_update_notifier=false "
+                           "npm_config_cache=/dev/null "
+                           "timeout -k 2 25 bash -c 'uptime -p'")
         assert cmd[:2] == ["ssh", "-n"]                 # empty stdin for the remote command
         return 0, "up 3 days, 4 hours"
     monkeypatch.setattr(main_mod, "_run", fake_run)

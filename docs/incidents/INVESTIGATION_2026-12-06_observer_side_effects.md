@@ -44,6 +44,12 @@ install runs only in MA's `handle_async_init`).
    server-side in tool_service (e.g. `GIT_OPTIONAL_LOCKS=0` in the remote
    environment; pm2 dropped or gated; npm's cache off the Pi's home), no
    change on the Pi, no detection lost.
+   **Fixed by M51** (2026-12-06): `remote_command()` runs every command
+   under `env` with `GIT_OPTIONAL_LOCKS=0`, `diff.autoRefreshIndex` off and
+   npm's log, update notifier and cache directory off; pm2, `npm
+   outdated`/`view`, `git describe --dirty`/`--broken` and five `git diff`
+   output options left the allowlist. Proof: `docs/sprint/M51-build.md`;
+   feature doc: `docs/features/remote-exec.md`.
 2. **`scripts/config_check.py` writes `.pyc` into release directories.**
    The child runs `python -I` without `-B` (:54); `__pycache__/*.pyc` are
    present under `../kronk-releases/sprint-M23/orchestrator/`. Images are
