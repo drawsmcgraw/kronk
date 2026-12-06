@@ -155,6 +155,12 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **`/ops/exec`'s read-only commands write nothing on the host**
+  *(2026-12-06, work item M51)* — remote read-only commands run with git's
+  optional locks and index refresh off and npm's logs, cache and update
+  check off; `pm2` is refused on the mirror (it would start a daemon).
+  `docs/features/remote-exec.md`, `docs/sprint/M51-promote.md`.
+
 - **The music canary has no side effects** *(2026-12-06, work item M50)* —
   the daily canary reads Music Assistant and checks the YouTube cookie in a
   separate probe process; it no longer reloads the provider (the reload
