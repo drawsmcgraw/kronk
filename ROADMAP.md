@@ -155,6 +155,11 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **A deploy's config check writes nothing in the release** *(2026-12-06,
+  work item M52)* — `scripts/config_check.py` imports the tag's loaders
+  with `python -B`, so `plan` and `deploy` leave no `__pycache__` in
+  `kronk-releases/<tag>`. `docs/sprint/M52-promote.md`.
+
 - **`/ops/exec`'s read-only commands write nothing on the host**
   *(2026-12-06, work item M51)* — remote read-only commands run with git's
   optional locks and index refresh off and npm's logs, cache and update
