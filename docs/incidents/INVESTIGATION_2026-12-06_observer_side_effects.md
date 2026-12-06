@@ -55,6 +55,11 @@ install runs only in MA's `handle_async_init`).
    present under `../kronk-releases/sprint-M23/orchestrator/`. Images are
    unaffected (the Dockerfile copies `*.py`). **Ruling: work item M52**,
    tier 1: add `-B`, with a test.
+   **Fixed by M52** (2026-12-06): the child runs `python -I -B`, so the
+   check imports the release's loaders without writing bytecode; test
+   `tests/test_m52_config_check_bytecode.py`. The `__pycache__` already
+   in older release directories stays (inert; deleting it needs Drew's
+   order). Proof: `docs/sprint/M52-build.md`.
 3. **The music canary's cookie probe presents the live YouTube cookie
    daily** and mints a PO token from the server MA shares. No path leads
    back into MA; the pre-M50 reload made the same request daily, so

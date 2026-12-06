@@ -203,10 +203,12 @@ what the tests and the pins read. Nobody edits a live file in the repo.
   production's live directory with the tag's own loaders
   (`scripts/config_check.py`, run by `tests/.venv/bin/python`, which has
   the images' pinned pydantic and YAML libraries) and refuses with file and
-  line when it fails. It prints, for information, the shipped defaults that
-  differ from the live files, then moves the release's `config/` to
-  `config.shipped/` and links `config` to the live directory. `plan` shows
-  all of it and changes nothing.
+  line when it fails. The validation writes nothing in the release
+  directory: the check's child interpreter runs with `-B`, so importing
+  the tag's loaders leaves no `__pycache__` behind (M52). It prints, for
+  information, the shipped defaults that differ from the live files, then
+  moves the release's `config/` to `config.shipped/` and links `config`
+  to the live directory. `plan` shows all of it and changes nothing.
 - **Rollback.** Deploying an older tag runs the same validation with the
   older loaders. A live file using a key the older code does not know is
   refused, naming file and line, with what to do: revert that edit in the

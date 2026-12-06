@@ -9,7 +9,9 @@ and tool_service/config_loader.py, the tag's own schema) on <live config
 dir>, each in its own interpreter so the two modules named config_loader
 never meet. Prints one line per problem, `config/<file>:<line>: <message>`,
 and exits 0 when both load, 1 when either does not, 2 on a usage error.
-Reads only; reaches no network (telemetry is off in the child).
+Reads only: the child runs with -B, so importing the release's loaders
+writes no __pycache__ or .pyc into the release directory (M52); reaches
+no network (telemetry is off in the child).
 
 A release older than M21 step 1 has no loaders and reads no config/: the
 check says so and passes.
@@ -51,7 +53,7 @@ def check(code: Path, live: Path) -> tuple[bool, list[str]]:
             lines.append(f"{service}: this release has no config loader (older than M21 step 1); "
                          "it reads no config/ and the live directory does not affect it")
             continue
-        r = subprocess.run([sys.executable, "-I", "-c", _CHILD, str(code), str(live), service],
+        r = subprocess.run([sys.executable, "-I", "-B", "-c", _CHILD, str(code), str(live), service],
                            capture_output=True, text=True, env=env, timeout=120, cwd=str(live))
         try:
             out = json.loads(r.stdout.strip().splitlines()[-1])
