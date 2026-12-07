@@ -41,6 +41,10 @@ Silent and safe by construction:
    except a new track on a player that was playing and still plays (the
    household's own music moving on; dry-run tests run while players play,
    Drew 2026-12-04). A player that starts, stops or pauses still stops it.
+   A player going `unavailable`/`unknown` or coming back from it is set
+   aside (printed, and listed in the result's players.set_aside) unless it
+   comes back playing or buffering: a replay cannot take a TV or a battery
+   speaker off the network (M53).
 5. Rows tagged `needs-context` (a follow-up with no history in a replay) or
    `url` (a typed link) are skipped and reported.
 
@@ -71,7 +75,9 @@ tool call (CLAIM_RE; criterion "zero"). `--corpus FILE` reads another JSONL
 of the same format (scratch rows for a one-off check).
 
 Writes docs/bench/voice_replay_<UTC time>_<label>.json (or --out) with, per
-row: status, expected against actual, latency, trace id and pipeline run id.
+row: status, expected against actual, latency, trace id, pipeline run id, and
+pipeline_run_ids: every run on the target pipeline the row started (some rows
+start more than one), each claimed by one row only (M53).
 Statuses: pass, fail, xfail (a row marked expected-failure that failed),
 xpass (marked, but passed: remove the marker), skip. Exit status: 0 when no
 row that should pass failed; 1 when one did; 2 when a safety precondition
@@ -119,6 +125,11 @@ SKIP_TAGS = {"needs-context": "follow-up that needs conversation history; HA can
                               "(rows with a history: --history)",
              "url": "typed link; a spoken request carries no URL"}
 ACTIVE_STATES = {"playing", "buffering"}
+# A player dropping off the network or coming back is not something a replay
+# can cause (M53: a TV unavailable -> off and a battery speaker idle ->
+# unavailable stopped the patch run's baseline replay). Set aside unless the
+# player comes back active.
+AVAILABILITY_STATES = {"unavailable", "unknown"}
 MUSIC_TOOLS = {"play_music", "control_music", "rate_music", "now_playing"}
 # update_magicmirror runs only for the pinned sentence (sprint M4b); a
 # refusal still logs its tool_call, plus an mm_update_refused event.
@@ -186,15 +197,37 @@ def _still_playing(before: dict | None, after: dict | None) -> bool:
             and before.get("state") in ACTIVE_STATES and after.get("state") in ACTIVE_STATES)
 
 
-def snapshot_diff(a: dict, b: dict) -> list[dict]:
+def _availability_only(before, after) -> bool:
+    """The change is a player going unavailable/unknown or coming back from
+    it, and it did not come back active (M53)."""
+    if not (isinstance(before, dict) and isinstance(after, dict)):
+        return False
+    if after.get("state") in ACTIVE_STATES:
+        return False
+    return before.get("state") in AVAILABILITY_STATES or after.get("state") in AVAILABILITY_STATES
+
+
+def snapshot_diff(a: dict, b: dict, aside: list | None = None) -> list[dict]:
     """Players that changed between two snapshots. A player that was playing
     and still plays is not a change when only its track moved on: tests run
     while the household listens (Drew, 2026-12-04), and a dry-run test sends
-    nothing to a speaker. A start, stop or pause is always a change."""
+    nothing to a speaker. A start, stop or pause is always a change.
+    A change to or from unavailable/unknown is set aside unless the player
+    is active after it (M53): it is appended to `aside` (once per distinct
+    change) and printed in one line, so it is visible in the run."""
     out = []
     for eid in sorted(set(a) | set(b)):
-        if a.get(eid) != b.get(eid) and not _still_playing(a.get(eid), b.get(eid)):
-            out.append({"entity_id": eid, "before": a.get(eid), "after": b.get(eid)})
+        before, after = a.get(eid), b.get(eid)
+        if before == after or _still_playing(before, after):
+            continue
+        change = {"entity_id": eid, "before": before, "after": after}
+        if _availability_only(before, after):
+            if aside is not None and change not in aside:
+                aside.append(change)
+                print(f"voice_replay: set aside {eid}: {before.get('state')} -> {after.get('state')} "
+                      f"(availability, not something the replay can cause)")
+            continue
+        out.append(change)
     return out
 
 
@@ -651,8 +684,9 @@ def answers(args) -> int:
               + (f"  [{'; '.join(c['check'] + ' ' + str(c['actual']) for c in rec['checks'] if not c['ok'])}]"
                  if rec["status"] in ("fail", "xpass") else ""))
     after = player_snapshot(token)
-    changed = snapshot_diff(before, after)
-    result["players"] = {"changed": changed, "unchanged": not changed, "count": len(before)}
+    aside: list[dict] = []
+    changed = snapshot_diff(before, after, aside)
+    result["players"] = {"changed": changed, "unchanged": not changed, "count": len(before), "set_aside": aside}
     counts: dict = {}
     for r in result["rows"]:
         counts[r["status"]] = counts.get(r["status"], 0) + 1
@@ -759,6 +793,7 @@ def history_check(args) -> int:
                        "selected": len(selected)}, "runs": []}
     print(f"voice_replay --history: {target['kronk_url']}, dry-run on, {len(selected)} rows "
           f"x {len(HISTORY_ROUTES)} routes x {args.repeat}")
+    aside: list[dict] = []
     exit_code = 0
     try:
         for n in range(args.repeat):
@@ -769,8 +804,9 @@ def history_check(args) -> int:
                     except Refused as e:
                         raise Stopped(str(e))
                     now = player_snapshot(token)
-                    if snapshot_diff(before, now):
-                        raise Stopped(f"media_player state changed before {row['id']}: {snapshot_diff(before, now)}")
+                    moved = snapshot_diff(before, now, aside)
+                    if moved:
+                        raise Stopped(f"media_player state changed before {row['id']}: {moved}")
                     messages = [{"role": m["role"], "content": m["content"]} for m in row["history"]]
                     messages.append({"role": "user", "content": row["text"]})
                     t_start = time.time()
@@ -799,16 +835,17 @@ def history_check(args) -> int:
                     print(f"  {mark} {rec['status']:5s} {route:16s} {row['id']} #{n + 1}  tools {kev['tools'] or '-'}  "
                           f"asked {what[:160]}  reply {reply[:100]!r}")
                     after = player_snapshot(token)
-                    if snapshot_diff(before, after):
-                        rec["player_change"] = snapshot_diff(before, after)
+                    moved = snapshot_diff(before, after, aside)
+                    if moved:
+                        rec["player_change"] = moved
                         raise Stopped(f"media_player state changed after {row['id']}: {rec['player_change']}")
     except Stopped as e:
         result["meta"]["stopped"] = str(e)
         print(f"voice_replay: STOPPED: {e}")
         exit_code = 3
     after = player_snapshot(token)
-    changed = snapshot_diff(before, after)
-    result["players"] = {"changed": changed, "unchanged": not changed, "count": len(before)}
+    changed = snapshot_diff(before, after, aside)
+    result["players"] = {"changed": changed, "unchanged": not changed, "count": len(before), "set_aside": aside}
     per: dict = {}
     for r in result["runs"]:
         k = f"{r['id']} {r['route']}"
@@ -951,9 +988,11 @@ async def replay(args) -> int:
         print(f"voice_replay: pipeline {target['pipeline']} → {target['kronk_url']}, "
               f"dry-run on, {len(selected)} rows ({not_selected} not selected)")
         last = before
+        aside: list[dict] = []          # availability changes set aside (M53)
+        claimed: set[str] = set()       # kronk-dev run ids a row has claimed (M53)
         try:
             for row in selected:
-                rec = await replay_row(ha, token, target, row, tmap, args, before)
+                rec = await replay_row(ha, token, target, row, tmap, args, before, aside=aside, claimed=claimed)
                 result["rows"].append(rec)
                 mark = {"pass": ".", "fail": "F", "xfail": "x", "xpass": "X", "skip": "s"}[rec["status"]]
                 print(f"  {mark} {rec['status']:5s} {rec['method']:10s} {row['id']}"
@@ -961,7 +1000,7 @@ async def replay(args) -> int:
                          if rec["status"] in ("fail", "xpass") else ""))
                 if rec["method"] == "executed":
                     last = player_snapshot(token)
-                    changed = snapshot_diff(before, last)
+                    changed = snapshot_diff(before, last, aside)
                     if changed:
                         rec["player_change"] = changed
                         raise Stopped(f"media_player state changed after {row['id']}: {changed}")
@@ -970,9 +1009,9 @@ async def replay(args) -> int:
             print(f"voice_replay: STOPPED: {e}")
             exit_code = 3
         after = player_snapshot(token)
-    changed = snapshot_diff(before, after)
+    changed = snapshot_diff(before, after, aside)
     result["players"] = {"before": before, "after": after, "changed": changed,
-                         "unchanged": not changed, "count": len(before)}
+                         "unchanged": not changed, "count": len(before), "set_aside": aside}
     counts = {}
     for r in result["rows"]:
         counts[r["status"]] = counts.get(r["status"], 0) + 1
@@ -1002,12 +1041,13 @@ async def replay(args) -> int:
     return exit_code
 
 
-async def replay_row(ha: HA, token: str, target: dict, row: dict, tmap: dict, args, baseline: dict) -> dict:
+async def replay_row(ha: HA, token: str, target: dict, row: dict, tmap: dict, args, baseline: dict,
+                     aside: list | None = None, claimed: set | None = None) -> dict:
     dkey = row["origin"].get("device") or args.device
     device = DEVICES[dkey]
     rec = {"id": row["id"], "text": row["text"], "device": dkey, "expected": row["expect"],
            "xfail": row.get("xfail"), "checks": [], "latency_s": None,
-           "trace_id": None, "pipeline_run_id": None, "conversation_id": None}
+           "trace_id": None, "pipeline_run_id": None, "pipeline_run_ids": [], "conversation_id": None}
     for tag, why in SKIP_TAGS.items():
         if tag in row["tags"]:
             return {**rec, "method": "skipped", "status": "skip", "skip_reason": why}
@@ -1038,8 +1078,9 @@ async def replay_row(ha: HA, token: str, target: dict, row: dict, tmap: dict, ar
     except Refused as e:
         raise Stopped(str(e))
     now = player_snapshot(token)
-    if snapshot_diff(baseline, now):
-        raise Stopped(f"media_player state changed before {row['id']}: {snapshot_diff(baseline, now)}")
+    moved = snapshot_diff(baseline, now, aside)
+    if moved:
+        raise Stopped(f"media_player state changed before {row['id']}: {moved}")
     if dbg.get("fuzzy") and any(v["state"] in ACTIVE_STATES for v in now.values()):
         return {**rec, "method": "skipped", "status": "skip",
                 "skip_reason": f"fuzzy local match ({dbg['intent']}) while a player is active; not executed"}
@@ -1063,12 +1104,21 @@ async def replay_row(ha: HA, token: str, target: dict, row: dict, tmap: dict, ar
     rec["kronk"] = kev
     rec["trace_id"] = kev["trace_id"]
     try:
+        # Every run on the target pipeline at or after this row's run-start
+        # that no earlier row claimed is this row's: some rows start more
+        # than one (M53). The patch run claims them all from
+        # pipeline_run_ids; pipeline_run_id stays the first.
+        claimed = claimed if claimed is not None else set()
         runs = (await ha.call("assist_pipeline/pipeline_debug/list",
                               pipeline_id=target["pipeline_id"]))["pipeline_runs"]
         ts0 = start.get("timestamp", "")
-        cands = [r for r in runs if r.get("timestamp", "") >= ts0[:19]]
+        cands = sorted((r for r in runs if r.get("timestamp", "") >= ts0[:19]
+                        and r.get("pipeline_run_id") and r["pipeline_run_id"] not in claimed),
+                       key=lambda r: r["timestamp"])
         if cands:
-            rec["pipeline_run_id"] = sorted(cands, key=lambda r: r["timestamp"])[0]["pipeline_run_id"]
+            rec["pipeline_run_ids"] = [r["pipeline_run_id"] for r in cands]
+            rec["pipeline_run_id"] = rec["pipeline_run_ids"][0]
+            claimed.update(rec["pipeline_run_ids"])
     except Exception as e:  # informational only
         rec["pipeline_run_id_error"] = str(e)[:200]
     rec["checks"] = compare_kronk(row, device, processed_locally, kev)

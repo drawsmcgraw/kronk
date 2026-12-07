@@ -210,7 +210,17 @@ model varies run to run).
   fuzzy stage in HA 2026.5.4); it is skipped if any player is playing.
 - **Player check.** Every `media_player` state, title, artist and content id
   is read before the run and after every executed row; a change stops the
-  run. The result file carries both snapshots.
+  run. The result file carries both snapshots. A player going `unavailable`
+  or `unknown`, or coming back from it, is set aside unless it comes back
+  playing or buffering (a TV or a battery speaker leaving the network is
+  not something the replay can cause; M53): the replay prints one line per
+  change set aside and lists them in `players.set_aside`. The same rule
+  applies to `--history` and `--answers`.
+- **Run ids.** Each executed row records `pipeline_run_ids`: every run on
+  the target pipeline at or after its `run-start` that no earlier row
+  claimed (rows a fraction of a second apart share a second, and some rows
+  start more than one run). `pipeline_run_id` is the first. The patch run
+  claims them all as its own (M53).
 
 ## Gotchas
 

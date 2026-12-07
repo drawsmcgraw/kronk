@@ -1616,6 +1616,17 @@ def replay_regressions(baseline: list[dict], rows: list[dict], flappers: list[st
 REPLAY_RETRIES, REPLAY_RETRY_WAIT_S = 3, 300      # a replay stopped by a player: 3 retries over 15 minutes (K5)
 
 
+def _replay_stopped(out: Path, r: Result) -> str:
+    """Why an exit-3 replay stopped: its JSON's meta.stopped (the player or
+    dry-run check that stopped it), else its last output (M53: the last
+    stderr line was a skipped row, not the cause)."""
+    try:
+        why = json.loads(out.read_text()).get("meta", {}).get("stopped")
+    except (OSError, ValueError, AttributeError):
+        why = None
+    return why if isinstance(why, str) and why.strip() else r.tail(200)
+
+
 def _replay_rows(out: Path) -> list[dict]:
     rows = json.loads(out.read_text())["rows"]
     if not isinstance(rows, list):
@@ -1645,7 +1656,8 @@ def run_replay(ctx: Ctx, label: str, retry: bool = False) -> tuple[list[dict] | 
             if r.rc == 2:
                 return failed(f"replay could not complete (exit 2: a safety precondition refused it): {r.tail(200)}")
             if r.rc == 3 and not retry:
-                return failed(f"replay could not complete (exit 3: stopped by the player or dry-run check): {r.tail(200)}")
+                return failed(f"replay could not complete (exit 3: stopped by the player or dry-run check): "
+                              f"{_cut(_replay_stopped(out, r), 300)}")
             part = [x for x in _replay_rows(out) if isinstance(x, dict)]
             rows += part
             moved = [x for x in part if x.get("player_change")]
@@ -1666,7 +1678,7 @@ def run_replay(ctx: Ctx, label: str, retry: bool = False) -> tuple[list[dict] | 
                 break
             if tries == REPLAY_RETRIES:
                 return failed(f"replay stopped by a player {tries + 1} times over "
-                              f"{tries * REPLAY_RETRY_WAIT_S // 60} minutes: {r.tail(200)}")
+                              f"{tries * REPLAY_RETRY_WAIT_S // 60} minutes: {_cut(_replay_stopped(out, r), 300)}")
             tries += 1
             ctx.log(f"  replay stopped by a player after {len(rows)} row(s); retry {tries} of {REPLAY_RETRIES} in "
                     f"{REPLAY_RETRY_WAIT_S // 60} minutes for the other {len(left)}")
@@ -1684,8 +1696,16 @@ def run_replay(ctx: Ctx, label: str, retry: bool = False) -> tuple[list[dict] | 
 
 def _own_runs(ctx: Ctx, rows: list[dict]) -> None:
     # The runs this replay made: voice_tracer holds them for their correction
-    # window, and they are this run's, not the household's.
-    ctx.own.runs |= {str(x["pipeline_run_id"]) for x in rows if isinstance(x, dict) and x.get("pipeline_run_id")}
+    # window, and they are this run's, not the household's. A row can start
+    # more than one: the replay lists them all in pipeline_run_ids (M53); a
+    # row without the list (an older replay) gives its pipeline_run_id.
+    for x in rows:
+        if not isinstance(x, dict):
+            continue
+        ids = x.get("pipeline_run_ids")
+        if not isinstance(ids, list):
+            ids = [x.get("pipeline_run_id")]
+        ctx.own.runs |= {str(i) for i in ids if i}
 
 
 def verify(ctx: Ctx, comp: dict, version: str, full: bool = True) -> list[str]:
@@ -2818,6 +2838,35 @@ def _cut(text: str, n: int) -> str:
     return text if len(text) <= n else text[: n - 1] + "…"
 
 
+NIGHT_CUT = 120          # one night's cause in the month record (M53)
+
+
+def record_night(ops: Ops, m: dict, why: str) -> None:
+    """Keep a declined or not-started night's cause in the month record, so
+    the month-end notice can name each night's, not only the last (M53)."""
+    m.setdefault("nights", []).append({"date": ops.local_now().strftime("%Y-%m-%d"), "why": _cut(why, NIGHT_CUT)})
+
+
+def nights_text(m: dict, budget: int = 700) -> str:
+    """Each recorded night, oldest first ("12-01 cause; 12-02 cause"),
+    within `budget` characters: each night's cause is cut so every date
+    shows."""
+    nights = [n for n in (m.get("nights") or []) if isinstance(n, dict)]
+    if not nights:
+        return ""
+    per = max(24, min(NIGHT_CUT, budget // len(nights) - 8))      # 8: "12-01 " and "; "
+    return _cut("; ".join(f"{str(n.get('date', ''))[5:]} {_cut(str(n.get('why', '')), per)}" for n in nights), budget)
+
+
+def _not_started_why(outcomes: list[Outcome]) -> str:
+    """One line for a night whose components were all not started:
+    components that share a reason are named together."""
+    by: dict[str, list[str]] = {}
+    for o in outcomes:
+        by.setdefault(o.detail, []).append(o.name)
+    return "not started: " + "; ".join(f"{', '.join(names)}: {why}" for why, names in by.items())
+
+
 def notice_text(outcomes: list[Outcome], plans: list[Plan], log_rel: str, redeploys: int = 0) -> tuple[str, str]:
     """Title and body. Each line puts the state first (what was done, what
     git has, what runs) and the detail after, so a cut never takes the fact."""
@@ -2948,6 +2997,7 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
         # Checked before planning: a failed rollback or an out-of-step
         # component can leave a pin that would otherwise read as CURRENT.
         log("declined: " + "; ".join(blocked))
+        record_night(ops, m, "declined: " + "; ".join(blocked))
         status["last_run"] = {"kind": "minor", "at": now.isoformat(timespec="seconds"), "result": "declined",
                               "summary": f"declined (attempt {m['attempts']} of {rules.settings['max_attempts']}): "
                                          + "; ".join(blocked)[:400], "log": log_rel}
@@ -3018,6 +3068,7 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
 
     if declines:
         log("declined: " + "; ".join(declines))
+        record_night(ops, m, "declined: " + "; ".join(declines))
         status["last_run"] = {"kind": "minor", "at": now.isoformat(timespec="seconds"), "result": "declined",
                               "summary": f"declined (attempt {m['attempts']} of {rules.settings['max_attempts']}): "
                                          + "; ".join(declines)[:400], "log": log_rel}
@@ -3026,6 +3077,7 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
             deliver(ops, status, {"id": f"minor-{month}-declined", "tag": NOTIFY_TAG,
                                   "title": "Kronk upgrade: this month's patch run never found a quiet moment",
                                   "body": f"Declined {m['attempts']} times. Last reasons: {'; '.join(declines)[:500]}. "
+                                          + (f"Each night: {nights_text(m)}. " if m.get("nights") else "") +
                                           f"Pending: {', '.join(p.comp['name'] + ' ' + p.to.version for p in todo)}. "
                                           f"Next try next month, or run scripts/upgrade_minor.sh --ignore-month. Log: {log_rel}",
                                   "created": now.isoformat(timespec="seconds")}, now, log)
@@ -3078,6 +3130,8 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
             break
 
     changed = [o for o in outcomes if o.result != "not_started"]
+    if not changed and outcomes:
+        record_night(ops, m, _not_started_why(outcomes))
     result = next((r for r in ("rollback_failed", "out_of_step", "rolled_back", "not_applied")
                    if any(o.result == r for o in outcomes)), "upgraded" if changed else "not_started")
     title, body = notice_text(outcomes, plans, log_rel, ctx.redeploys)
@@ -3129,6 +3183,7 @@ def report_unreported(ops: Ops, sd: Path, status: dict, now: dt.datetime, log: R
 
 def _baseline_declined(ctx: Ctx, status: dict, m: dict, month: str, log_rel: str, why: str) -> int:
     ctx.log(f"declined: {why}")
+    record_night(ctx.ops, m, f"declined: {why}")
     status["last_run"] = {"kind": "minor", "at": ctx.now.isoformat(timespec="seconds"), "result": "declined",
                           "summary": why[:400], "log": log_rel}
     if m["attempts"] >= ctx.rules.settings["max_attempts"]:
@@ -3141,12 +3196,15 @@ def _baseline_declined(ctx: Ctx, status: dict, m: dict, month: str, log_rel: str
 def month_ended_empty(ops: Ops, status: dict, m: dict, month: str, rules: Rules, now: dt.datetime, log: RunLog,
                       log_rel: str, what: str, reasons: list[str]) -> None:
     """The last attempt of the month and nothing was applied: one notice and
-    the /services warning, naming the reasons."""
+    the /services warning, naming the last night's reasons and each night's
+    cause, oldest first (M53)."""
     m["done"] = True
     text = "; ".join(_cut(r, 240) for r in reasons)
+    each = nights_text(m)
     deliver(ops, status, {"id": f"minor-{month}-empty", "tag": NOTIFY_TAG,
                           "title": f"Kronk upgrade: this month's patch run {what.split(':')[0]}",
                           "body": f"{m['attempts']} attempts in {month}; {what}. Reasons: {_cut(text, 700)}. "
+                                  + (f"Each night: {each}. " if each else "") +
                                   f"Next try next month, or run scripts/upgrade_minor.sh --ignore-month. Log: {log_rel}",
                           "created": now.isoformat(timespec="seconds")}, now, log)
     add_attention(status, f"declined:{month}", f"Monthly upgrade {what} in {month} ({m['attempts']} attempts): "

@@ -1,6 +1,7 @@
 # Investigation 2026-12-07: the monthly patch run declined every night of December
 
-Status: root causes found; fix not yet ordered.
+Status: root causes found; fixed by M53 (`docs/sprint/M53-criteria.md`,
+`docs/sprint/M53-build.md`).
 
 ## Symptom
 
@@ -95,7 +96,20 @@ shows patch releases waiting (lockfiles, report-only; images per
 
 ## Fix
 
-Not yet ordered. Candidate: one work item in the upgrade tooling: the
+Fixed by M53: the replay claims every `kronk-dev` run once across rows
+(`pipeline_run_ids`), the player check sets availability changes aside,
+an exit-3 decline quotes the replay's `meta.stopped`, and the month-end
+notice lists each night's cause.
+
+Correction found in the build (M53 build report): on 12-07 the unclaimed
+runs came less from rows starting several runs than from rows sharing an
+id. 63 executed rows carried 46 distinct `pipeline_run_id`s: rows that
+ran a few hundredths of a second apart started in the same second, the
+old rule compared against the row's start cut to the second, and each
+such row took the earliest run of that second, an earlier row's, leaving
+its own unclaimed. Claiming each run once covers both.
+
+Originally: Candidate: one work item in the upgrade tooling: the
 replay records every `kronk-dev` run started during a row as its own; the
 player guard ignores transitions to or from `unavailable`/`unknown`; the
 notice quotes the stop reason and each night's cause.

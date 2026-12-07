@@ -69,7 +69,11 @@ step (`scripts/upgrades.py`, `minor_run`):
    install says otherwise: "Installing the timers"). A check
    that cannot be read (HA down, the probe silent) is a decline, not a pass.
 7. Baseline: `./scripts/run_tests.sh` and the live dry-run replay on
-   `kronk-dev`. If either cannot run, declines.
+   `kronk-dev`. If either cannot run, declines. A replay stopped by its
+   player or dry-run check (exit 3) is declined with the replay's own stop
+   reason (its result's `meta.stopped`), not its last line of output (M53).
+   The replay's player check sets aside a player going `unavailable` or
+   `unknown` or coming back from it, unless it comes back playing (M53).
 8. One component at a time, in the rules' `order` (telemetry, Piper,
    SearXNG, nginx, LiteLLM, base images, then Home Assistant last, because
    every other replay goes through HA):
@@ -128,7 +132,10 @@ step (`scripts/upgrades.py`, `minor_run`):
 9. One notice through `scripts/lib/notify.sh` when anything was changed or
    tried. A month whose last attempt ends with nothing applied (every
    component not started, or no baseline) also sends one notice and raises
-   the warning, naming the reasons, as a month of declines does.
+   the warning, naming the reasons, as a month of declines does. Each
+   declined or not-started night's cause is kept in the month's record
+   (`months.<month>.nights`: date and one line), and that month-end notice
+   lists them, oldest first, after the last night's reasons (M53).
 
 It pushes nothing. Tags and commits stay local until Drew pushes.
 
@@ -149,7 +156,11 @@ work is not counted:
   another run) never carries it;
 - held runs listed in voice_tracer's state file that are on the `kronk-dev`
   pipeline (HA's `pipeline_debug/list`, read-only) or from the run's own
-  replays (their `pipeline_run_id`).
+  replays: every run a replay row claimed (`pipeline_run_ids`; each
+  `kronk-dev` run at or after the row's start that no earlier row claimed,
+  M53), since HA's list keeps only the last 10 runs per pipeline. A dry run
+  takes no baseline, so it claims nothing: right after a replay it can
+  report the replay's held runs as the household's.
 
 A "Hey Jarvis" request by a person also goes to `/dev/`, but it changes its
 satellite's state, which the satellite check counts.
