@@ -153,7 +153,7 @@ services:
     # Pinned to a stable release; main-latest tracked the dev branch HEAD and
     # rolled daily — a stealth-upgrade risk for the component every LLM call
     # transits.
-    image: ghcr.io/berriai/litellm:v1.88.1
+    image: ghcr.io/berriai/litellm:v1.88.6
     network_mode: host
     mem_limit: 2g
     volumes:
