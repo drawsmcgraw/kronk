@@ -155,6 +155,12 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **The patch run no longer declines on its own replay** *(2026-12-07,
+  work item M53)* — the replay claims every `kronk-dev` run it starts, its
+  player guard sets aside a player going unavailable or coming back, an
+  exit-3 decline quotes the replay's stop reason, and a month with nothing
+  applied lists each night's cause. `docs/sprint/M53-promote.md`.
+
 - **A deploy's config check writes nothing in the release** *(2026-12-06,
   work item M52)* — `scripts/config_check.py` imports the tag's loaders
   with `python -B`, so `plan` and `deploy` leave no `__pycache__` in
