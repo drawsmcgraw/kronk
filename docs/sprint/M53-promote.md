@@ -49,7 +49,7 @@ Coordinator's checks.
    - litellm: `FAILED: replay row m4b-upgrade-the-magic-mirror changed a
      player after it executed` (`media_player.home_assistant_voice_0ac919_media_player`
      `idle` -> `playing`); `rolled back and verified: litellm v1.88.1`.
-     A real stop: HA history shows the office puck's satellite
+     A real stop: HA history shows the kitchen puck's satellite
      `listening` at 13:42:41Z and 13:44:56Z, and the voice-run record holds
      a household run at 08:42:41 local. A person was using it.
    - Notice: `Kronk upgrade: 1 upgraded, 2 rolled back`.
