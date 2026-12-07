@@ -42,6 +42,11 @@
 #             runs the same vet by hand. docs/features/upgrade-cadence.md, "Vetting".
 #   container the running container, for the inventory and the image check
 #   health    checks that must pass after the new version is up
+#   verify    full (default): image, health, the stack's checks, the offline
+#             corpus and the live replay against the baseline;
+#             stack: image, health and the stack's checks only, for a
+#             component no voice or chat request passes through (M55). A run
+#             that applies only `stack` components takes no baseline.
 #   order     the monthly run's order, lowest first (see [settings])
 #
 # Never in this file: models (GGUF), the llama.cpp builds as anything but
@@ -205,6 +210,9 @@ service = "tempo"
 env_file = ".env.telemetry"
 container = "kronk-telemetry-tempo-1"
 health = [{ type = "http", url = "http://localhost:3200/ready" }]
+# Telemetry: no voice or chat request passes through it, so it is verified by
+# image, health and its stack's checks only; no suite, no voice replay (M55).
+verify = "stack"
 
 [[component]]
 # Grafana. Semver; patch releases are minor (13.2.4 -> 13.2.x), 13.3 is major.
@@ -229,6 +237,9 @@ service = "grafana"
 env_file = ".env.telemetry"
 container = "kronk-telemetry-grafana-1"
 health = [{ type = "http", url = "http://localhost:3000/api/health" }]
+# Telemetry: no voice or chat request passes through it, so it is verified by
+# image, health and its stack's checks only; no suite, no voice replay (M55).
+verify = "stack"
 # Bind-mounted paths Grafana reloads by itself while it runs (the dashboard
 # provider polls every 30 s: telemetry/grafana/provisioning/dashboards/kronk.yaml),
 # so a change there after the start is already loaded and does not hold the

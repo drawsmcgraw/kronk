@@ -50,14 +50,23 @@ fact):
      again tomorrow, up to max_attempts a month.
   5. Baseline: the offline corpus (scripts/run_tests.sh) and the live
      dry-run replay on the dev path (scripts/voice_replay.py) before any
-     change. If either cannot run, decline.
+     change. If either cannot run, decline. None when every component to
+     apply is verify = "stack" (M55).
   6. One component at a time, in `order`: edit the pin, commit
      ("upgrade: <name> <from> -> <to>"), bring it up (Kronk stack: tag and
      scripts/deploy_tag.sh deploy; Home Assistant: M12's restart runbook in
      code; telemetry: compose pull and up of that one service), verify
      (image, health, the corpus, the replay against the baseline, the
-     stack's own checks), keep it or roll it back (pin restored by a
+     stack's own checks; a component the rules mark verify = "stack",
+     the telemetry stack, gets image, health and stack checks only), keep
+     it or roll it back (pin restored by a
      commit, previous tag deployed or previous image by id, then verified).
+     A replay row that passed in the baseline and fails now is asked once
+     more by id (runs/<stamp>-replay-<name>-reask.json); only a row that
+     fails both times, or a re-ask that cannot complete, fails the verify
+     (M55). A failed suite's whole output is kept in
+     runs/<stamp>-suite-<baseline|name>.txt and the reason quotes its
+     FAILED/ERROR lines and summary line, never stderr (M55).
      A failure before anything changed what runs is "not applied" (the pin
      commit reverted). A failed rollback, or git left out of step with what
      runs, stops the run and blocks later runs until `ack`.
@@ -236,6 +245,8 @@ def load_rules(path: Path = RULES_FILE, env: dict | None = None) -> Rules:
                              f"(case and _/- are folded)")
         if c["minor"] not in _MINOR:
             raise RulesError(f"component {c['name']}: minor = {c['minor']!r}, not one of {_MINOR}")
+        if c.get("verify", "full") not in VERIFY_MODES:
+            raise RulesError(f"component {c['name']}: verify = {c['verify']!r}, not one of {VERIFY_MODES}")
         if c["name"] in seen:
             raise RulesError(f"component {c['name']}: listed twice")
         seen.add(c["name"])
@@ -1967,9 +1978,105 @@ def _own_runs(ctx: Ctx, rows: list[dict]) -> None:
         ctx.own.runs |= {str(i) for i in ids if i}
 
 
+def reask(ctx: Ctx, label: str, ids: list[str]) -> tuple[list[str], list[str], str]:
+    """Ask the regressed rows once more, by id, on the same dry-run path
+    (M55): (failed again, passed when asked again, why the re-ask did not
+    complete or ""). A re-ask that did not complete leaves every row it was
+    asked as failed again. A row whose status is anything but pass or xpass
+    failed again."""
+    out = ctx.sd / "runs" / f"{ctx.stamp}-replay-{label}-reask.json"
+    ctx.log(f"  live replay: {len(ids)} row(s) passed before and fail now: {', '.join(ids)}; asking them again once")
+    r = ctx.ops.replay(f"upgrade-{label}-reask", out, ids=list(ids))
+    rows: list[dict] = []
+    try:
+        if r.rc == 2:
+            return ids, [], f"exit 2: a safety precondition refused it: {r.tail(200)}"
+        if r.rc == 3:
+            return ids, [], f"exit 3: stopped by the player or dry-run check: {_cut(_replay_stopped(out, r), 300)}"
+        rows = [x for x in _replay_rows(out) if isinstance(x, dict)]
+        moved = [x for x in rows if x.get("player_change")]
+        if moved:
+            return ids, [], (f"row {moved[0].get('id')} changed a player after it executed "
+                             f"({_cut(json.dumps(moved[0]['player_change']), 160)}): the replay's guard against a "
+                             f"real action")
+        got = {x.get("id"): x.get("status") for x in rows}
+        missing = [i for i in ids if i not in got]
+        if missing:
+            return ids, [], (f"wrote {len(ids) - len(missing)} of {len(ids)} row(s) (exit {r.rc}); no result for "
+                             f"{', '.join(missing[:8])}")
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return ids, [], f"wrote no readable result ({e}; exit {r.rc}: {r.tail(160)})"
+    finally:
+        _own_runs(ctx, rows)
+    again = [i for i in ids if got[i] not in ("pass", "xpass")]
+    return again, [i for i in ids if i not in again], ""
+
+
+SUITE_QUOTE_LINES = 8          # FAILED/ERROR lines quoted from a failed suite (M55)
+_SUITE_SUMMARY = re.compile(r"(?:\d+ \w+(?:, \d+ \w+)*|no tests ran) in \d+(?:\.\d+)?s\b.*")
+
+
+def suite_quote(out: str) -> tuple[list[str], str]:
+    """pytest's FAILED/ERROR lines (its short test summary) and its final
+    summary line ("1 failed, 4988 passed, 3 warnings in 230.1s"), from
+    stdout. Either may be missing: a crash before pytest prints neither."""
+    lines = [ln.strip() for ln in out.splitlines()]
+    failed = [ln for ln in lines if ln.startswith(("FAILED ", "ERROR "))]
+    summary = ""
+    for ln in reversed(lines):
+        bare = ln.strip("= ")
+        if _SUITE_SUMMARY.fullmatch(bare):
+            summary = bare
+            break
+    return failed, summary
+
+
+def suite_failed(ctx: Ctx, t: Result, label: str) -> str:
+    """A failed suite (M55): its whole output kept in
+    runs/<stamp>-suite-<label>.txt, one log line per FAILED/ERROR line, and
+    the reason, which quotes them and the summary line. With neither, the
+    reason is the end of stdout and the file to read; never stderr, whose
+    end is pytest's warnings (12-07: a deprecation warning hid the test)."""
+    path = ctx.sd / "runs" / f"{ctx.stamp}-suite-{label}.txt"
+    rel = shown_path(path, ctx.ops.repo)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"exit {t.rc}\n\n--- stdout ---\n{t.out}\n--- stderr ---\n{t.err}")
+        where = f"output in {rel}"
+    except OSError as e:
+        where = f"its output could not be kept ({e}); stdout and stderr are in this log"
+        ctx.log("  suite stdout:\n" + t.out + "\n  suite stderr:\n" + t.err)
+    failed, summary = suite_quote(t.out)
+    for ln in failed:
+        ctx.log(f"  suite: {ln}")
+    if summary:
+        ctx.log(f"  suite: {summary}")
+    ctx.log(f"  suite exit {t.rc}; {where}")
+    if failed or summary:
+        quoted = [_cut(ln, 120) for ln in failed[:SUITE_QUOTE_LINES]]
+        if len(failed) > SUITE_QUOTE_LINES:
+            quoted.append(f"and {len(failed) - SUITE_QUOTE_LINES} more")
+        return "; ".join(quoted + ([summary] if summary else []) + [where])
+    end = [ln.strip() for ln in t.out.splitlines() if ln.strip()][-3:]
+    exit_why = {124: " (timed out)", 127: " (could not start)"}.get(t.rc, "")
+    tail = f"stdout ends: {_cut(' | '.join(end), 240)}" if end else "stdout was empty"
+    return f"exit {t.rc}{exit_why}, no pytest summary in its output; {tail}; read {rel}"
+
+
+VERIFY_MODES = ("full", "stack")
+
+
+def verify_mode(comp: dict) -> str:
+    """The rules' `verify` (M55): "stack" is image, health and the stack's
+    own checks (a component no voice or chat request passes through);
+    "full", the default, adds the suite and the live replay."""
+    return comp.get("verify", "full")
+
+
 def verify(ctx: Ctx, comp: dict, version: str, full: bool = True) -> list[str]:
     """Everything that must hold for `version` to stay. full=False is the
-    rollback's check: image, health, the stack's own checks."""
+    rollback's check: image, health, the stack's own checks; a component
+    the rules mark verify = "stack" gets no more than that (M55)."""
     problems = []
     if comp.get("image") and comp.get("container"):
         p = image_is(ctx, comp, version)
@@ -1980,17 +2087,33 @@ def verify(ctx: Ctx, comp: dict, version: str, full: bool = True) -> list[str]:
         problems += ha_checks(ctx, comp, players_fail=full)
     if problems or not full:
         return problems
+    if verify_mode(comp) == "stack":
+        ctx.log("  verify = stack: image, health and stack checks only (no suite, no replay)")
+        return problems
     t = ctx.ops.run_tests()
     if not t.ok:
-        problems.append(f"offline corpus failed: {t.tail(300)}")
+        problems.append(f"offline corpus failed: {suite_failed(ctx, t, comp['name'])}")
         return problems
     rows, err = run_replay(ctx, comp["name"], retry=True)
     if rows is None:
         problems.append(err)
+        return problems
+    reg = replay_regressions(ctx.baseline or [], rows, ctx.rules.replay.get("flappers", []))
+    if not reg:
+        return problems
+    again, passed, why = reask(ctx, comp["name"], reg)
+    for i in passed:
+        ctx.log(f"  replay row {i}: failed once, passed when asked again")
+    once = (f"{len(passed)} row(s) failed once, passed when asked again: {', '.join(passed[:8])}"
+            if passed else "")
+    if why:
+        problems.append(f"live replay: {len(reg)} row(s) passed before and fail now: {', '.join(reg[:8])}; "
+                        f"the re-ask did not complete ({why})")
+    elif again:
+        problems.append(f"live replay: {len(again)} row(s) passed before and failed twice (asked again once): "
+                        f"{', '.join(again[:8])}" + (f"; {once}" if once else ""))
     else:
-        reg = replay_regressions(ctx.baseline or [], rows, ctx.rules.replay.get("flappers", []))
-        if reg:
-            problems.append(f"live replay: {len(reg)} row(s) passed before and fail now: {', '.join(reg[:8])}")
+        ctx.replay_note = "; ".join(x for x in (ctx.replay_note, f"live replay: {once}") if x)
     return problems
 
 
@@ -3392,9 +3515,12 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
     if any(p.comp["deploy"] == "kronk" for p in todo):
         prod_tag, kronk_why = production_tag(ops, rules)
     if dry_run:
-        log("would do, in order (each its own commit; verify = image, health, corpus, replay, stack checks):")
+        log("would do, in order (each its own commit):")
         for p in todo:
             log(f"  {p.comp['name']}: {_would(p, prod_tag)}")
+            log(f"    verify {VERIFY_SAYS[verify_mode(p.comp)]}")
+        log("baseline: would take one (offline corpus, live replay) before any change" if needs_baseline(todo)
+            else "baseline: none would be taken (every component to apply is verify = stack)")
         if held.plans:
             log("would hold back for the month (a vet finding; named to Drew once): "
                 + "; ".join(f"{p.comp['name']} {p.to.version}" for p in held.plans))
@@ -3445,16 +3571,20 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
 
     ctx = Ctx(ops, rules, log, sd, stamp, now, prod_tag, own=own, status=status, ignore_window=ignore_window)
     own.head0 = ops.git("rev-parse", "HEAD", check=False).strip()
-    log("baseline: offline corpus")
-    t = ops.run_tests()
-    if not t.ok:
-        return _baseline_declined(ctx, status, m, month, log_rel, f"offline corpus fails before any change: {t.tail(200)}",
-                                  held)
-    log("baseline: live dry-run replay on the dev path")
-    rows, err = run_replay(ctx, "baseline")
-    if rows is None:
-        return _baseline_declined(ctx, status, m, month, log_rel, f"live replay cannot run: {err}", held)
-    ctx.baseline = rows
+    if needs_baseline(todo):
+        log("baseline: offline corpus")
+        t = ops.run_tests()
+        if not t.ok:
+            return _baseline_declined(ctx, status, m, month, log_rel,
+                                      f"offline corpus fails before any change: {suite_failed(ctx, t, 'baseline')}",
+                                      held)
+        log("baseline: live dry-run replay on the dev path")
+        rows, err = run_replay(ctx, "baseline")
+        if rows is None:
+            return _baseline_declined(ctx, status, m, month, log_rel, f"live replay cannot run: {err}", held)
+        ctx.baseline = rows
+    else:
+        log("baseline: none (every component to apply is verify = stack: no suite, no replay)")
 
     ctx.todo, ctx.log_rel = todo, log_rel      # for the "under way" notice
     outcomes: list[Outcome] = []
@@ -3528,6 +3658,15 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
     save_status(sd, status, now)
     log(f"done: {result}")
     return {"rollback_failed": 2, "out_of_step": 2, "rolled_back": 1, "not_applied": 1}.get(result, 0)
+
+
+def needs_baseline(todo: list[Plan]) -> bool:
+    """A baseline (suite, replay) is taken unless every component the run
+    would apply is verify = "stack": none of them is judged against it (M55)."""
+    return any(verify_mode(p.comp) != "stack" for p in todo)
+
+
+VERIFY_SAYS = {"full": "full: suite and replay", "stack": "stack: image, health, stack checks"}
 
 
 def report_unreported(ops: Ops, sd: Path, status: dict, now: dt.datetime, log: RunLog) -> None:

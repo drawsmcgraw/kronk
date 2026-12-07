@@ -195,11 +195,19 @@ def base_files() -> dict[str, str]:
 
 # ── rules for a test ─────────────────────────────────────────────────────
 
-def rules(only: list[str] | None = None, **settings):
+def rules(only: list[str] | None = None, verify_as_filed: bool = False, **settings):
+    """The rules file's rules, for the fake house. The tests written before
+    M55 use tempo and grafana (the only compose components) as their
+    stand-in for a component under the full verify (suite, replay); the
+    file now marks both verify = "stack", so their mark is dropped unless
+    a test asks for the file's own (verify_as_filed=True)."""
     r = U.load_rules(env={})
     r.settings.update({"expected_branch": "main", **settings})
     if only is not None:
         r.components = [c for c in r.components if c["name"] in only]
+    if not verify_as_filed:
+        for c in r.components:
+            c.pop("verify", None)
     return r
 
 

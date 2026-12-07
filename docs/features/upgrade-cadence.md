@@ -76,7 +76,12 @@ step (`scripts/upgrades.py`, `minor_run`):
    install says otherwise: "Installing the timers"). A check
    that cannot be read (HA down, the probe silent) is a decline, not a pass.
 7. Baseline: `./scripts/run_tests.sh` and the live dry-run replay on
-   `kronk-dev`. If either cannot run, declines. A replay stopped by its
+   `kronk-dev`. If either cannot run, declines. A run whose every
+   component to apply is `verify = "stack"` takes no baseline: none of
+   them is judged against it (M55). A failed suite's reason quotes
+   pytest's FAILED/ERROR lines (up to 8) and its summary line, and its
+   whole output is kept in `data/upgrades/runs/<run time>-suite-baseline.txt`
+   (see "A failed suite" below). A replay stopped by its
    player or dry-run check (exit 3) is declined with the replay's own stop
    reason (its result's `meta.stopped`), not its last line of output (M53).
    The replay's player check sets aside a player going `unavailable` or
@@ -106,6 +111,20 @@ step (`scripts/upgrades.py`, `minor_run`):
      deploy's own; for HA M12's H8 plus H7's mounts, StopTimeout and no
      unclean-shutdown line), the offline corpus, the replay against the
      baseline (a row that passed before and fails now, flappers excepted).
+     A component the rules mark `verify = "stack"` (tempo and grafana:
+     telemetry, no voice or chat request passes through it) stops after
+     the image, the health checks and the stack's checks: no suite, no
+     replay (M55). A row that passed in the baseline and fails now is
+     asked once more by id (`voice_replay.py --id`, the same dry-run path,
+     label `upgrade-<name>-reask`, its own `-replay-<name>-reask.json`);
+     it is a regression only if it fails both times (any status but `pass`
+     or `xpass` on the re-ask is a failure). A row that passes when asked
+     again is logged and named in the notice ("failed once, passed when
+     asked again"); one that fails again rolls the component back ("failed
+     twice"). A re-ask that does not complete (exit 2 or 3, a player
+     change, no readable result, a row missing) leaves every row it was
+     asked as a regression, and the reason says why (M55). The re-ask's
+     pipeline runs are the run's own, like any replay's.
      Right after `docker stop -t 120` and before the new container is
      created, the stopped container's `State.ExitCode` and
      `State.OOMKilled`: 137 or an OOM kill means HA did not shut down
@@ -483,7 +502,10 @@ in the build report).
 ## Reading a run's log
 
 One file per run: `data/upgrades/runs/<UTC time>-minor.log` (and `-major.log`),
-with the replay results beside it (`-replay-<name>.json`). The log is outside
+with the replay results beside it (`-replay-<name>.json`, a re-ask's
+`-replay-<name>-reask.json`) and a failed suite's whole output
+(`-suite-baseline.txt` or `-suite-<name>.txt`; a passing suite's output is
+not kept). The log is outside
 git on purpose: a log written into the repo would leave the tree dirty and
 the next run would decline. Before the `plan:` block, one `vet <name>
 <from> -> <to>: clean | HELD | NOT VETTED` line per planned version, with a
@@ -494,6 +516,24 @@ are notes, `>` lockfile patches). Then
 either `declined: …` or one `── <name>: <from> -> <to>` block per component
 ending in `verified: … kept`, `rolled back and verified`, or `ROLLBACK
 FAILED`. `journalctl --user -u kronk-upgrade-minor.service` has the same lines.
+
+### A failed suite
+
+When `scripts/run_tests.sh` fails, in the baseline or in a component's
+verify, the run keeps its whole output (exit code, stdout, stderr) in
+`<run time>-suite-<baseline|name>.txt` beside the log, writes one
+`suite: FAILED …` line per failing test and the summary line into the log,
+and quotes up to 8 FAILED/ERROR lines (each cut to 120 characters) and
+pytest's summary line in the reason. When pytest printed neither (a crash
+before pytest, a timeout), the reason is the last lines of stdout and the
+file to read. Stderr is never quoted: its end is pytest's warnings (M55;
+on 2026-12-07 a pytest-asyncio deprecation warning was the whole reason
+and the failing test was lost). The suite is not retried; a failure still
+fails the verify.
+
+The dry run prints, per component it would apply, `verify full: suite and
+replay` or `verify stack: image, health, stack checks`, and whether a
+baseline would be taken.
 
 ## Installing the timers
 
@@ -605,6 +645,11 @@ the record of what ran.
   a 3 a.m. patch bump ships someone's half-finished work.
 - When HA carries the alert, HA failing needs a second channel: a status
   file and a page that does not depend on HA.
+- A verify that rolls back on one flaky sentence teaches you to ignore
+  rollbacks. Ask the sentence again once, and judge a dashboard by its
+  health, not by the voice replay it never touches.
+- A failure reason is only as good as the line it quotes: the last line of
+  a test run is often a warning, not the test that failed.
 - An unattended upgrader is a supply-chain door. Two of 2026's litellm
   releases were credential stealers; the patch run now asks OSV first,
   compares the target with what already runs, and treats no answer as no.
