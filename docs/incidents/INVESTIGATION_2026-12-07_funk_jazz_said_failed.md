@@ -1,6 +1,6 @@
 # Investigation 2026-12-07: "Play some funk jazz" said it failed, then played
 
-Status: cause found; fix not yet ordered.
+Status: cause found; no fix (Drew, 2026-12-07: "let's do nothing for now. That feels like a corner case.").
 
 ## Symptom
 
