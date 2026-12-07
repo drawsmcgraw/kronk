@@ -39,16 +39,28 @@ def iso(days_ago: float, now: dt.datetime = NOW) -> str:
 
 class FakeWeb(U.Web):
     """Answers from a table of URL prefixes; anything else is a 404. Keeps
-    the real Web's host allow-list and request accounting."""
+    the real Web's host allow-list and request accounting. OSV's query (the
+    one POST, M54) is answered by `osv(query) -> answer`: by default no
+    entries for any version, as OSV answers `{}`."""
 
-    def __init__(self, table: dict | None = None):
+    def __init__(self, table: dict | None = None, osv=None):
         super().__init__(opener=self._fake_open)
         self.table = dict(table or {})
         self.seen: list[tuple[str, dict]] = []
+        self.posts: list[tuple[str, dict]] = []     # (url, the JSON body) of each POST
+        self.osv = osv or (lambda q: {})
 
     def _fake_open(self, req, timeout=None):
         url = req.full_url
         self.seen.append((url, dict(req.header_items())))
+        if req.data is not None:
+            q = json.loads(req.data)
+            self.posts.append((url, q))
+            ans = self.osv(q)
+            if isinstance(ans, Exception):
+                raise ans
+            body, hdrs = ans if isinstance(ans, tuple) else (ans, {})
+            return _Resp(body if isinstance(body, bytes) else json.dumps(body).encode(), hdrs)
         for prefix in sorted(self.table, key=len, reverse=True):
             if url.startswith(prefix):
                 ans = self.table[prefix]
@@ -594,7 +606,10 @@ def standard_web(now=NOW) -> FakeWeb:
         "https://hub.docker.com/v2/repositories/searxng/searxng/tags?": {"results": [
             hub_tag("2026.11.17-b99cf7496", 14.5), hub_tag("2026.11.28-aaaaaaa11", 3), hub_tag("latest", 0)]},
         "https://hub.docker.com/v2/repositories/searxng/searxng/tags/": hub_tag_lookup(
-            {"2026.11.17-b99cf7496": 14.5, "2026.11.28-aaaaaaa11": 3}),
+            {"2026.11.9-57ff753ad": 22, "2026.11.17-b99cf7496": 14.5, "2026.11.28-aaaaaaa11": 3}),
+        # The vet's sources (M54): no repository advisories; OSV answers no
+        # entries (FakeWeb's default); PyPI has none of these versions.
+        gh + "searxng/searxng/security-advisories": [],
         "https://ghcr.io/token": {"token": "anon"},
         "https://ghcr.io/v2/berriai/litellm/tags/list": {"tags": ["v1.88.1", "v1.88.6", "v1.88.6-stable", "main-latest", "v1.110.0"]},
         "https://ghcr.io/v2/home-assistant/home-assistant/tags/list": {"tags": ["2026.5.3", "2026.5.4", "2026.6.0b0", "stable"]},

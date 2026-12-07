@@ -10,6 +10,8 @@ check, the inventory, and the notices.
     python3 scripts/upgrades.py ack [--yes-leave-as-is]     clear the /services warning, the blocks, a record
     python3 scripts/upgrades.py status                      print the status file
     python3 scripts/upgrades.py test-notice                 one notice now, marked TEST (install check)
+    python3 scripts/upgrades.py vet <component> <version> [--from <pin>]
+                                                            the run's advisory vet, by hand; changes nothing
 
 The rules (what is minor, what is major, per component) are data:
 scripts/upgrade_rules.toml. This file decides nothing the rules do not say:
@@ -32,7 +34,12 @@ fact):
   2. Retry any notice HA did not take last time.
   3. Plan: for each component the newest release the rules call minor,
      at least min_age_days old, whose image exists in the registry.
-     Nothing to do: stop, send nothing.
+     Vet each one (M54): the pin against the target in the rule's
+     `advisories` (OSV, PyPI, GitHub repository advisories). A finding
+     holds the component for the month (held_back, "vetting: ..."), named
+     to Drew once; a lookup with no usable answer leaves it not vetted: not
+     applied tonight, tried again the next night.
+     Nothing to do: stop, send nothing (held components excepted).
   4. Decline when the household is busy or the tree is not ours to commit on
      (the run's own replays and deploy checks do not count):
      a voice or chat request in the last quiet_minutes, a satellite not
@@ -97,7 +104,11 @@ HA_ROLLBACK_REPO = "kronk/ha-rollback"
 # Hosts the lookups may read. Anonymous GETs only, a generic client name,
 # nothing about this system in the request. Anything else is refused.
 LOOKUP_HOSTS = {"api.github.com", "hub.docker.com", "ghcr.io", "pypi.org",
-                "raw.githubusercontent.com", "www.home-assistant.io"}
+                "raw.githubusercontent.com", "www.home-assistant.io", "api.osv.dev"}
+# The one request a lookup makes that is not a GET: OSV's query is POST only
+# (M54). Its body names a public package and version, as the GET URLs to
+# GitHub and PyPI already do. A POST to any other URL is refused.
+OSV_QUERY = "https://api.osv.dev/v1/query"
 # Where ghcr.io redirects a blob GET (the image config, for its build date).
 # Redirects are followed only to these hosts and the ones above.
 REDIRECT_HOSTS = {"pkg-containers.githubusercontent.com"}
@@ -152,6 +163,25 @@ def branch_file(env) -> Path | None:
 
 _REQUIRED = ("name", "kind", "order", "pattern", "same", "minor")
 _MINOR = ("auto", "report", "none", "excluded")
+ADVISORY_KINDS = ("osv", "github-repo")
+
+
+def advisory_source(spec) -> tuple[str, ...]:
+    """One entry of a component's `advisories` (M54): ("osv", ecosystem,
+    package) or ("github-repo", "owner/repo"). Anything else is a RulesError."""
+    if not isinstance(spec, str) or spec != spec.strip():
+        raise RulesError(f"advisory source {spec!r}: not a string without surrounding whitespace")
+    kind, _, rest = spec.partition(":")
+    if kind == "osv":
+        eco, _, pkg = rest.partition(":")
+        if re.fullmatch(r"[A-Za-z][A-Za-z0-9.-]*", eco) and re.fullmatch(r"[^\s:]+", pkg):
+            return ("osv", eco, pkg)
+        raise RulesError(f"advisory source {spec!r}: need osv:<ecosystem>:<package>")
+    if kind == "github-repo":
+        if re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", rest):
+            return ("github-repo", rest)
+        raise RulesError(f"advisory source {spec!r}: need github-repo:<owner>/<repo>")
+    raise RulesError(f"advisory source {spec!r}: kind {kind!r} is not one of {ADVISORY_KINDS}")
 
 
 def load_rules(path: Path = RULES_FILE, env: dict | None = None) -> Rules:
@@ -213,6 +243,15 @@ def load_rules(path: Path = RULES_FILE, env: dict | None = None) -> Rules:
             groups = re.compile(c["pattern"]).groups
         except re.error as e:
             raise RulesError(f"component {c['name']}: bad pattern: {e}") from e
+        adv = c.get("advisories")
+        if adv is not None:
+            if not isinstance(adv, list):
+                raise RulesError(f"component {c['name']}: advisories = {adv!r}, not a list of sources")
+            for spec in adv:
+                try:
+                    advisory_source(spec)
+                except RulesError as e:
+                    raise RulesError(f"component {c['name']}: {e}") from e
         if not 0 <= c["same"] <= c.get("compare", groups):
             raise RulesError(f"component {c['name']}: same = {c['same']} outside 0..{c.get('compare', groups)}")
         if c["minor"] == "auto" and c.get("deploy") not in ("kronk", "ha", "compose"):
@@ -369,8 +408,8 @@ class LookupFailed(RuntimeError):
 
 
 class Web:
-    """Anonymous GETs to the allowed hosts, cached for the run. Every host
-    contacted is recorded in `hosts`."""
+    """Anonymous GETs to the allowed hosts, and OSV's query (the one POST),
+    cached for the run. Every host contacted is recorded in `hosts`."""
 
     def __init__(self, timeout: float = 20, opener=None):
         self.timeout = timeout
@@ -383,21 +422,39 @@ class Web:
         u = urllib.parse.urlsplit(url)
         if u.scheme != "https" or u.hostname not in LOOKUP_HOSTS or not _port_443(u):
             raise LookupFailed(f"refused: {url} is not an allowed lookup host on port 443")
-        key = url + json.dumps(headers or {}, sort_keys=True)
+        return self._fetch("GET", url, u.hostname, headers, None)
+
+    def post_json(self, url: str, payload: dict):
+        """OSV's query, the one POST a lookup makes (M54): refused for any
+        other URL. The answer is JSON or LookupFailed."""
+        if url != OSV_QUERY:
+            raise LookupFailed(f"refused: POST {url}: the only POST a lookup makes is to {OSV_QUERY}")
+        data = json.dumps(payload, sort_keys=True).encode()
+        body, _ = self._fetch("POST", url, urllib.parse.urlsplit(url).hostname,
+                              {"Content-Type": "application/json"}, data)
+        try:
+            return json.loads(body)
+        except ValueError as e:
+            raise LookupFailed(f"POST {url}: not JSON") from e
+
+    def _fetch(self, method: str, url: str, host: str, headers: dict | None, data: bytes | None) -> tuple[bytes, dict]:
+        key = (f"{method} " if method != "GET" else "") + url + json.dumps(headers or {}, sort_keys=True) \
+            + (data.decode() if data else "")
         if key in self.cache:
             return self.cache[key]
-        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
-        self.hosts.add(u.hostname)
+        req = urllib.request.Request(url, data=data, method=method,
+                                     headers={"User-Agent": USER_AGENT, **(headers or {})})
+        self.hosts.add(host)
         self.requests += 1
         try:
             with self._open(req, timeout=self.timeout) as r:
                 body, hdrs = r.read(), {k.lower(): v for k, v in r.headers.items()}
         except urllib.error.HTTPError as e:
-            raise LookupFailed(f"GET {url}: HTTP {e.code}") from e
+            raise LookupFailed(f"{method} {url}: HTTP {e.code}") from e
         except (urllib.error.URLError, OSError, TimeoutError, http.client.HTTPException, ValueError) as e:
             # HTTPException covers a body cut short (IncompleteRead) and a
             # malformed status line.
-            raise LookupFailed(f"GET {url}: {e.__class__.__name__}: {e}") from e
+            raise LookupFailed(f"{method} {url}: {e.__class__.__name__}: {e}") from e
         self.cache[key] = (body, hdrs)
         return body, hdrs
 
@@ -671,6 +728,208 @@ def ghcr_created(web: Web, repo: str, tag: str) -> tuple[dt.datetime | None, str
     except (ValueError, KeyError) as e:
         raise LookupFailed(f"ghcr {repo} {tag}: unexpected manifest ({e.__class__.__name__}: {e})") from e
     return _date(created), digest if isinstance(digest, str) else None
+
+
+# ═══ Vetting (M54) ═══════════════════════════════════════════════════════
+#
+# Every version the monthly run would apply is looked up first, the pin
+# against the target, in the sources its rule names (`advisories`). A
+# finding holds the component for the month; a source that gives no usable
+# answer leaves it not vetted (not applied tonight, tried again tomorrow).
+# docs/features/upgrade-cadence.md, "Vetting".
+
+@dataclass
+class Vet:
+    name: str
+    pin: str
+    to: str
+    findings: list[str] = field(default_factory=list)   # one line each: the kind, the ids, one line of text
+    carried: list[str] = field(default_factory=list)    # ids the pin and the target both have
+    unvetted: list[str] = field(default_factory=list)   # a source that gave no usable answer, and why
+    lines: list[str] = field(default_factory=list)      # per source: what the pin and the target have
+
+    @property
+    def verdict(self) -> str:
+        """finding | not_vetted | clean. A finding holds even when another
+        source failed: what was found is enough to hold."""
+        return "finding" if self.findings else "not_vetted" if self.unvetted else "clean"
+
+    def summary(self) -> str:
+        if self.findings:
+            return "; ".join(self.findings)
+        if self.unvetted:
+            return "; ".join(self.unvetted)
+        return f"clean, {_carried_text(self.carried)}"
+
+
+def _carried_text(ids: list[str]) -> str:
+    return f"{len(ids)} carried" + (f" ({', '.join(ids)})" if ids else "")
+
+
+def _osv_version(v: str) -> str:
+    """OSV's form of a pinned version: one leading `v` dropped (litellm's
+    v1.88.6 is PyPI's 1.88.6)."""
+    return v[1:] if v[:1] == "v" else v
+
+
+def osv_entries(web: Web, ecosystem: str, package: str, version: str, max_pages: int = 10) -> list[dict]:
+    """OSV's entries for one package version: [{id, ids (id and aliases),
+    summary, withdrawn}]. An answer of another shape is LookupFailed."""
+    what = f"osv {ecosystem} {package} {version}"
+    out, token = [], None
+    for _ in range(max_pages):
+        q = {"package": {"name": package, "ecosystem": ecosystem}, "version": version}
+        if token:
+            q["page_token"] = token
+        data = _shape(web.post_json(OSV_QUERY, q), dict, what)
+        for v in _shape(data.get("vulns", []), list, f"{what} vulns"):
+            _shape(v, dict, f"an entry of {what}")
+            vid = _shape(v.get("id"), str, f"{what} entry id")
+            if not vid:
+                raise LookupFailed(f"unexpected answer: {what} has an entry with an empty id")
+            aliases = [_shape(a, str, f"{what} {vid} alias") for a in _shape(v.get("aliases") or [], list, f"{what} {vid} aliases")]
+            summary = _shape(v.get("summary") or "", str, f"{what} {vid} summary")
+            if not summary:
+                summary = _shape(v.get("details") or "", str, f"{what} {vid} details").strip().split("\n", 1)[0]
+            out.append({"id": vid, "ids": {vid, *aliases}, "aliases": aliases, "summary": summary,
+                        "withdrawn": bool(v.get("withdrawn"))})
+        token = data.get("next_page_token")
+        if not token:
+            return out
+        _shape(token, str, f"{what} next_page_token")
+    raise LookupFailed(f"{what}: more than {max_pages} pages of entries")
+
+
+def pypi_version_state(web: Web, package: str, version: str) -> str:
+    """present | yanked | missing: what PyPI says of one release."""
+    url = f"https://pypi.org/pypi/{urllib.parse.quote(package)}/{urllib.parse.quote(version)}/json"
+    try:
+        data = _shape(web.json(url), dict, f"pypi {package} {version}")
+    except LookupFailed as e:
+        if "HTTP 404" in str(e):
+            return "missing"
+        raise
+    info = _shape(data.get("info"), dict, f"pypi {package} {version} info")
+    if _shape(info.get("yanked", False), bool, f"pypi {package} {version} yanked"):
+        return "yanked"
+    files = _shape(data.get("urls") or [], list, f"pypi {package} {version} files")
+    if files and all(_shape(f, dict, "a pypi file").get("yanked") for f in files):
+        return "yanked"
+    return "present"
+
+
+def repo_advisories(web: Web, repo: str, max_pages: int = 10) -> list[dict]:
+    """A GitHub repository's published security advisories: [{id, ids,
+    summary, published (datetime)}], withdrawn ones left out."""
+    url = f"https://api.github.com/repos/{repo}/security-advisories?per_page=100&state=published"
+    out = []
+    for _ in range(max_pages):
+        body, hdrs = web.get(url, {"Accept": "application/vnd.github+json"})
+        try:
+            data = json.loads(body)
+        except ValueError as e:
+            raise LookupFailed(f"github {repo} advisories: not JSON") from e
+        for a in _shape(data, list, f"github {repo} advisories"):
+            _shape(a, dict, f"a github {repo} advisory")
+            gid = _shape(a.get("ghsa_id"), str, f"github {repo} advisory ghsa_id")
+            if a.get("state", "published") != "published" or a.get("withdrawn_at"):
+                continue
+            when = _date(a.get("published_at"))
+            if when is None:
+                raise LookupFailed(f"unexpected answer: github {repo} advisory {gid} has no published_at")
+            cve = a.get("cve_id")
+            out.append({"id": gid, "ids": {gid} | ({cve} if isinstance(cve, str) and cve else set()),
+                        "summary": _shape(a.get("summary") or "", str, f"github {repo} {gid} summary"),
+                        "published": when})
+        m = re.search(r'<(https://api\.github\.com/[^>]+)>;\s*rel="next"', hdrs.get("link", ""))
+        if not m:
+            return out
+        url = m.group(1)
+    raise LookupFailed(f"github {repo} advisories: more than {max_pages} pages")
+
+
+def pin_release_date(web: Web, comp: dict, pin: str) -> dt.datetime | None:
+    """When the pinned version was released: its GitHub release's date, or,
+    where the registry is the release list (SearXNG), the registry tag's."""
+    rkind, rrepo = _kind_src(comp.get("releases", ""))
+    if rkind == "github":
+        g = github_release(web, rrepo, pin, comp.get("tag_prefix", ""))
+        return g.date if g else None
+    if _kind_src(comp.get("registry", ""))[0] == "dockerhub":
+        has, when, _ = registry_info(web, comp, pin)
+        return when if has else None
+    return None
+
+
+def _ids_text(entries: list[dict]) -> str:
+    return ", ".join(e["id"] for e in entries) or "none"
+
+
+def _entry_line(e: dict) -> str:
+    others = [i for i in sorted(e["ids"]) if i != e["id"]]
+    return e["id"] + (f" ({', '.join(others)})" if others else "") + (f": {_cut(e['summary'], 120)}" if e["summary"] else "")
+
+
+def _vet_osv(v: Vet, web: Web, ecosystem: str, package: str) -> None:
+    pv, tv = _osv_version(v.pin), _osv_version(v.to)
+    pin_e = [e for e in osv_entries(web, ecosystem, package, pv) if not e["withdrawn"]]
+    to_e = [e for e in osv_entries(web, ecosystem, package, tv) if not e["withdrawn"]]
+    pin_ids = set().union(*(e["ids"] for e in pin_e))
+    v.lines.append(f"osv {ecosystem} {package} {pv}: {_ids_text(pin_e)}")
+    v.lines.append(f"osv {ecosystem} {package} {tv}: {_ids_text(to_e)}")
+    seen: set[str] = set()
+    for e in to_e:
+        if e["ids"] & seen:              # the same advisory under another id (a PYSEC and its GHSA)
+            continue
+        seen |= e["ids"]
+        if any(i.startswith("MAL-") for i in e["ids"]):
+            v.findings.append(f"malicious: {_entry_line(e)}")
+        elif e["ids"] & pin_ids:
+            v.carried.append(e["id"])
+        else:
+            v.findings.append(f"new advisory: {_entry_line(e)}")
+    if ecosystem == "PyPI":
+        ps, ts = pypi_version_state(web, package, pv), pypi_version_state(web, package, tv)
+        v.lines.append(f"pypi {package}: {pv} {ps}, {tv} {ts}")
+        if ts == "yanked":
+            v.findings.append(f"gone from PyPI: {package} {tv} is yanked")
+        elif ts == "missing" and ps != "missing":
+            v.findings.append(f"gone from PyPI: PyPI has {package} {pv} and not {tv}")
+
+
+def _vet_repo(v: Vet, web: Web, comp: dict, repo: str) -> None:
+    since = pin_release_date(web, comp, v.pin)
+    if since is None:
+        raise LookupFailed(f"the pin {v.pin}'s release date is unknown")
+    advs = repo_advisories(web, repo)
+    newer = [a for a in advs if a["published"] > since]
+    v.lines.append(f"github {repo}: {len(advs)} published advisories, {len(newer)} after {v.pin} "
+                   f"({since.date()}): {_ids_text(newer)}")
+    for a in newer:
+        v.findings.append(f"repository advisory: {_entry_line(a)} (published {a['published'].date()}, "
+                          f"after {v.pin})")
+
+
+def vet(web: Web, comp: dict, pin: str, to: str) -> Vet:
+    """Vet one move, the pin against the target, in every source the rule
+    names. The run and `upgrades.py vet` both call this."""
+    v = Vet(comp["name"], pin, to)
+    sources = comp.get("advisories") or []
+    if not sources:
+        v.unvetted.append("no advisory source in scripts/upgrade_rules.toml")
+        return v
+    for spec in sources:
+        src = advisory_source(spec)
+        try:
+            if src[0] == "osv":
+                _vet_osv(v, web, src[1], src[2])
+            else:
+                _vet_repo(v, web, comp, src[1])
+        except LookupFailed as e:
+            v.unvetted.append(f"{spec}: {e}")
+        except Exception as e:  # noqa: BLE001 - an answer of a shape no check foresaw: not vetted, never a pass
+            v.unvetted.append(f"{spec}: unexpected answer ({e.__class__.__name__}: {e})")
+    return v
 
 
 # ═══ External steps (stubbed by the tests) ═══════════════════════════════
@@ -2826,6 +3085,61 @@ def mismatch_notice(ops: Ops, status: dict, m: dict, month: str, plans: list[Pla
                           "created": now.isoformat(timespec="seconds")}, now, log)
 
 
+def vet_plans(web: Web, plans: list[Plan], log) -> None:
+    """Vet every plan whose action is `upgrade` (M54). A finding makes it
+    `held`, a source with no usable answer `unvetted`; a clean one keeps
+    `upgrade` with its carried count on the plan line."""
+    for p in plans:
+        if p.action != "upgrade":
+            continue
+        v = vet(web, p.comp, p.pin, p.to.version)
+        word = {"finding": "HELD", "not_vetted": "NOT VETTED", "clean": "clean"}[v.verdict]
+        log(f"vet {p.comp['name']} {p.pin} -> {p.to.version}: {word}: {_cut(v.summary(), 600)}")
+        for ln in v.lines:
+            log(f"  . {_cut(ln, 400)}")
+        if v.findings:
+            p.action, p.detail = "held", f"vetting: {p.to.version}: {_cut('; '.join(v.findings), 300)}"
+        elif v.unvetted:
+            p.action, p.detail = "unvetted", (f"{p.pin} -> {p.to.version} not vetted, tried again the next night: "
+                                              f"{_cut('; '.join(v.unvetted), 300)}")
+        else:
+            p.detail += f"; vetted: {_carried_text(v.carried)}"
+
+
+class HeldNotice:
+    """The components the vet held tonight, named to Drew once: as lines in
+    the night's own notice when the run sends one, otherwise in a notice of
+    their own (M54)."""
+
+    def __init__(self, plans: list[Plan]):
+        self.plans = [p for p in plans if p.action == "held"]
+        self.sent = False
+
+    def lines(self) -> list[str]:
+        return [f"Held back {p.comp['name']} {p.pin} -> {p.to.version} this month: "
+                f"{p.detail.removeprefix(f'vetting: {p.to.version}: ')}" for p in self.plans]
+
+    def take(self) -> str:
+        """The lines for the night's notice (marks them sent); '' when none."""
+        if not self.plans or self.sent:
+            return ""
+        self.sent = True
+        return "\n" + "\n".join(self.lines())
+
+    def alone(self, ops: Ops, status: dict, now: dt.datetime, log, log_rel: str, stamp: str) -> None:
+        if not self.plans or self.sent:
+            return
+        self.sent = True
+        p = self.plans[0]
+        title = (f"Kronk upgrade: held back {p.comp['name']} {p.to.version}: "
+                 f"{_cut(p.detail.removeprefix(f'vetting: {p.to.version}: '), 160)}" if len(self.plans) == 1 else
+                 "Kronk upgrade: held back " + ", ".join(f"{q.comp['name']} {q.to.version}" for q in self.plans))
+        deliver(ops, status, {"id": f"held-{stamp}", "tag": NOTIFY_TAG, "title": title,
+                              "body": "\n".join(self.lines()) + "\nNot applied this month; your call. "
+                                      f"By hand: python3 scripts/upgrades.py vet <component> <version>. Log: {log_rel}",
+                              "created": now.isoformat(timespec="seconds")}, now, log)
+
+
 # ═══ The monthly run ═════════════════════════════════════════════════════
 
 DEFAULT_STATE = {"kept": "upgraded", "not_started": "not started", "not_applied": "not applied",
@@ -2899,6 +3213,10 @@ def notice_text(outcomes: list[Outcome], plans: list[Plan], log_rel: str, redepl
     skipped = [p for p in plans if p.action == "skip"]
     if skipped:
         lines.append("Skipped: " + "; ".join(f"{p.comp['name']} ({_cut(p.detail, 80)})" for p in skipped))
+    unvetted = [p for p in plans if p.action == "unvetted"]
+    if unvetted:
+        lines.append("Not vetted (tried again the next night): "
+                     + "; ".join(f"{p.comp['name']} {p.to.version} ({_cut(p.detail, 120)})" for p in unvetted))
     lines.append(f"Log: {log_rel}")
     return title, "\n".join(lines)
 
@@ -3014,6 +3332,20 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
         elif not ignore_month and p.comp["name"] in (m.get("components") or {}) and p.action == "upgrade":
             done = m["components"][p.comp["name"]]
             p.action, p.detail = "skip", f"done this month: {done.get('result')} ({done.get('to')})"
+    # The vet (M54): after the month's own adjustments, so a component held
+    # or done this month is not looked up again; in a dry run too.
+    vet_plans(ops.web, plans, log)
+    held = HeldNotice(plans)
+    unvetted = [p for p in plans if p.action == "unvetted"]
+    if not dry_run:
+        for p in held.plans:
+            m.setdefault("held_back", {})[p.comp["name"]] = p.detail
+            add_attention(status, f"vetting:{p.comp['name']}",
+                          f"Upgrade held back by the vet: {p.comp['name']} {p.pin} -> {p.to.version}: "
+                          f"{_cut(p.detail.removeprefix(f'vetting: {p.to.version}: '), 300)}. Not applied this month; "
+                          f"see {log_rel}", now)
+        if unvetted:
+            record_night(ops, m, "not vetted: " + "; ".join(f"{p.comp['name']} {p.to.version}" for p in unvetted))
     log("plan:")
     for p in plans:
         log(f"  {p.comp['name']:<26} {str(p.pin or '-'):<22} {p.action.upper():<9} {p.detail}")
@@ -3026,12 +3358,29 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
     if not dry_run:
         mismatch_notice(ops, status, m, month, plans, now, log, log_rel)
         save_status(sd, status, now)
+    if not todo and unvetted:
+        # Nothing to apply tonight, and something could not be vetted: the
+        # month stays open for it (M54).
+        names = ", ".join(f"{p.comp['name']} {p.to.version}" for p in unvetted)
+        log(f"nothing to apply tonight: not vetted: {names}; tried again the next night")
+        if not dry_run:
+            status["last_run"] = {"kind": "minor", "at": now.isoformat(timespec="seconds"), "result": "not_vetted",
+                                  "summary": f"not vetted: {names}", "log": log_rel}
+            if m["attempts"] >= rules.settings["max_attempts"]:
+                month_ended_empty(ops, status, m, month, rules, now, log, log_rel,
+                                  f"ended with {names} not vetted: no advisory lookup answered",
+                                  [p.detail for p in unvetted], held.take())
+            held.alone(ops, status, now, log, log_rel, stamp)
+            save_status(sd, status, now)
+        return 0
     if not todo:
-        log("nothing to upgrade this month; no notice")
+        log("nothing to upgrade this month" + (f" ({len(held.plans)} held back by the vet)" if held.plans else "; no notice"))
         if not dry_run:
             m["done"] = True
             status["last_run"] = {"kind": "minor", "at": now.isoformat(timespec="seconds"),
-                                  "result": "nothing", "summary": "nothing to upgrade", "log": log_rel}
+                                  "result": "nothing", "summary": "nothing to upgrade"
+                                  + (f" ({len(held.plans)} held back by the vet)" if held.plans else ""), "log": log_rel}
+            held.alone(ops, status, now, log, log_rel, stamp)
             save_status(sd, status, now)
         return 0
 
@@ -3046,6 +3395,12 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
         log("would do, in order (each its own commit; verify = image, health, corpus, replay, stack checks):")
         for p in todo:
             log(f"  {p.comp['name']}: {_would(p, prod_tag)}")
+        if held.plans:
+            log("would hold back for the month (a vet finding; named to Drew once): "
+                + "; ".join(f"{p.comp['name']} {p.to.version}" for p in held.plans))
+        if unvetted:
+            log("would not apply tonight (not vetted; tried again the next night): "
+                + "; ".join(f"{p.comp['name']} {p.to.version}" for p in unvetted))
         log("then: one notice through scripts/lib/notify.sh with what changed; "
             "the status file data/upgrades/status.json for /services")
         if any(p.comp["deploy"] == "kronk" for p in todo):
@@ -3078,11 +3433,13 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
                                   "title": "Kronk upgrade: this month's patch run never found a quiet moment",
                                   "body": f"Declined {m['attempts']} times. Last reasons: {'; '.join(declines)[:500]}. "
                                           + (f"Each night: {nights_text(m)}. " if m.get("nights") else "") +
-                                          f"Pending: {', '.join(p.comp['name'] + ' ' + p.to.version for p in todo)}. "
-                                          f"Next try next month, or run scripts/upgrade_minor.sh --ignore-month. Log: {log_rel}",
+                                          f"Pending: {', '.join(p.comp['name'] + ' ' + p.to.version for p in todo + unvetted)}. "
+                                          f"Next try next month, or run scripts/upgrade_minor.sh --ignore-month. Log: {log_rel}"
+                                          + held.take(),
                                   "created": now.isoformat(timespec="seconds")}, now, log)
             add_attention(status, f"declined:{month}", f"Monthly upgrade declined {m['attempts']} times in {month}; "
                           f"see {log_rel}", now)
+        held.alone(ops, status, now, log, log_rel, stamp)
         save_status(sd, status, now)
         return 0
 
@@ -3091,11 +3448,12 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
     log("baseline: offline corpus")
     t = ops.run_tests()
     if not t.ok:
-        return _baseline_declined(ctx, status, m, month, log_rel, f"offline corpus fails before any change: {t.tail(200)}")
+        return _baseline_declined(ctx, status, m, month, log_rel, f"offline corpus fails before any change: {t.tail(200)}",
+                                  held)
     log("baseline: live dry-run replay on the dev path")
     rows, err = run_replay(ctx, "baseline")
     if rows is None:
-        return _baseline_declined(ctx, status, m, month, log_rel, f"live replay cannot run: {err}")
+        return _baseline_declined(ctx, status, m, month, log_rel, f"live replay cannot run: {err}", held)
     ctx.baseline = rows
 
     ctx.todo, ctx.log_rel = todo, log_rel      # for the "under way" notice
@@ -3135,7 +3493,9 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
     result = next((r for r in ("rollback_failed", "out_of_step", "rolled_back", "not_applied")
                    if any(o.result == r for o in outcomes)), "upgraded" if changed else "not_started")
     title, body = notice_text(outcomes, plans, log_rel, ctx.redeploys)
-    pending = [p.comp["name"] for p in todo if p.comp["name"] not in (m.get("components") or {})]
+    # A component not vetted tonight is still pending: it never marks the month done (M54).
+    pending = [p.comp["name"] for p in todo if p.comp["name"] not in (m.get("components") or {})] \
+        + [p.comp["name"] for p in unvetted]
     last_try = m["attempts"] >= rules.settings["max_attempts"]
     m["done"] = not pending or last_try
     status["last_run"] = {"kind": "minor", "at": now.isoformat(timespec="seconds"), "result": result,
@@ -3144,14 +3504,16 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
     if any(o.result in ("rolled_back", "not_applied") for o in outcomes):
         add_attention(status, f"rolled_back:{month}", f"{title}. Details: {log_rel}", now)
     if changed:
-        deliver(ops, status, {"id": f"minor-{stamp}", "tag": NOTIFY_TAG, "title": title, "body": body,
+        if held.plans:
+            title += f", {len(held.plans)} held back"
+        deliver(ops, status, {"id": f"minor-{stamp}", "tag": NOTIFY_TAG, "title": title, "body": body + held.take(),
                               "created": now.isoformat(timespec="seconds")}, now, log)
         status.pop("unreported", None)          # sent, or pending (retried hourly)
     elif last_try and m.get("components"):
         # Earlier nights applied something; these never started (K6).
         deliver(ops, status, {"id": f"minor-{month}-ended", "tag": NOTIFY_TAG,
                               "title": f"Kronk upgrade: this month's patch run ended with {len(pending)} not started "
-                                       f"(attempts ran out)", "body": body,
+                                       f"(attempts ran out)", "body": body + held.take(),
                               "created": now.isoformat(timespec="seconds")}, now, log)
         add_attention(status, f"declined:{month}", f"Monthly upgrade: {', '.join(pending)} never started in {month}; "
                       f"see {log_rel}", now)
@@ -3159,9 +3521,10 @@ def _minor_run(ops: Ops, rules: Rules, sd: Path, dry_run: bool, ignore_month: bo
         # The month ends with nothing applied: say so, as a month of declines does (F7).
         month_ended_empty(ops, status, m, month, rules, now, log, log_rel,
                           "applied nothing: every pending component was not started",
-                          [f"{o.name} {o.to}: {o.detail}" for o in outcomes])
-    else:
+                          [f"{o.name} {o.to}: {o.detail}" for o in outcomes], held.take())
+    elif not held.plans:
         log("nothing was changed or tried; no notice")
+    held.alone(ops, status, now, log, log_rel, stamp)
     save_status(sd, status, now)
     log(f"done: {result}")
     return {"rollback_failed": 2, "out_of_step": 2, "rolled_back": 1, "not_applied": 1}.get(result, 0)
@@ -3181,20 +3544,24 @@ def report_unreported(ops: Ops, sd: Path, status: dict, now: dt.datetime, log: R
     save_status(sd, status, now)
 
 
-def _baseline_declined(ctx: Ctx, status: dict, m: dict, month: str, log_rel: str, why: str) -> int:
+def _baseline_declined(ctx: Ctx, status: dict, m: dict, month: str, log_rel: str, why: str,
+                       held: HeldNotice | None = None) -> int:
     ctx.log(f"declined: {why}")
     record_night(ctx.ops, m, f"declined: {why}")
     status["last_run"] = {"kind": "minor", "at": ctx.now.isoformat(timespec="seconds"), "result": "declined",
                           "summary": why[:400], "log": log_rel}
     if m["attempts"] >= ctx.rules.settings["max_attempts"]:
         month_ended_empty(ctx.ops, status, m, month, ctx.rules, ctx.now, ctx.log, log_rel,
-                          "applied nothing: the baseline (offline corpus, live replay) could not be taken", [why])
+                          "applied nothing: the baseline (offline corpus, live replay) could not be taken", [why],
+                          held.take() if held else "")
+    if held:
+        held.alone(ctx.ops, status, ctx.now, ctx.log, log_rel, ctx.stamp)
     save_status(ctx.sd, status, ctx.now)
     return 0
 
 
 def month_ended_empty(ops: Ops, status: dict, m: dict, month: str, rules: Rules, now: dt.datetime, log: RunLog,
-                      log_rel: str, what: str, reasons: list[str]) -> None:
+                      log_rel: str, what: str, reasons: list[str], extra: str = "") -> None:
     """The last attempt of the month and nothing was applied: one notice and
     the /services warning, naming the last night's reasons and each night's
     cause, oldest first (M53)."""
@@ -3205,7 +3572,8 @@ def month_ended_empty(ops: Ops, status: dict, m: dict, month: str, rules: Rules,
                           "title": f"Kronk upgrade: this month's patch run {what.split(':')[0]}",
                           "body": f"{m['attempts']} attempts in {month}; {what}. Reasons: {_cut(text, 700)}. "
                                   + (f"Each night: {each}. " if each else "") +
-                                  f"Next try next month, or run scripts/upgrade_minor.sh --ignore-month. Log: {log_rel}",
+                                  f"Next try next month, or run scripts/upgrade_minor.sh --ignore-month. Log: {log_rel}"
+                                  + extra,
                           "created": now.isoformat(timespec="seconds")}, now, log)
     add_attention(status, f"declined:{month}", f"Monthly upgrade {what} in {month} ({m['attempts']} attempts): "
                   f"{_cut(text, 300)}; see {log_rel}", now)
@@ -3853,6 +4221,35 @@ def ack_leaves(ops: Ops, rules: Rules, sd: Path, it: dict) -> list[str]:
 
 # ═══ CLI ═════════════════════════════════════════════════════════════════
 
+def vet_cli(ops: Ops, rules: Rules, name: str, version: str, frm: str | None = None, out=print) -> int:
+    """`upgrades.py vet`: the run's vet, by hand (M54). Takes no lock, writes
+    no status, sends no notice. 0 clean, 1 a finding, 2 not vetted."""
+    try:
+        comp = rules.component(name)
+    except KeyError:
+        out(f"vet: no component {name!r} in scripts/upgrade_rules.toml")
+        return 2
+    if frm is None:
+        try:
+            frm = read_pin(ops.repo, comp).value
+        except (RulesError, OSError, KeyError) as e:
+            out(f"vet: cannot read {name}'s pin ({e}); give one with --from")
+            return 2
+    v = vet(ops.web, comp, frm, version)
+    out(f"vet {name} {frm} -> {version} (sources: {', '.join(comp.get('advisories') or []) or 'none'})")
+    for ln in v.lines:
+        out(f"  {ln}")
+    out(f"  carried: {', '.join(v.carried) or 'none'}")
+    for f in v.findings:
+        out(f"  FINDING {f}")
+    for u in v.unvetted:
+        out(f"  NOT VETTED {u}")
+    word = {"finding": "HOLD", "not_vetted": "NOT VETTED", "clean": "CLEAN"}[v.verdict]
+    out(f"verdict: {word}: {v.summary()}")
+    out(f"lookups: {ops.web.requests} request(s) to {', '.join(sorted(ops.web.hosts)) or 'none'}")
+    return {"finding": 1, "not_vetted": 2, "clean": 0}[v.verdict]
+
+
 def main(argv=None, ops: Ops | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -3872,9 +4269,16 @@ def main(argv=None, ops: Ops | None = None) -> int:
                     help="clear the record even with HA stopped or absent, or production on the run's unverified tag")
     sub.add_parser("status", help="print the status file")
     sub.add_parser("test-notice", help="send one notice now, marked TEST (install check)")
+    ve = sub.add_parser("vet", help="look a version up in its advisory sources (OSV, PyPI, GitHub), the pin "
+                                    "against it; exit 0 clean, 1 a finding, 2 not vetted. Changes nothing")
+    ve.add_argument("component")
+    ve.add_argument("version", help="the target, as the pin writes it (v1.88.6 for litellm)")
+    ve.add_argument("--from", dest="frm", help="the version to compare against (default: the repo's pin)")
     args = ap.parse_args(argv)
     rules = load_rules()
     ops = ops or Ops()
+    if args.cmd == "vet":
+        return vet_cli(ops, rules, args.component, args.version, args.frm)
     sd = state_dir(ops.repo)
     if args.cmd == "minor":
         return minor_run(ops, rules, sd, args.dry_run, args.ignore_month, args.ignore_window)

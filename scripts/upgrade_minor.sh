@@ -3,8 +3,13 @@
 #
 # Applies the releases scripts/upgrade_rules.toml calls minor, one component
 # at a time: pin, commit, bring up, verify, keep or roll back; then one
-# notice. Declines when the house is busy or the tree is not clean or not
-# on the expected branch. The logic and its long description live in
+# notice. Every version is vetted first (M54): the pin against the target in
+# OSV, PyPI or GitHub's repository advisories (the rules' `advisories`); a
+# finding holds the component for the month and is named to Drew, a lookup
+# with no answer leaves it for the next night. By hand:
+# python3 scripts/upgrades.py vet <component> <version> [--from <pin>].
+# Declines when the house is busy or the tree is not clean or not on the
+# expected branch. The logic and its long description live in
 # scripts/upgrades.py; docs/features/upgrade-cadence.md is the guide.
 #
 # Usage:

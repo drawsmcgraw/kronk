@@ -6,6 +6,9 @@ A monthly run applies patch releases by itself and says what it did; a
 quarterly check writes a report on major releases and asks Drew to schedule
 them. Build report: `docs/sprint/M18-build.md`. Plan: section "M18. An
 upgrade cadence" of `Kronk evaluation findings and implementation plan.md`.
+Since M54 (2026-12-07) the monthly run vets every version it would apply
+and holds back any with a finding: "Vetting" below
+(`docs/sprint/M54-criteria.md`, `docs/sprint/M54-build.md`).
 
 ## What is automatic and what waits for Drew
 
@@ -61,7 +64,11 @@ step (`scripts/upgrades.py`, `minor_run`):
 5. Plans: per component, the newest minor release that passes the rules
    above. Every pin is compared with what its container runs; a pin that is
    not what runs is reported (`MISMATCH`, one notice and a `/services`
-   warning a month), never read as `CURRENT`. Nothing to do: stops.
+   warning a month), never read as `CURRENT`. Then every planned version is
+   vetted against the pin in OSV, PyPI or GitHub's repository advisories
+   ("Vetting" below): a finding holds the component for the month, a
+   lookup with no usable answer leaves it for the next night. Nothing to
+   do: stops (a held component is still named to Drew).
 6. Declines (and tries again tomorrow) when the household is busy or the
    tree is not ours: see "House busy" below; the last rollback failed or a
    component was left out of step; a deploy is running; the tree is not
@@ -138,6 +145,106 @@ step (`scripts/upgrades.py`, `minor_run`):
    lists them, oldest first, after the last night's reasons (M53).
 
 It pushes nothing. Tags and commits stay local until Drew pushes.
+
+## Vetting
+
+Work item M54 (2026-12-07; Drew, decision #161: "I need you/kronk vetting
+the patches"). It replaces vetting each run's versions by hand
+(`docs/upgrades/2026-12-07-vetting.md`).
+
+**Sources.** Each component the run may apply has `advisories` in
+`scripts/upgrade_rules.toml`, a list of:
+
+- `osv:<ecosystem>:<package>`: `POST https://api.osv.dev/v1/query` with
+  the package, ecosystem and version (one leading `v` dropped: litellm's
+  `v1.88.6` is PyPI's `1.88.6`). OSV carries OpenSSF's malicious-package
+  feed, PyPA's and GitHub's reviewed advisories and the Go database. For a
+  PyPI package the release is also read from
+  `https://pypi.org/pypi/<package>/<version>/json`.
+- `github-repo:<owner>/<repo>`: the repository's published security
+  advisories (`GET /repos/<owner>/<repo>/security-advisories`), for a
+  project with no package in OSV.
+
+| Component | Source |
+| --- | --- |
+| tempo | `osv:Go:github.com/grafana/tempo` |
+| grafana | `osv:Go:github.com/grafana/grafana` |
+| wyoming-piper | `osv:PyPI:wyoming-piper` |
+| searxng | `github-repo:searxng/searxng` |
+| litellm | `osv:PyPI:litellm` |
+| homeassistant | `osv:PyPI:homeassistant` |
+
+nginx and the Python bases have none: their pins float and are never
+applied. Give one a source before making its pin exact. `load_rules()`
+refuses a source of any other kind.
+
+**What a finding is.** After planning and the month's own adjustments
+(held, done), each `UPGRADE` plan is vetted, the pin against the target,
+in a dry run too. A finding is any of:
+
+- **malicious**: an entry for the target whose id or an alias starts `MAL-`;
+- **new advisory**: an entry for the target the pin does not have (entries
+  matched by id and aliases; a `withdrawn` entry is ignored);
+- **gone from PyPI**: PyPI has the pin and not the target, or marks the
+  target yanked (PyPI having neither is not a finding);
+- **repository advisory**: a published advisory newer than the pin's
+  release (its GitHub release, or for SearXNG its Docker Hub tag's push
+  date). Commit builds cannot be matched to a range, so any new one waits
+  for Drew.
+
+An advisory both the pin and the target have is **carried**: the upgrade
+does not add it, so it is not a finding. Carried ids are logged and their
+count is on the plan line (`vetted: 1 carried (GHSA-…)`). Holding a target
+for the pin's own advisories would keep the same exposure and lose the
+fixes.
+
+**Held.** A finding makes the plan `HELD` with the finding in its detail.
+It is not applied. The month's `held_back` records it (`vetting: <to>:
+<finding>`), so later nights skip it without a lookup. It is named to Drew
+once, the night it is first held: as lines in that night's notice when the
+run sends one, otherwise in a notice of its own ("Kronk upgrade: held back
+<name> <to>: <finding>"), and an `attention` entry (`vetting:<name>`) on
+`/services` until `ack`. A month whose every planned component is applied,
+rolled back or held is done. The run does not walk down to an older
+release: next month re-plans, and Drew decides.
+
+**Not vetted.** A lookup that fails, an answer of a shape the code does not
+expect, a pin whose release date cannot be read (`github-repo`), or a
+component with no source: the plan is `UNVETTED`. It is not applied that
+night, not held, and tried again the next night; the night's record
+(`months.<month>.nights`) names it; it never marks the month done. If the
+month's last attempt still cannot vet it, the month-end notice says so. A
+finding from one source holds even when another source failed.
+
+**By hand.** `python3 scripts/upgrades.py vet <component> <version>
+[--from <pin>]`: the same vet, the pin read from the repo unless `--from`
+gives one. It prints each source's ids for the pin and the target, the
+carried ones, the findings and a verdict, and exits 0 clean, 1 a finding,
+2 not vetted. No lock, no status, no notice. Use it for any pin bump made
+outside the run (the standing rule: vet every upgrade).
+
+**Lookups.** `api.osv.dev` is an allowed lookup host. The OSV query is the
+one POST any lookup makes; `Web.post_json` refuses every other URL, and
+every other host stays GET only. The body names a public package and
+version, as the GitHub and PyPI URLs already do; the User-Agent is the same
+generic one. About two OSV queries and two PyPI reads per planned
+component, once a night, cached for the run and counted on the `lookups:`
+line.
+
+**What it does not cover.**
+
+- A compromise of an image alone, with no package entry (a re-pushed
+  Docker tag of a clean source release). The existing guards stand: both
+  dates at least 14 days old, the moved-tag check, and the digest pulled
+  checked against the one at planning.
+- A compromise not yet in OSV's malicious-package feed. `min_age_days`
+  (14) gives the feeds two weeks; both 2026 litellm compromises were
+  entered within that.
+- Grafana's own advisories. OSV matches the Go module loosely (it has no
+  `/v13` path), so Grafana's CVEs are weakly covered (CVE-2026-88943, fixed
+  in 13.2.7, does not show); a malicious-package entry would.
+- News or web reports with no structured entry, the lockfile report lines
+  and the quarterly major report (Drew applies neither unread).
 
 ### House busy
 
@@ -354,6 +461,8 @@ in the build report).
   reused only when it points at the same commit. A rerun does not bypass a
   failed rollback or an out-of-step block: read the log, fix it, `ack`.
 - Pins, what runs, what is newest: `python3 scripts/upgrades.py inventory`.
+- Vet a version before bumping a pin by hand: `python3 scripts/upgrades.py
+  vet <component> <version> [--from <pin>]` (reads only; "Vetting").
 - The status file: `python3 scripts/upgrades.py status`. Clear the warning
   (after reading it): `python3 scripts/upgrades.py ack`. `ack` also clears
   a failed-rollback or out-of-step block and drops an interrupted run's
@@ -376,9 +485,12 @@ in the build report).
 One file per run: `data/upgrades/runs/<UTC time>-minor.log` (and `-major.log`),
 with the replay results beside it (`-replay-<name>.json`). The log is outside
 git on purpose: a log written into the repo would leave the tree dirty and
-the next run would decline. The `plan:` block lists every component and
-what the rules decided (`UPGRADE`, `CURRENT`, `SKIP` with why, `REPORT`,
-`NONE`, `EXCLUDED`; lines with `.` are notes, `>` lockfile patches). Then
+the next run would decline. Before the `plan:` block, one `vet <name>
+<from> -> <to>: clean | HELD | NOT VETTED` line per planned version, with a
+`.` line per source (the ids each side has). The `plan:` block lists every
+component and what the rules decided (`UPGRADE`, `HELD`, `UNVETTED`,
+`CURRENT`, `SKIP` with why, `REPORT`, `NONE`, `EXCLUDED`; lines with `.`
+are notes, `>` lockfile patches). Then
 either `declined: …` or one `── <name>: <from> -> <to>` block per component
 ending in `verified: … kept`, `rolled back and verified`, or `ROLLBACK
 FAILED`. `journalctl --user -u kronk-upgrade-minor.service` has the same lines.
@@ -469,7 +581,9 @@ the record of what ran.
   recreate the container by hand once, or wait for the change to be what
   runs. Grafana's dashboards are `live_binds` (Grafana polls them).
 - GitHub's anonymous API allows 60 requests an hour; one monthly run uses
-  about 10, a quarterly check about 15. A failed lookup is a skip.
+  about 10 (one more when SearXNG is vetted), a quarterly check about 15.
+  A failed planning lookup is a skip; a failed vetting lookup is not
+  vetted (not applied tonight).
 - The offline corpus must not pin a version the run may move:
   `tests/test_m12_ha_files.py` checks HA's pin by shape since M18.
 - Python lockfiles are report only: the corpus runs in `tests/.venv`, which
@@ -491,3 +605,6 @@ the record of what ran.
   a 3 a.m. patch bump ships someone's half-finished work.
 - When HA carries the alert, HA failing needs a second channel: a status
   file and a page that does not depend on HA.
+- An unattended upgrader is a supply-chain door. Two of 2026's litellm
+  releases were credential stealers; the patch run now asks OSV first,
+  compares the target with what already runs, and treats no answer as no.

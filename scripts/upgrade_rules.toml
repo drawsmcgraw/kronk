@@ -30,6 +30,16 @@
 #             dockerhub:<namespace>/<repo> or ghcr:<owner>/<repo>
 #   image     the image name in the pin line (image components)
 #   deploy    kronk | ha | compose (how a new pin is brought up; see upgrades.py)
+#   advisories where the monthly run vets a version before applying it (M54),
+#             the pin against the target; a list of sources:
+#             osv:<ecosystem>:<package> (OSV's query for that package and the
+#             version, one leading `v` dropped; a PyPI package is also checked
+#             on PyPI: the target gone or yanked is a finding),
+#             github-repo:<owner>/<repo> (the repository's published security
+#             advisories; one newer than the pin's release is a finding).
+#             A component the run may apply with no source is never vetted,
+#             so never applied. `python3 scripts/upgrades.py vet <name> <version>`
+#             runs the same vet by hand. docs/features/upgrade-cadence.md, "Vetting".
 #   container the running container, for the inventory and the image check
 #   health    checks that must pass after the new version is up
 #   order     the monthly run's order, lowest first (see [settings])
@@ -188,6 +198,7 @@ minor = "auto"
 releases = "github:grafana/tempo"
 tag_prefix = "v"
 registry = "dockerhub:grafana/tempo"
+advisories = ["osv:Go:github.com/grafana/tempo"]
 deploy = "compose"
 project = "kronk-telemetry"
 service = "tempo"
@@ -209,6 +220,9 @@ minor = "auto"
 releases = "github:grafana/grafana"
 tag_prefix = "v"
 registry = "dockerhub:grafana/grafana"
+# OSV matches the Go module loosely (no /v13 path): Grafana's own CVEs are
+# weakly covered; a malicious-package entry would still show.
+advisories = ["osv:Go:github.com/grafana/grafana"]
 deploy = "compose"
 project = "kronk-telemetry"
 service = "grafana"
@@ -237,6 +251,7 @@ minor = "auto"
 releases = "github:rhasspy/wyoming-piper"
 tag_prefix = "v"
 registry = "dockerhub:rhasspy/wyoming-piper"
+advisories = ["osv:PyPI:wyoming-piper"]
 deploy = "kronk"
 container = "wyoming-piper"
 health = [{ type = "wyoming", host = "127.0.0.1", port = 10200 }]
@@ -261,6 +276,9 @@ same = 0
 minor = "auto"
 releases = "dockerhub:searxng/searxng"
 registry = "dockerhub:searxng/searxng"
+# SearXNG publishes no package: OSV has nothing for it. Any repository
+# advisory published after the pinned build holds the move for Drew's look.
+advisories = ["github-repo:searxng/searxng"]
 deploy = "kronk"
 container = "kronk-searxng-1"
 health = [
@@ -273,7 +291,8 @@ health = [
 # nginx. The pin `1.29-alpine` is a floating tag (it moves with every
 # 1.29.x), not an exact version, so the run skips it and says so. To bring
 # it under the cadence, pin an exact `1.29.N-alpine`; patch releases are
-# then minor, a new 1.N line is major.
+# then minor, a new 1.N line is major. No `advisories` yet: give it a
+# source before the pin is made exact, or the run never applies it (M54).
 name = "nginx"
 kind = "image"
 order = 50
@@ -305,6 +324,7 @@ same = 2
 minor = "auto"
 releases = "github:BerriAI/litellm"
 registry = "ghcr:berriai/litellm"
+advisories = ["osv:PyPI:litellm"]
 # The quarterly report: Kronk uses the proxy, one config file, a callback
 # hook (litellm/hooks.py) and the health routes; the price-table bots are noise.
 report_keywords = ["breaking", "needs action", "removed", "security", "cve-", "callback", "custom_logger", "health", "cosign", "config.yaml", "proxy_config"]
@@ -336,6 +356,7 @@ same = 2
 minor = "auto"
 releases = "github:home-assistant/core"
 registry = "ghcr:home-assistant/home-assistant"
+advisories = ["osv:PyPI:homeassistant"]
 deploy = "ha"
 project = "kronk-ha"
 service = "homeassistant"
@@ -348,6 +369,8 @@ health = [{ type = "ha-api" }]
 # Base image of the orchestrator. `3.12-slim` floats with every 3.12.x and
 # Debian point release: not an exact version, skipped and reported. A
 # rebuild takes whatever python:3.12-slim is cached locally (no --pull).
+# No `advisories` yet (nor in the two below): give each a source before its
+# pin is made exact, or the run never applies it (M54).
 name = "python-base-orchestrator"
 kind = "base-image"
 order = 70
