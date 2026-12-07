@@ -155,6 +155,12 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **The patch run vets every version it would apply** *(2026-12-07, work
+  item M54)* — before applying, the monthly run looks each target version
+  up in OSV, PyPI and GitHub's advisories, holds back any with a finding
+  and names it to Drew; `scripts/upgrades.py vet` does the same by hand.
+  `docs/sprint/M54-promote.md`.
+
 - **The patch run no longer declines on its own replay** *(2026-12-07,
   work item M53)* — the replay claims every `kronk-dev` run it starts, its
   player guard sets aside a player going unavailable or coming back, an
