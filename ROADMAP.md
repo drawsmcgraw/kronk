@@ -155,6 +155,13 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **The patch run re-asks a failing replay sentence and names a failing
+  test** *(2026-12-08, work item M55)* — a replay row that fails once is
+  asked again before anything rolls back; tempo and grafana are judged on
+  image, health and stack checks without the suite or the voice replay;
+  a failed suite's output is kept and its FAILED lines quoted.
+  `docs/sprint/M55-promote.md`.
+
 - **The patch run vets every version it would apply** *(2026-12-07, work
   item M54)* — before applying, the monthly run looks each target version
   up in OSV, PyPI and GitHub's advisories, holds back any with a finding
