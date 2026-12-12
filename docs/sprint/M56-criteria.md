@@ -15,12 +15,15 @@ trying to code around corner cases like this." The first draft (commits
 cc97086, 18808aa, 4c99fef) is replaced by this file; tenet 5 in CLAUDE.md
 now says facts go to the model and code checks its pick.
 
-Handoff line: the music agent sees every speaker in the house, its room
-and where the request was heard, picks the speaker itself, and Kronk plays
-only a speaker or room on that list or says it does not know it.
+Handoff line: the music agent sees every speaker in the house and its
+room with each request, picks the speaker itself, and Kronk plays only a
+speaker or room on that list, sending an unknown name back to the model
+once before it says it does not know it.
 
 Plan doc: this file. **Tier 3** (it changes what the agent loop sends the
-music agent, and the voice path's plays): design review, build, test.
+music agent, and the voice path's plays): design review (done,
+`docs/sprint/M56-review.md`, every blocker taken, see "Review rulings"),
+build, test.
 
 ## What the investigation found
 
@@ -40,37 +43,52 @@ picked "Sonos Move Derp" for "Dirt": it had no list to pick from. The
 regression premise did not hold (incident doc).
 
 Measured 2026-12-12 (HA `/api/template`, read-only, the `_PLAYERS_TEMPLATE`
-tool_service already renders on every play): 9 Music Assistant players,
-5 HA areas, 3 rooms holding a player; rendered in 8, 1 and 2 ms. Neither
-live config (`kronk-config/prod`, `kronk-config/dev`) has
+tool_service already renders on every play): 9 Music Assistant players
+(Kitchen, Office and Basement Theater pucks; no room: Sonos Move Derp,
+SHIELD, Upper Shield, Living Room Sony Bravia, two MacBooks), 5 HA areas,
+no sync groups; rendered in 8, 1 and 2 ms. Neither live config has
 `prompts/music.md`: both run the built-in default
-(`prompt_defaults.PROMPTS["music"]`).
+(`prompt_defaults.PROMPTS["music"]`). The blueprint's hand-off carries no
+device id (`conversation.process` cannot; `voice-music-control.md:276`):
+the appended `in the <room>` is the only place a hand-off's room travels
+(review B1).
 
 ## Scope
 
 1. **The house, with every music request.** For the music agent, the
    orchestrator appends a speaker block to the system text after the
    ambient facts, built per request from a live read (precedent: the home
-   agent's `weather_context()`, `orchestrator/agents.py` near "if
-   agent.name == \"home\""). The block lists every Music Assistant player
-   by its name and room, the rooms that hold a player, and where this
-   request was heard (the origin's room; for a request with no origin,
-   that it was typed and plays on the default speaker). No prompt or file
-   holds the list: a speaker added in HA or MA reaches the agent on the
-   next request.
-2. **The model picks.** `play_music`'s `player` asks for a speaker or room
-   from that list, written as listed, and to leave it out when the user
-   named none. The music prompt's line about the hand-off's trailing
-   `in the <room>` says it is where the request was heard, not a speaker
-   the user named.
+   agent's `weather_context()`). The block lists every Music Assistant
+   player by name and room, marks a group player as a group (a room plays
+   on its group), and lists the rooms that hold a player. It says nothing
+   about where the request came from: no origin line (review A1; the
+   hand-off has no origin, and a direct satellite request's omitted
+   `player` is the code's origin rungs). No prompt or file holds the list:
+   a speaker added in HA or MA reaches the agent on the next request.
+2. **The model picks.** The music agent's `play_music` `player` asks for a
+   speaker or room from that list, written as listed, and to leave it out
+   when the user named none. The music prompt's line about the hand-off's
+   trailing `in the <room>`: it is the room the request was heard in; pass
+   it as `player` only when the user named no speaker (review B1 option a).
+   The home agent keeps today's "as the user said it" wording (review B4).
 3. **The code checks, and no longer guesses.** A `play_music` call from a
-   run that had the block is checked against the list: an exact speaker
-   name or room (after `_norm`, so case, "the" and "speaker" do not
-   matter) plays; anything else is answered with the existing
-   unknown-speaker text and plays nothing. The substring rungs (3 and 4)
-   do not apply to it. A missing `player` keeps today's path (M47's
-   `said_target`, then origin, then default).
-4. **Callers without the block keep today's behaviour.** The blueprint's
+   run that had the block is checked against the list on a strict key
+   (case, a leading "the"/"my", a trailing "speaker"/"player"/"room",
+   punctuation including a trailing full stop, and curly against straight
+   apostrophes do not matter): an exact player name plays (rung 1); an
+   exact room holding a player plays (rung 2); an exact HA area with no
+   player gets M22's "has no Music Assistant speaker" sentence; anything
+   else is refused. The substring rungs (3 and 4) and the substring branch
+   of the no-speaker check do not apply to it. A missing `player` keeps
+   today's path (M47's `said_target`, then origin, then default).
+4. **A refused name goes back to the model once.** The first refusal in a
+   run is returned to the model as a tool result (the refusal text, which
+   names the speakers and rooms), and the model calls `play_music` again,
+   as the candidate round does (`continue_turn`). A second refusal ends
+   the turn with the unknown-speaker answer; nothing plays. A model that
+   sent "Sonos Move Dirt" and is told it is not on the list can pick
+   "Sonos Move Derp" (review A5).
+5. **Callers without the block keep today's behaviour.** The blueprint's
    `/music/voice` parser, `control_music`, the home agent's `play_music`
    and a music run whose list read failed keep every rung of
    `resolve_players` as it is.
@@ -78,97 +96,153 @@ live config (`kronk-config/prod`, `kronk-config/dev`) has
 ## Out of scope
 
 - The blueprint's appended room (`ha/blueprints/mass_assist_kronk.yaml`
-  `:444-452`): unchanged. Once the model is told where it was asked, the
-  appended clause is redundant; dropping it is an HA change for a later
-  item, after this one's numbers.
+  `:444-452`): unchanged, and not redundant: it is the hand-off's only
+  carrier of the room until a hand-off carries the device id (M11's
+  `rest_command` cutover, `voice-music-control.md:313-315`).
+- M47's `said_target`: stays as the backstop for an omitted `player`
+  while hand-offs carry no device id.
+- An omitted `player` while the sentence names a listed speaker (review
+  A6; tool_service already detects it, `music.default_but_said_names`):
+  decided on this item's measured omission rate, not built here.
 - The speaker block for the home agent (`control_music`, "pause the
-  move"): a follow-up once this item's numbers are in.
-- M47's `said_target`: kept. Whether it goes is decided on this item's
-  measured omission rate (see Pass criteria 4).
+  move").
 - Whisper's vocabulary prompt on production (dev has one, M13).
-- Sentence parsing, near-name matching, or any new rung in tool_service.
+- Sentence parsing, near-name matching, or any new guessing rung in
+  tool_service.
 
 ## Decisions (coordinator)
 
 - **Where the list comes from.** tool_service, one new read endpoint,
-  `GET /music/players` (`origin_device` optional query), built on
-  `_fetch_players`: each player's name and room, the rooms with a player,
-  the origin's room. Names and rooms only: no state, entity id or volume,
-  so the text is the same from one request to the next and llama.cpp's
-  prompt cache keeps it. One HA source of truth for "which players exist",
-  the same one `resolve_players` checks against.
+  `GET /music/players` (no parameters), built on `_fetch_players`: each
+  player's name, room and whether it is a group, and the rooms with a
+  player. Names and rooms only: no state, entity id or volume, so the text
+  is the same from one request to the next. One HA source of truth for
+  which players exist, the one the check uses.
+- **Which players.** Every Music Assistant player, the Shields, the TV and
+  the MacBooks included: they are reachable by name today through the
+  substring rungs ("living room" already reaches the Bravia by rung 3), and
+  listing them changes what the model can see, not what the household can
+  play. Drew may ask for an exclude list in config later (review A3).
 - **When it is read.** Once per music-agent run, before the first LLM
-  call, with a short timeout (the build picks it, 1 s or less, and says
-  why). No cache: the render is a few milliseconds.
-- **The block's form.** Plain lines, players sorted by name, a header
-  that says it is live. The build writes it; the review may propose a
-  form. A player with no room is listed as such.
-- **How tool_service knows the run had the list.** The orchestrator's
-  `play_music` sends a flag on `/music` (the build names it) only from a
-  run whose block was built. No flag, no change.
+  call, with a timeout of 1 s or less (the build says why). No cache.
+- **Placement.** The block goes in the system text after `kronk_facts`
+  (stable from request to request; review A1). Same list in, same bytes
+  out.
+- **A name equal to a room.** Rung 1 (name) wins, as today; the block
+  builder logs a warning when a player's strict key equals a room's
+  (review A4).
+- **The flag.** A field on `tools.Turn` set by the run when the block was
+  built; `_tool_play_music` sends it on `/music` (the build names it).
+  `Turn` exists only for the music agent, so home never sends it, the pick
+  call of a candidate round carries it, and a music run reached through
+  `ask_music` gets the block and the flag the same way (review A2).
+- **The strict key.** A new key function in tool_service for the strict
+  check; `music_resolve.room_key` is shared with the M11 parser and is left
+  as it is (review B5).
+- **The player description.** `TOOL_DEFINITIONS` keeps today's wording;
+  the music agent's tool definitions swap in the list wording, the mirror
+  of `without_candidates` for home (review B4).
+- **Round budget.** `agent_loop.max_rounds.music` goes from 2 to 3 in the
+  shipped default and both live configs (`kronk-config/prod`, `/dev`,
+  committed there, `scripts/config_reload.sh dev`), so a refusal round and
+  a candidate round both fit. The extra round is spent only on a refusal.
+  The build states the order when both happen.
 - **A read that fails.** No block, a warning logged, a span attribute
   set, no flag: the run behaves as today. A music request never fails
   because the list could not be read.
 - **Prompt text.** The shipped default (`config/prompts/music.md`) and
   the built-in (`orchestrator/prompt_defaults.py`) change together; no
-  live config file is added. The `player` schema description in
-  `orchestrator/tools.py` changes with them.
-- **Telemetry.** The music agent's run span records whether the block
-  was built (`music.speaker_list`: built | failed) and how many players it
-  held; the `music.target` span records `music.player_listed` (the flag)
-  and, for a refused name, the name refused.
-- **Corpus.** Tonight's two utterances go into `tests/voice_corpus.jsonl`
-  in the build commit: "Play the album The Day Before by DJ Day on Sonos
-  Move Dirt." (voice, through the hand-off, expect
-  `media_player.sonos_move_derp_2`) and "Play the album The Day Before by
-  DJ day on Sonos Move Derp" (expect the same). Either is marked `xfail`
-  with the measured reason only if the post-build replay shows it fails.
-- **No pipeline bench.** Its battery has no music play and it clears chat
-  history; the voice replay is this item's before and after.
+  live config prompt file is added.
+- **Telemetry.** The music agent's run span: `music.speaker_list` (built
+  | failed) and the player count. The `music.target` span:
+  `music.player_listed` (the flag) and, for a refused name, the name. The
+  refusal round is visible as a second `tool.play_music` span.
+- **Corpus.** "Play the album The Day Before by DJ Day on Sonos Move
+  Dirt." goes into `tests/voice_corpus.jsonl` in the build commit with
+  `origin.area: "Kitchen"` (so the bench appends the hand-off clause as
+  the blueprint did), expect `media_player.sonos_move_derp_2`; marked
+  `xfail` with the measured reason only if the post-build bench misses
+  it. The chat sentence ("… on Sonos Move Derp") said aloud is an
+  exact-name blueprint match, so it is not a voice row; it is criterion
+  5's chat check (review A8).
+- **Measurement tool.** `scripts/music_stages.py bench`
+  (`docs/features/music-measurement.md`), which posts every `play_music`
+  corpus row to `/dev/voice/api/chat` as the hand-off would.
+  `voice_replay.py` never executes HA-local rows, which most Sonos rows
+  are (review B3). The voice replay still runs once after, as the general
+  regression check. No pipeline bench: its battery has no music play and
+  it clears chat history.
+
+## Review rulings
+
+All six blockers taken: B1 (no origin line; prompt option a; blueprint
+clause and M47 stay), B2 (criterion 5's voice half posts the hand-off text
+to `/dev/voice/api/chat`; the `kronk-dev` pipeline hands off to production
+Kronk), B3 (`music_stages.py bench`), B4 (music-only `player` wording), B5
+(strict key drops punctuation), B6 (M22's no-speaker sentence kept).
+Advice: A1, A2, A4, A5, A7, A8, A9 taken; A3 decided (list every player);
+A6 deferred to this item's numbers.
 
 ## Pass criteria
 
-1. **Unit, the block.** For a fixed player list: the text is exact and
-   stable (same list in, same bytes out), players sorted, the origin's
-   room stated, the typed case stated; a failed read yields no block and
-   no flag.
+1. **Unit, the block.** For a fixed player list (with a group and a
+   player with no room): the text is exact and stable (same list in, same
+   bytes out), players sorted; a failed read yields no block and no flag;
+   a name equal to a room logs the warning.
 2. **Unit, the check.** With the flag: "Sonos Move Derp", "sonos move
-   derp", "the Sonos Move Derp speaker", "Kitchen", "the office" play
-   where they name; "Sonos Move Dirt", "Sonos Move Dirt in the Kitchen",
-   "sonos" and "Bathroom Boombox" get the unknown-speaker text and play
-   nothing. Without the flag: every existing `resolve_players`,
-   `said_target` and `resolve_play_target` test passes unchanged.
-3. **Before and after, measured once.** `scripts/voice_replay.py --label
-   m56-pre` on the dev pair at the pre-build commit, then `--label
-   m56-post` after. For every music row: the `player` the model sent and
-   the target, side by side, from the replay's records and the
-   `tool.play_music` spans. Pass: no row's target gets worse; the casual
-   names already in the corpus ("play journey on the sonos", "play pink
-   floyd on the sonos move", "play some jazz on the sonos move") still
-   play on the Sonos (ordinary use; a miss here is a blocker).
-4. **The model's omission rate.** From the same two replays: how many
-   music rows that name a speaker came back with no `player`, pre and
-   post. Reported, not gated; it decides M47's fallback later.
-5. **Tonight's two, live on dev (dry-run).** The chat sentence through
-   `/dev/v1/chat/completions`, 3 tries; the voice sentence through the
-   `kronk-dev` pipeline (the hand-off path, "Dirt"), 3 tries. Pass: the
-   chat sentence plays on the Sonos 3 of 3; the "Dirt" sentence never
-   plays in the Kitchen (the Sonos or the unknown-speaker answer), and
-   how many of 3 reached the Sonos is reported.
-6. **Cost (tenet 12).** Prompt tokens the block adds (`llama.prompt_n`
-   on the music agent's first call, pre and post) and the music agent's
-   median time on the replay rows, pre and post. Expected: about 150
-   tokens, most from cache after the first request; under 100 ms median.
-   Over 300 tokens or 300 ms is reported to Drew before promotion.
+   derp", "Sonos Move Derp.", "the Sonos Move Derp speaker", "Kitchen",
+   "the office", and "Cameron's MacBook Pro" against HA's "Cameron’s
+   MacBook Pro" play where they name; "Bedroom" gets M22's no-speaker
+   sentence; "Sonos Move Dirt", "Sonos Move Dirt in the Kitchen", "sonos"
+   and "Bathroom Boombox" are refused and play nothing. Without the flag:
+   every existing `resolve_players`, `said_target` and
+   `resolve_play_target` test passes unchanged.
+3. **Unit, the refusal round.** A first refusal returns to the model with
+   the refusal text; a valid second call plays; a second refusal ends the
+   turn with the unknown-speaker answer and plays nothing; a refusal then
+   a candidate answer both fit the round budget. The home agent's tool
+   definition keeps today's `player` wording, the music agent's has the
+   list wording.
+4. **Before and after, measured once.** `scripts/music_stages.py bench`
+   labelled `m56-pre` on the dev pair at the pre-build commit, `m56-post`
+   after. For every row: the `player` the model sent on each call and the
+   target, side by side. Pass: no row's target gets worse; the casual names
+   in the corpus ("play journey on the sonos", "play pink floyd on the
+   sonos move", "play some jazz on the sonos move") play on the Sonos
+   (ordinary use; a miss is a blocker); unnamed hand-off rows ("… in the
+   Kitchen") still play in their room. Reported, not gated: how many rows
+   that name a speaker in the user's own words (the appended clause does
+   not count) came back with no `player`, pre and post; how many refusal
+   rounds ran and how they ended. Then `scripts/voice_replay.py --label
+   m56-post` once, no regression against the latest baseline in
+   `docs/bench/`.
+5. **Tonight's two, live on dev (dry-run).** The chat sentence ("Play the
+   album "The Day Before" by DJ day on Sonos Move Derp") through
+   `/dev/v1/chat/completions`, 3 tries: the Sonos 3 of 3. The hand-off's
+   exact text ("Play the album The Day Before by DJ Day on Sonos Move
+   Dirt. in the Kitchen") posted to `/dev/voice/api/chat` with no origin
+   stamp, 3 tries: never the Kitchen speaker; how many reached the Sonos
+   reported. Never through HA's `kronk-dev` pipeline (it hands off to
+   production Kronk, which plays). Then, ordinary use on the chat path: a
+   play with no speaker; a play "in the office"; "play that album on the
+   sonos" after a play (review A9).
+6. **Cost (tenet 12).** From the bench's music-agent first calls, pre and
+   post: the block's size as the change in `llama.prompt_n +
+   llama.cache_n`, and its cost as `llama.prompt_n` and `llama.prompt_ms`
+   (whether the prefix survives in a slot between music requests is
+   measured, not assumed); the music agent's median time. Expected: about
+   150 tokens of input, under 100 ms median added. Over 300 tokens or
+   300 ms is reported to Drew before promotion.
 7. **Telemetry.** One dev request's spans carry `music.speaker_list`,
    the player count and `music.player_listed`; a refused name is on its
    `music.target` span.
 8. **Docs.** `docs/features/voice-music-control.md`: how the agent gets
-   the speakers and how its pick is checked; the incident doc gets the fix
-   line.
+   the speakers, how its pick is checked, the refusal round; the incident
+   doc gets the fix line.
 9. **Suite.** `./scripts/run_tests.sh` passes; the new tests fail on the
    pre-build code.
 
 ## Wall-clock waits
 
-None named. Each voice replay takes about 5 minutes; the suite about 4.
+None named. A bench run and the voice replay take about 5 minutes each;
+the suite about 4.
