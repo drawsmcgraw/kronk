@@ -118,8 +118,11 @@ misheard, which failed the same way on 11-30.
 
 ## Fix
 
-Work item M56 (`docs/sprint/M56-criteria.md`; near-name rung cut 2026-12-12): structural, in
-tool_service's target resolution, not the prompt (tenet 5).
+Work item M56 (`docs/sprint/M56-criteria.md`). A first draft added code
+rungs (sentence parsing, a near-name match); Drew redirected it on
+2026-12-12: the music agent gets the house's live speaker list with every
+request and picks the speaker, and tool_service plays only a speaker or
+room on the list. The model had never been told which speakers exist.
 
 ## What would have caught it sooner
 

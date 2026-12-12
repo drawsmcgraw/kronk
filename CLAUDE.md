@@ -107,7 +107,12 @@ When a change would violate one, say so and get operator sign-off first.
    tool_service, no schema ceremony (`TECH_DEBT.md` "Considered and rejected").
 5. **Structural guardrails beat prompt engineering.** On 4B-class models,
    change the loop, not the prompt. *(Terminal tools stopped hallucinated
-   "now playing"; prompts never did.)*
+   "now playing"; prompts never did.)* Facts are not instructions: give
+   the model the live facts it needs to decide (the speakers in the house,
+   where it was asked) with each request, let it make the choice, and let
+   code check the choice and fail loud. Don't write code that guesses what
+   the model should have picked. *(M56: a live speaker list replaced
+   corner-case target parsing.)*
 6. **Verify the effect, not the status code.** Poll for the state change;
    never let a model claim a success the code didn't verify.
 7. **Fail loud, specific, traceable.** Every user-facing failure carries

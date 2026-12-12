@@ -1,160 +1,174 @@
-# M56 pass criteria: a play that names a speaker goes to that speaker, even when the model leaves it out, and a speaker Kronk cannot place is said, not played in the room
+# M56 pass criteria: the music agent picks the speaker from the house's live speaker list, and Kronk plays only a speaker or room on that list
 
 Source: Drew, 2026-12-07 evening: "I just made several requests to play
 specifically on the device named 'Sonos Move Derp', but the music played on
 the default speaker which is in the kitchen instead. Figure out why and add
-the work item to the queue to fix it. Also know that this was previously
-working so we need to find out what happened to cause this regression."
-Investigation: `docs/incidents/INVESTIGATION_2026-12-07_sonos_move_played_in_kitchen.md`.
+the work item to the queue to fix it." Investigation:
+`docs/incidents/INVESTIGATION_2026-12-07_sonos_move_played_in_kitchen.md`.
 
-Handoff line: a play that names a speaker goes to that speaker when the
-model leaves the player out, and a speaker Kronk cannot place (a misheard
-name among them) is answered as unknown instead of played in the
-satellite's room.
+Then Drew, 2026-12-12, on the first draft of this item (code rungs that
+parse the sentence and near-match a misheard name): "We need to start
+moving to a state where more decisions are made by the model and we write
+less logic in the code. The intention here is to arm the music agents with
+as much precise information as possible, so that way we're not constantly
+trying to code around corner cases like this." The first draft (commits
+cc97086, 18808aa, 4c99fef) is replaced by this file; tenet 5 in CLAUDE.md
+now says facts go to the model and code checks its pick.
 
-Plan doc: this file. **Tier 2**, as M47 was: target resolution in
-tool_service's play path; no routing, shim, agent-loop, prompt, blueprint
-or HA change. Not large by WORKFLOW.md step 3, so no design review. One
-build agent, one test agent, one fix round by default.
+Handoff line: the music agent sees every speaker in the house, its room
+and where the request was heard, picks the speaker itself, and Kronk plays
+only a speaker or room on that list or says it does not know it.
 
-## What the investigation found (coordinator, 2026-12-07)
+Plan doc: this file. **Tier 3** (it changes what the agent loop sends the
+music agent, and the voice path's plays): design review, build, test.
 
-Two requests reached Kronk; each failed a different way (full detail and
-traces in the incident doc):
+## What the investigation found
 
-1. **Voice (01:17 UTC, kitchen puck).** Whisper heard "on Sonos Move
-   **Dirt**". The blueprint's exact-name match failed, so the hand-off
-   appended the satellite's room: `… on Sonos Move Dirt. in the Kitchen`.
-   The model sent `player: "Sonos Move Dirt in the Kitchen"`;
-   `resolve_players` rung 4 (substring room) found "kitchen" → Kitchen
-   puck. Identical on 2026-11-30 19:42 local (model sent `player:
-   "Kitchen"`). Not new.
-2. **Chat (01:18 UTC).** "… on Sonos Move Derp" (no "the"). The model sent
-   no `player` (about 2 in 29 on the replay row of the same shape since
-   11-28; 0 of 6 on dev tonight). `said_target` (M47) reads only `in the
-   <room>` / `on the <player>`, so it missed, and the play went to the
-   default while tool_service logged that the sentence named the Sonos.
+1. **Voice.** Whisper heard "Sonos Move **Dirt**". The blueprint's
+   exact-name match failed and its hand-off appended the satellite's room:
+   `… on Sonos Move Dirt. in the Kitchen`. The model sent `player: "Sonos
+   Move Dirt in the Kitchen"`; `resolve_players` rung 4 (substring room)
+   found "kitchen" → the Kitchen puck. Same on 2026-11-30.
+2. **Chat.** "… on Sonos Move Derp": the model sent no `player` (about 2
+   in 29 on the replay row of that shape since 11-28); M47's `said_target`
+   needs "the"; the default.
 
-**The regression premise does not hold.** No code, prompt, routing or
-entity change since the 11-30 successes reaches these requests; those
-successes said "on **the** Sonos Move Derp speaker", which the model and
-the fallback both handle. The 11-30 "Dirt" request failed the same way.
-Reported to Drew with the evidence; the fix stands either way.
+The model has never been told which speakers exist. Its whole house
+knowledge is the date and home location (`agents.kronk_facts`); the
+`player` field says "exactly as the user said it". It could not have
+picked "Sonos Move Derp" for "Dirt": it had no list to pick from. The
+regression premise did not hold (incident doc).
+
+Measured 2026-12-12 (HA `/api/template`, read-only, the `_PLAYERS_TEMPLATE`
+tool_service already renders on every play): 9 Music Assistant players,
+5 HA areas, 3 rooms holding a player; rendered in 8, 1 and 2 ms. Neither
+live config (`kronk-config/prod`, `kronk-config/dev`) has
+`prompts/music.md`: both run the built-in default
+(`prompt_defaults.PROMPTS["music"]`).
 
 ## Scope
 
-1. **No player from the model, and the sentence ends naming one.**
-   `said_target` accepts the trailing clause with or without "the" and with
-   a trailing "speaker" (`on Sonos Move Derp`, `on the Sonos Move Derp
-   speaker`, `in office`). The rest of M47's rule stands: only a trailing
-   clause, tried from the right, and only when its words are exactly a
-   player's name or a room holding a player.
-2. **A named speaker beats the hand-off's room.** The blueprint appends
-   `in the <room>` (or `on the <own player>`) only as the satellite's
-   fallback. When the sentence before that clause names a target of its
-   own (`… on [the] <words>`) that resolves to a player (exactly or by
-   substring), the play goes there, whether
-   the model sent the room, the named words, both run together (`Sonos Move
-   Dirt in the Kitchen`), or nothing.
-   A `player` from the model that is exactly a player's name, other than
-   the hand-off's own room or player, is the model's pick and stands: the
-   sentence's clause never overrides it (a model that reads "Dirt" as the
-   Sonos is right, and the next item gives it the speaker list to do so).
-3. **A named speaker Kronk cannot place is not played in the room.** When
-   the sentence names a target (scope 2's clause) that no rung resolves,
-   the answer is the existing unknown-speaker text ("I don't know a speaker
-   or room called '<words>'. Speakers: … Rooms with a speaker: …"), not a
-   play on the hand-off's room or the default.
+1. **The house, with every music request.** For the music agent, the
+   orchestrator appends a speaker block to the system text after the
+   ambient facts, built per request from a live read (precedent: the home
+   agent's `weather_context()`, `orchestrator/agents.py` near "if
+   agent.name == \"home\""). The block lists every Music Assistant player
+   by its name and room, the rooms that hold a player, and where this
+   request was heard (the origin's room; for a request with no origin,
+   that it was typed and plays on the default speaker). No prompt or file
+   holds the list: a speaker added in HA or MA reaches the agent on the
+   next request.
+2. **The model picks.** `play_music`'s `player` asks for a speaker or room
+   from that list, written as listed, and to leave it out when the user
+   named none. The music prompt's line about the hand-off's trailing
+   `in the <room>` says it is where the request was heard, not a speaker
+   the user named.
+3. **The code checks, and no longer guesses.** A `play_music` call from a
+   run that had the block is checked against the list: an exact speaker
+   name or room (after `_norm`, so case, "the" and "speaker" do not
+   matter) plays; anything else is answered with the existing
+   unknown-speaker text and plays nothing. The substring rungs (3 and 4)
+   do not apply to it. A missing `player` keeps today's path (M47's
+   `said_target`, then origin, then default).
+4. **Callers without the block keep today's behaviour.** The blueprint's
+   `/music/voice` parser, `control_music`, the home agent's `play_music`
+   and a music run whose list read failed keep every rung of
+   `resolve_players` as it is.
 
 ## Out of scope
 
-- **A near-name rung for a misheard word** ("Sonos Move Dirt" → "Sonos
-  Move Derp"). Cut by Drew, 2026-12-12: code written around one Whisper
-  mistake. A misheard name gets scope 3's unknown-speaker answer; the
-  source fixes are Whisper's vocabulary prompt on production and the music
-  agent seeing the house's speakers (proposed as the next item).
-
-- The blueprint (`ha/blueprints/mass_assist_kronk.yaml`): unchanged. Its
-  room append is right for a title split ("Spirit on the Water"); Kronk
-  tells the cases apart.
-- Whisper's vocabulary prompt on production (dev has one, M13): Drew's
-  call, not this item.
-- The music prompt and `play_music`'s schema.
-- The duplicate HA entity names (`sonos_move_derp`, `sonos_move_derp_2`):
-  Kronk lists MA players only.
-- Fuzzy matching of rooms, or of anything but a named target clause.
+- The blueprint's appended room (`ha/blueprints/mass_assist_kronk.yaml`
+  `:444-452`): unchanged. Once the model is told where it was asked, the
+  appended clause is redundant; dropping it is an HA change for a later
+  item, after this one's numbers.
+- The speaker block for the home agent (`control_music`, "pause the
+  move"): a follow-up once this item's numbers are in.
+- M47's `said_target`: kept. Whether it goes is decided on this item's
+  measured omission rate (see Pass criteria 4).
+- Whisper's vocabulary prompt on production (dev has one, M13).
+- Sentence parsing, near-name matching, or any new rung in tool_service.
 
 ## Decisions (coordinator)
 
-- **Where.** `tool_service/main.py`: `said_target` and
-  `resolve_play_target` (scope 2 and 3); `resolve_players` keeps its rungs. The build may add a helper that
-  splits `said` into the user's sentence and the hand-off clause; it is
-  written against the blueprint's `kronk_text` (`mass_assist_kronk.yaml`
-  `:444-452`) and tested with the texts that template renders
-  (`tests/test_blueprint_handoff.py`).
-- **Which named target counts (scope 2, 3).** The last `(on|in) [the]
-  <words>` clause of the user's sentence, the hand-off clause removed,
-  where `<words>` run to the end of the sentence (trailing punctuation and
-  "speaker" dropped). A title that holds "on" or "in" ("Spirit on the
-  Water", "Dancing in the Dark") is the risk: such a clause counts as a
-  named target only when it resolves (scope 2) or when the blueprint's
-  hand-off says the sentence named something it could not resolve (the
-  room was appended after a sentence ending in `on|in [the] <words>`).
-  Plain chat with an unresolved trailing clause and no player keeps
-  today's behaviour (default, with the existing warning), so "play Spirit
-  on the Water" still plays.
-- **Telemetry.** The `music.target` span records which rung picked the
-  target (`music.target_rung`: exact, room, substring, said, origin,
-  default, …) and, when
-  a hand-off room was set aside for a named target, `music.handoff_room_set_aside`.
+- **Where the list comes from.** tool_service, one new read endpoint,
+  `GET /music/players` (`origin_device` optional query), built on
+  `_fetch_players`: each player's name and room, the rooms with a player,
+  the origin's room. Names and rooms only: no state, entity id or volume,
+  so the text is the same from one request to the next and llama.cpp's
+  prompt cache keeps it. One HA source of truth for "which players exist",
+  the same one `resolve_players` checks against.
+- **When it is read.** Once per music-agent run, before the first LLM
+  call, with a short timeout (the build picks it, 1 s or less, and says
+  why). No cache: the render is a few milliseconds.
+- **The block's form.** Plain lines, players sorted by name, a header
+  that says it is live. The build writes it; the review may propose a
+  form. A player with no room is listed as such.
+- **How tool_service knows the run had the list.** The orchestrator's
+  `play_music` sends a flag on `/music` (the build names it) only from a
+  run whose block was built. No flag, no change.
+- **A read that fails.** No block, a warning logged, a span attribute
+  set, no flag: the run behaves as today. A music request never fails
+  because the list could not be read.
+- **Prompt text.** The shipped default (`config/prompts/music.md`) and
+  the built-in (`orchestrator/prompt_defaults.py`) change together; no
+  live config file is added. The `player` schema description in
+  `orchestrator/tools.py` changes with them.
+- **Telemetry.** The music agent's run span records whether the block
+  was built (`music.speaker_list`: built | failed) and how many players it
+  held; the `music.target` span records `music.player_listed` (the flag)
+  and, for a refused name, the name refused.
 - **Corpus.** Tonight's two utterances go into `tests/voice_corpus.jsonl`
-  in the build commit (CLAUDE.md, Incidents): "Play the album The Day
-  Before by DJ Day on Sonos Move Dirt." (voice, executed through the
-  hand-off, expect `media_player.sonos_move_derp_2`, marked `xfail`: the
-  mishear is answered as an unknown speaker until the source is fixed) and
-  "Play the album The Day Before by DJ day on Sonos Move Derp" (expect
-  the Sonos; passes).
+  in the build commit: "Play the album The Day Before by DJ Day on Sonos
+  Move Dirt." (voice, through the hand-off, expect
+  `media_player.sonos_move_derp_2`) and "Play the album The Day Before by
+  DJ day on Sonos Move Derp" (expect the same). Either is marked `xfail`
+  with the measured reason only if the post-build replay shows it fails.
+- **No pipeline bench.** Its battery has no music play and it clears chat
+  history; the voice replay is this item's before and after.
 
 ## Pass criteria
 
-1. **Unit, said_target.** `on Sonos Move Derp`, `on the Sonos Move Derp
-   speaker`, `in office`, `in the Office.` resolve; `Spirit on the Water`,
-   `Dancing in the Dark`, `Kitchen Sink` (no clause) do not.
-2. **Unit, the two failures.** With `said` = `Play the album The Day Before
-   by DJ Day on Sonos Move Dirt. in the Kitchen` and the model's `player`
-   each of `Sonos Move Dirt in the Kitchen`, `Kitchen`, `Sonos Move Dirt`
-   and none, the answer is the unknown-speaker text naming 'Sonos Move
-   Dirt' and nothing plays (never the Kitchen); with `player` = `Sonos
-   Move Derp`, the Sonos. The same sentence with
-   "Derp" and each of those players (with "Dirt" read as "Derp") plays on
-   `media_player.sonos_move_derp_2`. With `said` = `Play the album "The
-   Day Before" by DJ day on Sonos Move Derp` and no player, the Sonos.
-3. **Unit, unknown speaker.** `… on the Bathroom Boombox. in the Kitchen`
-   (no such player or room) is answered with the unknown-speaker text and
-   plays nothing.
-4. **Unit, nothing else moves.** Every existing test of `resolve_players`,
-   `said_target` and `resolve_play_target` passes unchanged; M47's office
-   hand-off (`… by Joey Pecoraro. in the Office`, no player) still plays in
-   the Office; "Play the song Spirit on the Water by Bob Dylan. in the
-   Kitchen" still plays in the Kitchen.
-5. **Live on dev (test agent, dry-run).** Tonight's chat sentence through
-   `/dev/v1/chat/completions`, 3 tries, and the voice sentence through the
-   `kronk-dev` pipeline (the hand-off path) said with "Derp", 3 tries: each
-   `would play … on the Sonos Move Derp speaker`. Then the voice replay
-   (`scripts/voice_replay.py --label m56-e2e`) with no regression against
-   the latest baseline in `docs/bench/`. The "Dirt" voice sentence, once:
-   the unknown-speaker answer, nothing plays. Ordinary use first: a play with
-   no room from a satellite, a play "in the office", "play that album on
-   the sonos" after a play.
-6. **Telemetry.** One dev request's `music.target` span carries
-   `music.target_rung` (`said` for the chat sentence), and the "Dirt"
-   sentence's carries `music.handoff_room_set_aside`.
-7. **Docs.** `docs/features/voice-music-control.md` says how a named
-   speaker and an unknown one (a misheard one among them) are handled;
-   the incident doc gets the fix line.
-8. **Suite.** `./scripts/run_tests.sh` passes; the new tests fail on the
-   code before the build.
+1. **Unit, the block.** For a fixed player list: the text is exact and
+   stable (same list in, same bytes out), players sorted, the origin's
+   room stated, the typed case stated; a failed read yields no block and
+   no flag.
+2. **Unit, the check.** With the flag: "Sonos Move Derp", "sonos move
+   derp", "the Sonos Move Derp speaker", "Kitchen", "the office" play
+   where they name; "Sonos Move Dirt", "Sonos Move Dirt in the Kitchen",
+   "sonos" and "Bathroom Boombox" get the unknown-speaker text and play
+   nothing. Without the flag: every existing `resolve_players`,
+   `said_target` and `resolve_play_target` test passes unchanged.
+3. **Before and after, measured once.** `scripts/voice_replay.py --label
+   m56-pre` on the dev pair at the pre-build commit, then `--label
+   m56-post` after. For every music row: the `player` the model sent and
+   the target, side by side, from the replay's records and the
+   `tool.play_music` spans. Pass: no row's target gets worse; the casual
+   names already in the corpus ("play journey on the sonos", "play pink
+   floyd on the sonos move", "play some jazz on the sonos move") still
+   play on the Sonos (ordinary use; a miss here is a blocker).
+4. **The model's omission rate.** From the same two replays: how many
+   music rows that name a speaker came back with no `player`, pre and
+   post. Reported, not gated; it decides M47's fallback later.
+5. **Tonight's two, live on dev (dry-run).** The chat sentence through
+   `/dev/v1/chat/completions`, 3 tries; the voice sentence through the
+   `kronk-dev` pipeline (the hand-off path, "Dirt"), 3 tries. Pass: the
+   chat sentence plays on the Sonos 3 of 3; the "Dirt" sentence never
+   plays in the Kitchen (the Sonos or the unknown-speaker answer), and
+   how many of 3 reached the Sonos is reported.
+6. **Cost (tenet 12).** Prompt tokens the block adds (`llama.prompt_n`
+   on the music agent's first call, pre and post) and the music agent's
+   median time on the replay rows, pre and post. Expected: about 150
+   tokens, most from cache after the first request; under 100 ms median.
+   Over 300 tokens or 300 ms is reported to Drew before promotion.
+7. **Telemetry.** One dev request's spans carry `music.speaker_list`,
+   the player count and `music.player_listed`; a refused name is on its
+   `music.target` span.
+8. **Docs.** `docs/features/voice-music-control.md`: how the agent gets
+   the speakers and how its pick is checked; the incident doc gets the fix
+   line.
+9. **Suite.** `./scripts/run_tests.sh` passes; the new tests fail on the
+   pre-build code.
 
 ## Wall-clock waits
 
-None named. The voice replay takes about 3 minutes; the suite about 4.
+None named. Each voice replay takes about 5 minutes; the suite about 4.
