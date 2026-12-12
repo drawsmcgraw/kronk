@@ -56,6 +56,10 @@ Reported to Drew with the evidence; the fix stands either way.
    substring), the play goes there, whether
    the model sent the room, the named words, both run together (`Sonos Move
    Dirt in the Kitchen`), or nothing.
+   A `player` from the model that is exactly a player's name, other than
+   the hand-off's own room or player, is the model's pick and stands: the
+   sentence's clause never overrides it (a model that reads "Dirt" as the
+   Sonos is right, and the next item gives it the speaker list to do so).
 3. **A named speaker Kronk cannot place is not played in the room.** When
    the sentence names a target (scope 2's clause) that no rung resolves,
    the answer is the existing unknown-speaker text ("I don't know a speaker
@@ -120,7 +124,8 @@ Reported to Drew with the evidence; the fix stands either way.
    by DJ Day on Sonos Move Dirt. in the Kitchen` and the model's `player`
    each of `Sonos Move Dirt in the Kitchen`, `Kitchen`, `Sonos Move Dirt`
    and none, the answer is the unknown-speaker text naming 'Sonos Move
-   Dirt' and nothing plays (never the Kitchen). The same sentence with
+   Dirt' and nothing plays (never the Kitchen); with `player` = `Sonos
+   Move Derp`, the Sonos. The same sentence with
    "Derp" and each of those players (with "Dirt" read as "Derp") plays on
    `media_player.sonos_move_derp_2`. With `said` = `Play the album "The
    Day Before" by DJ day on Sonos Move Derp` and no player, the Sonos.
