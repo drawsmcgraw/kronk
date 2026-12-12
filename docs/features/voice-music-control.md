@@ -33,7 +33,7 @@ Dylan", and Music Assistant played "12 Door of Holy Spirits.mp3"
 `COORDINATOR_MODEL` (gemma-4-e4b), one tool, `play_music`, terminal.
 Prompt `config/prompts/music.md` (290 tokens; the same text in
 `prompt_defaults.PROMPTS["music"]`), round budget
-`tuning.yaml agent_loop.max_rounds.music`, 2. The `music`, `music_url` and
+`tuning.yaml agent_loop.max_rounds.music`, 3 (2 until M56). The `music`, `music_url` and
 `music_another` routing rules pin to it (`music_another` stays a direct
 call with no model); `playback`, `now_playing`, `rate` and `taste` stay on
 `home`. The coordinator reaches it as `ask_music` (a messy transcript).
@@ -344,6 +344,85 @@ names a room or player logs a warning and sets
 control, ratings and now-playing carry no `said`, and the blueprint does not
 hand them off. `tests/test_m47_handoff_room.py` resolves every rendered
 hand-off shape with `player` missing.
+
+**The music agent picks from the house's speaker list (work item M56,
+2026-12-12).** On 2026-12-07 "Sonos Move Derp", heard as "Sonos Move Dirt",
+played in the kitchen: the blueprint handed off "… on Sonos Move Dirt. in
+the Kitchen", the model sent `player: "Sonos Move Dirt in the Kitchen"`,
+and rung 4 (substring room) found "kitchen"
+(`../incidents/INVESTIGATION_2026-12-07_sonos_move_played_in_kitchen.md`).
+The model had never been told which speakers exist. Now:
+
+- **How the agent gets the speakers.** Once per music-agent run, before the
+  first LLM call, the orchestrator reads tool_service's `GET /music/players`
+  (`agents.speaker_context`, 1 s timeout, no cache). tool_service answers
+  from the same HA template call `/music` resolves against
+  (`_fetch_players`): every Music Assistant player's name, its room and
+  whether it is a group, sorted by name, and the rooms that hold a player.
+  Names and rooms only, no state, so the text is the same from one request
+  to the next. `agents.speaker_block` writes it into the system text after
+  the ambient facts:
+
+  ```
+  [Speakers in the house: play_music plays only on one name from these two lists, written exactly as here, with nothing added]
+  Speakers: Cameron’s MacBook Pro, Home Assistant Voice 0ab117, …, Sonos Move Derp, Upper Shield
+  Rooms with a speaker: Basement Theater, Kitchen, Office
+  Home Assistant Voice 0ab117 is in the Basement Theater. … The others are in no room.
+  ```
+
+  Each name stands alone in its list. The build's first form, one line per
+  player with its room in brackets, was copied whole into `player`
+  ("Sonos Move Derp (no room)") on 14 of 108 bench rows and refused
+  (`../sprint/M56-build.md`). A group reads "X is a group in the <room>",
+  with the line "A room with a group plays on its group." A player whose name is a room's (on the strict key below) is
+  logged as a warning; the name wins, as rung 1 always has. Every MA player
+  is listed, the Shields, TV and MacBooks included. A speaker added in HA
+  or MA is on the next request's list. A read that fails or is slow leaves
+  the block out, logs a warning, and the run plays as before M56. The home
+  agent gets no list.
+- **What the model is asked.** The music agent's `play_music` `player` asks
+  for a speaker or room from that list, written as listed
+  (`tools.with_speaker_list`; home keeps "exactly as the user said it").
+  The music prompt says a short or misheard name for a listed speaker is
+  that speaker, and that the hand-off's trailing ` in the <room>` / ` on
+  the <speaker>` is where the request was heard: passed as `player` only
+  when the user named no speaker.
+- **How its pick is checked.** A run that had the block sets
+  `tools.Turn.speakers_listed`; its `play_music` calls send
+  `player_listed: true` on `/music`. tool_service then checks the model's
+  `player` on `strict_key` (case, a leading "the"/"my", a trailing
+  "speaker"/"player"/"room", punctuation including a trailing full stop,
+  and curly against straight apostrophes do not matter): an exact player
+  name plays (rung 1), an exact room holding a player plays (rung 2), an
+  exact HA area with no player gets M22's "has no Music Assistant speaker"
+  sentence; anything else is refused with HTTP 400 and `player_refused:
+  true`. The substring rungs (3, 4) and `_no_player_room`'s substring branch
+  do not apply. A missing `player` keeps M47's `said_target`, then origin,
+  then the default. `/music/voice`, `control_music`, the home agent's
+  `play_music` and a run whose list read failed send no flag and keep every
+  rung.
+- **The refusal round.** The first refusal in a run goes back to the model
+  as a tool result ("Speaker not on the list: I don't know a speaker or room
+  called '…'. Speakers: …. Rooms with a speaker: …", then
+  `tools.PLAYER_REFUSED_RETRY`), and the model calls `play_music` again. A
+  second refusal ends the turn on that sentence, and so does the same call
+  again; nothing plays. A call that drops `player` after a refusal takes
+  the missing-player path (said, origin, default), as scope 3 says: the
+  build's first form ended the turn there, and on the bench that refused
+  "We play Justin Johnson Radio on Pandora." (player "Pandora", then none),
+  which played right before. The round budget
+  (`config/tuning.yaml` `agent_loop.max_rounds.music`) went from 2 to 3: the
+  player is checked before any search, so a refusal round comes first and a
+  candidate round after it, and both fit.
+- **Telemetry.** The `agent.music` span: `music.speaker_list` (`built` |
+  `failed`) and `music.player_count`. The `music.target` span:
+  `music.player_listed`, and for a refused name `music.player_refused`.
+  The event `music_player_refused` carries the count and whether the turn
+  ended. A refusal round shows as a second `tool.play_music` span.
+
+`tests/test_m56_speaker_list.py`; the corpus row
+`inc-1207-day-before-on-sonos-move-dirt` (`music_stages.py bench` appends
+the hand-off's " in the Kitchen").
 
 **Kronk-side radio (2026-11-08).** MA's Pandora `offer_new_stations` is on
 (briefly off the same day, back on by operator decision): a station name the
@@ -864,6 +943,9 @@ thing obtainable while HA is the broker.
 - An agent that cannot speak (M43): `tool_choice: "required"` on every
   round and code-written endings, so a false "Now playing" with no tool
   call is not a prompt problem any more but an impossible state.
+- Facts, not rungs (M56): a model that was never told which speakers exist
+  cannot pick the right one; give it the list, let it pick, and let code
+  check the pick and send a wrong one back once.
 - Picking by number, not URI: the 4B model copying `ytmusic://album/MPREb_…`
   is the weakest step, so the list is numbered and an unoffered item cannot
   be expressed at all.

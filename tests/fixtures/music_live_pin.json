@@ -5229,5 +5229,60 @@
     }
    ]
   ]
+ },
+ "inc-1207-day-before-on-sonos-move-dirt": {
+  "request": {
+   "query": "The Day Before by DJ Day",
+   "said": "Play the album The Day Before by DJ Day on Sonos Move Dirt.",
+   "media_type": "album",
+   "kind": "named",
+   "player": "Sonos Move Derp",
+   "origin_area": "Kitchen",
+   "origin_device": "e0949788663255952ce7778975527882"
+  },
+  "status": 200,
+  "answer": {
+   "status": "dry_run",
+   "dry_run": true,
+   "action": "play",
+   "player": "the Sonos Move Derp speaker",
+   "targets": [
+    "media_player.sonos_move_derp_2"
+   ],
+   "detail": "Dry run: would play the album The Day Before by DJ Day on the Sonos Move Derp speaker. Nothing was sent to the speaker.",
+   "would_play": {
+    "media_id": "ytmusic--kGmHoQDn://album/MPREb_nJWf7ZOiwpy",
+    "media_type": "album",
+    "enqueue": "replace"
+   },
+   "shuffle": false,
+   "resolved": {
+    "name": "The Day Before",
+    "artist": "DJ Day",
+    "media_type": "album"
+   }
+  },
+  "ma_reads": [
+   [
+    "music/search",
+    {
+     "search_query": "The Day Before by DJ Day",
+     "media_types": [
+      "album"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "The Day Before",
+     "media_types": [
+      "album"
+     ],
+     "limit": 10
+    }
+   ]
+  ]
  }
 }

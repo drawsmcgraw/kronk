@@ -155,9 +155,10 @@ class MaxRounds(_Strict):
     coding: int | None = Field(None, **_ROUNDS)
     talkie: int | None = Field(None, **_ROUNDS)
     devops: int | None = Field(None, **_ROUNDS)
-    # One play_music call, and one more when the search answered with
-    # candidates (M43).
-    music: int | None = Field(2, **_ROUNDS)
+    # One play_music call, one more when the search answered with
+    # candidates (M43), and one more when the player was not on the
+    # speaker list (M56).
+    music: int | None = Field(3, **_ROUNDS)
 
     def for_agent(self, name: str) -> int:
         value = getattr(self, name, None) if name in type(self).model_fields else None

@@ -1,6 +1,6 @@
 {
 "meta": {
-"recorded": "2026-12-04T20:56:38Z",
+"recorded": "2026-12-12T14:05:20Z",
 "rows": 1,
 "paths": [
 "live",
@@ -775,6 +775,7 @@
 }
 ],
 "[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"Sea Monster\"}]": [],
+"[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"The Day Before\"}]": [],
 "[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"The Girl with the Sun in Her Head\"}]": [],
 "[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"Toys in the Attic\"}]": [],
 "[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"U2\"}]": [
@@ -7909,6 +7910,368 @@
 "artists": [
 {
 "name": "Mark Mancina"
+}
+]
+}
+],
+"tracks": [],
+"playlists": [],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"album\"], \"search_query\": \"The Day Before by DJ Day\"}]": {
+"artists": [],
+"albums": [
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_nJWf7ZOiwpy",
+"name": "The Day Before",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_nJWf7ZOiwpy",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "DJ Day"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_nEU2vouh3Eo",
+"name": "Land of 1000 Chances",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_nEU2vouh3Eo",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "DJ Day"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_tznlJO2wSkR",
+"name": "DJ's Day Off",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_tznlJO2wSkR",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Benjamin Uluiva"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_9VWR806Gxvi",
+"name": "DJ Day",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_9VWR806Gxvi",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Vadim Yarovikov"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_bmhMcJKuotd",
+"name": "Life After You",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_bmhMcJKuotd",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "DJ Day"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_lg6XhcAKPus",
+"name": "56 Day's Before Summer",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_lg6XhcAKPus",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "DJ Levy 56"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_ApHcBa4CSSn",
+"name": "Dawn Before Day of Life",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_ApHcBa4CSSn",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "DJ William Michael"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_woLYB9cvRos",
+"name": "THE DAY IS OURS",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_woLYB9cvRos",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "DJ-Hotte"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_nxlxjZVZIxU",
+"name": "one day",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_nxlxjZVZIxU",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "dj dovati"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_mZKzSZY781X",
+"name": "Pressure & Passion",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_mZKzSZY781X",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "DJ Trey Day"
+}
+]
+}
+],
+"tracks": [],
+"playlists": [],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"album\"], \"search_query\": \"The Day Before\"}]": {
+"artists": [],
+"albums": [
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_nJWf7ZOiwpy",
+"name": "The Day Before",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_nJWf7ZOiwpy",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "DJ Day"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_tERYoqdDQQr",
+"name": "The Day Before",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_tERYoqdDQQr",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Mr Hooten"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_jUAMNbeRt9u",
+"name": "The Day Before",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_jUAMNbeRt9u",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Quadrat Beat"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_XUNdgWu8LjF",
+"name": "The Day Before...",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_XUNdgWu8LjF",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "WHOAA"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_PW9KAEcq8NZ",
+"name": "The Day Before",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_PW9KAEcq8NZ",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Cosmic Boys"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_IRuDCTXFsu7",
+"name": "The Day Before",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_IRuDCTXFsu7",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Basil O'Glue & Gordey Tsukanov"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_3PtYRRaO3tg",
+"name": "The Day Before",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_3PtYRRaO3tg",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "The Sirens Call"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_xwboQzEPm7h",
+"name": "The Day Before",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_xwboQzEPm7h",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Pzychobitch"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_Tp4dPXjUQ2z",
+"name": "The Day Before Halloween",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_Tp4dPXjUQ2z",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Atmosphere"
+},
+{
+"name": "Slug"
+},
+{
+"name": "Ant"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_ohJyBtQ0qzC",
+"name": "The Day Before I Die",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_ohJyBtQ0qzC",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Cosmic Groove Syndicate"
 }
 ]
 }

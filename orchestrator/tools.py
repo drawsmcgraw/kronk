@@ -551,6 +551,14 @@ class Turn:
     not_found: str | None = None
     player: str | None = None
     shuffle: bool = False
+    # Work item M56. speakers_listed: set by the run when the house's
+    # speaker list went into the system text (agents.speaker_context);
+    # play_music then sends player_listed, and tool_service checks the
+    # model's player strictly against that list. refusals: how many times
+    # this turn tool_service refused the player as not on the list. The
+    # first goes back to the model; the second ends the turn on it.
+    speakers_listed: bool = False
+    refusals: int = 0
 
 
 def failure(text: str) -> ToolResult:
@@ -795,6 +803,33 @@ UNDECIDED_SENTENCE = "I couldn't tell which one you meant."
 MAX_CANDIDATES = 5
 
 
+# Work item M56: play_music's `player` for the music agent, which is given
+# the house's speaker list with every request (agents.speaker_block). The
+# shared definition above keeps "as the user said it" for home, which has
+# no list.
+PLAYER_FROM_LIST_DESCRIPTION = (
+    "Which speaker OR room to play on: one from the speaker list in your instructions, written "
+    "exactly as listed there. Omit when the user named none."
+)
+
+# What the model reads after tool_service refused its player (M56): the
+# refusal names every speaker and room, and the model gets one more call.
+PLAYER_REFUSED_RETRY = (
+    "Nothing is playing. player must be one name from those lists, written exactly as there, with "
+    "nothing added. Call play_music once more with the same query and player set to the speaker or "
+    "room the user meant. If no name on the lists is what the user named, call it with the same "
+    "player again."
+)
+
+
+def with_speaker_list(defn: dict) -> dict:
+    """play_music's definition for the music agent (M56): `player` asks for
+    a speaker or room from the list it was given; nothing else changes."""
+    defn = copy.deepcopy(defn)
+    defn["function"]["parameters"]["properties"]["player"]["description"] = PLAYER_FROM_LIST_DESCRIPTION
+    return defn
+
+
 def without_candidates(defn: dict) -> dict:
     """play_music's definition for an agent with no candidate round (home,
     M43 fix round 1, F3): no `pick`, and no sentence about candidates."""
@@ -895,6 +930,8 @@ async def _tool_play_music(client: httpx.AsyncClient, args: dict, turn: "Turn | 
         payload["shuffle"] = True
     if args.get("kind") in ("named", "genre", "another"):
         payload["kind"] = args["kind"]
+    if turn is not None and turn.speakers_listed:
+        payload["player_listed"] = True     # the model picked from the list: check it strictly (M56)
     # Where the request came from (voice satellite) — set by the shim for the
     # life of the request (origin.py). tool_service prefers a spoken speaker
     # or room, then this device, then its room, then the default. The model
@@ -956,9 +993,19 @@ async def _tool_play_music(client: httpx.AsyncClient, args: dict, turn: "Turn | 
         shuffled = ", shuffled" if info.get("shuffle") else ""
         return f"[Music playing: {what} on {info.get('player')}{shuffled}]"
     try:
-        detail = resp.json().get("detail", "")
+        body = resp.json()
+        detail = body.get("detail", "")
     except Exception:
-        detail = resp.text[:200]
+        body, detail = {}, resp.text[:200]
+    if turn is not None and turn.speakers_listed and isinstance(body, dict) and body.get("player_refused"):
+        # Not on the speaker list (M56): the first refusal in a turn goes
+        # back to the model with the list; the second ends the turn on it.
+        turn.refusals += 1
+        emit("music_player_refused", refusals=turn.refusals, ended=turn.refusals > 1, cause="not_listed")
+        if turn.refusals == 1:
+            turn.closing = f"I couldn't play that. {detail}"
+            return ToolResult(f"[Speaker not on the list: {detail}]\n{PLAYER_REFUSED_RETRY}",
+                              continue_turn=True)
     return _play_failed(detail)
 
 

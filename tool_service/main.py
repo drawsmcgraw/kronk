@@ -1340,6 +1340,10 @@ class MusicRequest(BaseModel):
     # shadow never set them, so they see the behaviour before M43.
     candidates: int = Field(0, ge=0, le=10)
     pick: MusicPick | None = None
+    # Work item M56, set only by the music agent's play_music when its run
+    # was given the house's speaker list (GET /music/players): `player` is
+    # then checked strictly against that list (resolve_players, strict).
+    player_listed: bool = False
 
 
 def _players_template(origin_device: str | None) -> str:
@@ -1395,6 +1399,36 @@ def _norm(s: str | None) -> str:
     return music_resolve.room_key(s)
 
 
+def strict_key(s: str | None) -> str:
+    """The key the strict check compares (work item M56): case, a leading
+    'the'/'my', a trailing 'speaker(s)'/'player(s)'/'room', punctuation
+    (a trailing full stop included) and curly against straight apostrophes
+    do not matter: 'the Sonos Move Derp speaker.' → 'sonos move derp',
+    "Cameron's MacBook Pro" and 'Cameron’s MacBook Pro' → 'camerons macbook
+    pro'. Its own function: room_key is shared with the M11 parser."""
+    s = (s or "").casefold().replace("'", "").replace("\u2019", "").replace("\u2018", "")
+    s = " ".join("".join(ch if ch.isalnum() else " " for ch in s).split())
+    s = re.sub(r"^(the|my)\s+", "", s)
+    s = re.sub(r"\s+(speakers?|players?|room)$", "", s)
+    return s
+
+
+class PlayerRefused(HTTPException):
+    """The strict check's refusal (M56): the model's `player` is not a
+    speaker or room on the house's list. Answered as a 400 with
+    `player_refused: true` beside the detail (the handler below), so the
+    orchestrator can send it back to the model once, and only this refusal."""
+
+    def __init__(self, detail: str, spoken: str):
+        super().__init__(status_code=400, detail=detail)
+        self.spoken = spoken
+
+
+@app.exception_handler(PlayerRefused)
+async def _player_refused(request, exc: PlayerRefused):
+    return JSONResponse({"detail": exc.detail, "player_refused": True}, status_code=400)
+
+
 def _label(targets: list[dict], area: str | None) -> str:
     if area:
         return f"the {area} speaker{'s' if len(targets) > 1 else ''}"
@@ -1409,16 +1443,22 @@ def _by_area(players: list[dict], area: str) -> list[dict]:
     return groups or ps
 
 
-def _no_player_room(spoken_key: str, ha_areas: list[str] | None, player_areas: list[str]) -> str | None:
+def _no_player_room(spoken_key: str, ha_areas: list[str] | None, player_areas: list[str],
+                    strict: bool = False) -> str | None:
     """The one HA area the spoken words name (exact, else a single substring
-    hit, like rungs 2 and 4) when it holds no Music Assistant player."""
+    hit, like rungs 2 and 4) when it holds no Music Assistant player.
+    strict (M56): the exact match only, on strict_key; `spoken_key` is then
+    a strict_key."""
     if not spoken_key:
         return None
-    have = {_norm(a) for a in player_areas}
-    bare = sorted({a for a in (ha_areas or []) if _norm(a) and _norm(a) not in have}, key=str.lower)
-    exact = [a for a in bare if _norm(a) == spoken_key]
+    key = strict_key if strict else _norm
+    have = {key(a) for a in player_areas}
+    bare = sorted({a for a in (ha_areas or []) if key(a) and key(a) not in have}, key=str.lower)
+    exact = [a for a in bare if key(a) == spoken_key]
     if exact:
         return exact[0]
+    if strict:
+        return None
     # The spoken words inside an area's name ("basement" in "basement
     # theater"), or the area's name as whole words inside what was spoken
     # ("bedroom" in "upstairs bedroom"). Not a bare substring the other way:
@@ -1449,7 +1489,8 @@ def _unavailable_sentence(targets: list[dict], label: str, tail: str = "") -> st
 def resolve_players(spoken: str | None, origin_area: str | None,
                     players: list[dict], default_entity: str,
                     origin_key: str | None = None,
-                    ha_areas: list[str] | None = None) -> tuple[list[dict], str]:
+                    ha_areas: list[str] | None = None,
+                    strict: bool = False) -> tuple[list[dict], str]:
     """The Kronk blueprint fork's order (ha/blueprints/mass_assist_kronk.yaml):
     named player → named room (group-preferred) → substring name → substring
     room → OWN DEVICE (origin_key) → own room (group-preferred) → default.
@@ -1464,6 +1505,12 @@ def resolve_players(spoken: str | None, origin_area: str | None,
     that cause, and an origin room with no player still plays on the
     default, with the label saying why: "the Kitchen speaker (no Music
     Assistant speaker in the Basement Theater)".
+
+    `strict` (work item M56): the spoken words are the music agent's pick
+    from the speaker list it was given. Only rung 1 (exact player name),
+    rung 2 (exact room) and _no_player_room's exact match apply, on
+    strict_key; the substring rungs do not, and anything else raises
+    PlayerRefused. No spoken words: the unnamed rungs, as without it.
     """
     if not players:
         raise HTTPException(
@@ -1471,7 +1518,8 @@ def resolve_players(spoken: str | None, origin_area: str | None,
             detail="Home Assistant lists no Music Assistant players — is Music Assistant running and connected?",
         )
     if spoken and spoken.strip():
-        key = _norm(spoken)
+        key = strict_key(spoken) if strict else _norm(spoken)
+        name_key = strict_key if strict else _norm
         areas = sorted({p["area"] for p in players if p["area"]}, key=str.lower)
 
         def _pick_name(cands: list[dict]) -> tuple[list[dict], str] | None:
@@ -1498,28 +1546,28 @@ def resolve_players(spoken: str | None, origin_area: str | None,
         # ("the sonos", "sonos move speaker") comes AFTER both exact rungs so
         # a room name inside a device name ("kitchen" in "kitchen-voice-pe-ma")
         # never steals a room request from the area.
-        if picked := _pick_name([p for p in players if _norm(p["name"]) == key]):
+        if picked := _pick_name([p for p in players if name_key(p["name"]) == key]):
             return picked                                                   # 1. exact player name
-        if picked := _pick_area([a for a in areas if _norm(a) == key]):
+        if picked := _pick_area([a for a in areas if name_key(a) == key]):
             return picked                                                   # 2. exact area
-        if key and (picked := _pick_name([p for p in players
+        if not strict and key and (picked := _pick_name([p for p in players
                                           if key in _norm(p["name"]) or _norm(p["name"]) in key])):
             return picked                                                   # 3. substring player name
-        if key and (picked := _pick_area([a for a in areas
-                                          if key in _norm(a) or _norm(a) in key])):
+        if not strict and key and (picked := _pick_area([a for a in areas
+                                                         if key in _norm(a) or _norm(a) in key])):
             return picked                                                   # 4. substring area
         known_names = ", ".join(sorted(p["name"] for p in players))
         known_areas = ", ".join(areas) or "none assigned"
-        if (bare := _no_player_room(key, ha_areas, areas)):
+        if (bare := _no_player_room(key, ha_areas, areas, strict=strict)):
             raise HTTPException(
                 status_code=400,
                 detail=f"{_no_speaker(bare, 'The')}. Rooms with a speaker: {known_areas}.",
             )
-        raise HTTPException(
-            status_code=400,
-            detail=(f"I don't know a speaker or room called '{spoken}'. "
-                    f"Speakers: {known_names}. Rooms with a speaker: {known_areas}."),
-        )
+        unknown = (f"I don't know a speaker or room called '{spoken}'. "
+                   f"Speakers: {known_names}. Rooms with a speaker: {known_areas}.")
+        if strict:
+            raise PlayerRefused(unknown, spoken)
+        raise HTTPException(status_code=400, detail=unknown)
     # 5. own device: the MA player on the satellite that heard the request
     if origin_key:
         own = [p for p in players if p.get("device_key") == origin_key]
@@ -1623,8 +1671,21 @@ def resolve_play_target(req: "MusicRequest", players: list[dict], origin_key: st
                             telemetry.text(said_hit, 80), telemetry.text(e.detail, 200))
                 said_hit = None
     if source != "said":
-        targets, label = resolve_players(spoken, req.origin_area, players, MUSIC_DEFAULT_PLAYER,
-                                         origin_key=origin_key, ha_areas=ha_areas)
+        # The strict check applies to the model's own pick only (M56): a
+        # missing player keeps the said / origin / default rungs.
+        strict = req.player_listed and source == "model"
+        try:
+            targets, label = resolve_players(spoken, req.origin_area, players, MUSIC_DEFAULT_PLAYER,
+                                             origin_key=origin_key, ha_areas=ha_areas, strict=strict)
+        except PlayerRefused as e:
+            # The model's words, gated as free text (telemetry.text).
+            logger.info("music: player %r is not on the speaker list; refused",
+                        telemetry.text(e.spoken, 80))
+            with telemetry.span("music.target", **{"music.target_source": source,
+                                                   "music.player_listed": req.player_listed,
+                                                   "music.player_refused": telemetry.text(e.spoken, 120)}):
+                pass
+            raise
         if source is None:
             source = _fallback_source(players, req.origin_area, origin_key)
     room = _said_names_room(req.said, players, ha_areas) if source == "default" else None
@@ -1636,7 +1697,8 @@ def resolve_play_target(req: "MusicRequest", players: list[dict], origin_key: st
     with telemetry.span("music.target", **{"music.target_source": source,
                                            "music.targets": [t["entity_id"] for t in targets],
                                            "music.target_said": said_hit,
-                                           "music.default_but_said_names": room}):
+                                           "music.default_but_said_names": room,
+                                           "music.player_listed": req.player_listed}):
         pass
     return targets, label, source
 
@@ -1676,6 +1738,40 @@ def _now_playing_key(state: dict) -> tuple:
 # (service data and targets of its last play attempt), for the M11 shadow
 # record. Written by _play_verified, read by play_music; nothing else.
 _LIVE_SENT: ContextVar[dict | None] = ContextVar("kronk_live_sent", default=None)
+
+
+def speaker_list(players: list[dict]) -> dict:
+    """GET /music/players' answer from _fetch_players' list (work item M56):
+    every Music Assistant player's name, room and whether it is a group,
+    sorted by name; the rooms that hold a player, sorted; and the players
+    whose strict_key equals a room's (`name_is_room`: rung 1, the name,
+    wins over the room; the orchestrator warns). Names and rooms only: no
+    state, entity id or volume, so the answer, and the text built from it,
+    is the same from one request to the next."""
+    listed = sorted(({"name": p["name"], "room": p["area"], "group": p.get("type") == "group"}
+                     for p in players), key=lambda p: (p["name"].casefold(), p["name"]))
+    rooms = sorted({p["area"] for p in players if p["area"]}, key=lambda a: (a.casefold(), a))
+    room_keys = {strict_key(a) for a in rooms}
+    clash = [p["name"] for p in listed if strict_key(p["name"]) in room_keys]
+    return {"players": listed, "rooms": rooms, "name_is_room": clash}
+
+
+@app.get("/music/players")
+async def music_players():
+    """The house's speaker list for the music agent (work item M56): one
+    read of the same HA template call /music resolves against, so the list
+    the model picks from is the list the check uses."""
+    if not HA_TOKEN:
+        raise HTTPException(status_code=500, detail="HA_TOKEN not configured")
+    headers = {"Authorization": f"Bearer {HA_TOKEN}", "Content-Type": "application/json"}
+    async with httpx.AsyncClient(timeout=5) as client:
+        players, _, _ = await _fetch_players(client, headers)
+    if not players:
+        raise HTTPException(
+            status_code=503,
+            detail="Home Assistant lists no Music Assistant players — is Music Assistant running and connected?",
+        )
+    return speaker_list(players)
 
 
 @app.post("/music")

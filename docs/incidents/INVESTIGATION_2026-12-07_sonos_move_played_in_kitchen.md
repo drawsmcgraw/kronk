@@ -1,7 +1,7 @@
 # Investigation 2026-12-07: plays named for "Sonos Move Derp" went to the kitchen
 
-Status: cause found; fix queued as work item M56. No production change made
-during the investigation.
+Status: cause found; fix built as work item M56 (2026-12-12, on dev; not yet
+promoted). No production change made during the investigation.
 
 ## Symptom
 
@@ -123,6 +123,14 @@ rungs (sentence parsing, a near-name match); Drew redirected it on
 2026-12-12: the music agent gets the house's live speaker list with every
 request and picks the speaker, and tool_service plays only a speaker or
 room on the list. The model had never been told which speakers exist.
+
+Built 2026-12-12 (`docs/sprint/M56-build.md`): the music agent's system text
+carries the house's speaker list (`GET /music/players`, read per request);
+its `play_music` sends `player_listed`, and tool_service plays only an exact
+listed speaker or room on a strict key, refusing anything else; the first
+refusal goes back to the model once. "Sonos Move Dirt in the Kitchen" no
+longer reaches rung 4. Corpus row `inc-1207-day-before-on-sonos-move-dirt`.
+Feature doc: `docs/features/voice-music-control.md`, M56.
 
 ## What would have caught it sooner
 

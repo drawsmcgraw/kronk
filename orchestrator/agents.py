@@ -67,6 +67,64 @@ async def weather_context() -> str | None:
         return None
 
 
+# The house's speaker list, for the music agent (work item M56): every Music
+# Assistant player with its room, read live from tool_service's
+# GET /music/players once per run, before the first LLM call, so a speaker
+# added in HA or MA reaches the agent on the next request. No cache. The
+# read is one HA template render (1 to 8 ms measured, 2026-12-12) behind
+# two local HTTP hops, so 1 s is far past a healthy answer and short against
+# the voice budget (tenet 12); a slower or failed read leaves the block out
+# and the run plays as it did before M56.
+SPEAKER_LIST_TIMEOUT_S = 1.0
+
+
+def speaker_block(listing: dict) -> str:
+    """The speaker block for the music agent's system text, from
+    GET /music/players' answer: the speakers by name, sorted, then the rooms
+    that hold one, then where each speaker is, in sentences. A name stands
+    alone in its list, with nothing after it: one line per player with its
+    room beside it was copied whole into `player` ("Sonos Move Derp (no
+    room)") and refused (M56 build, first post-bench). Same list in, same
+    bytes out (it sits before the tools in the prompt, so it must not
+    change from one request to the next). A player whose name is a room's
+    is logged: rung 1 (the name) wins over the room."""
+    players = sorted(listing["players"], key=lambda p: (p["name"].casefold(), p["name"]))
+    rooms = sorted(listing.get("rooms") or [], key=lambda a: (a.casefold(), a))
+    for name in listing.get("name_is_room") or []:
+        logger.warning("speaker list: player %r has the same name as a room; a player named so "
+                       "plays that player, not the room", name)
+    placed = [f"{p['name']} is {'a group ' if p.get('group') else ''}in the {p['room']}."
+              for p in players if p.get("room")]
+    lines = ["[Speakers in the house: play_music plays only on one name from these two lists, "
+             "written exactly as here, with nothing added]",
+             f"Speakers: {', '.join(p['name'] for p in players)}",
+             f"Rooms with a speaker: {', '.join(rooms) if rooms else 'none'}"]
+    if placed:
+        lines.append(" ".join(placed) + (" The others are in no room." if len(placed) < len(players) else ""))
+    if any(p.get("group") for p in players):
+        lines.append("A room with a group plays on its group.")
+    return "\n".join(lines)
+
+
+async def speaker_context() -> tuple[str, int] | None:
+    """(speaker block, player count) from a live read, or None when the read
+    failed (never raises): the run then goes without the block and the
+    strict check, as before M56."""
+    try:
+        async with httpx.AsyncClient(timeout=SPEAKER_LIST_TIMEOUT_S) as client:
+            resp = await client.get(f"{tools.TOOL_SERVICE_URL}/music/players")
+        if resp.status_code != 200:
+            raise RuntimeError(f"HTTP {resp.status_code}")
+        listing = resp.json()
+        if not isinstance(listing, dict) or not listing.get("players"):
+            raise ValueError("no players in the answer")
+        return speaker_block(listing), len(listing["players"])
+    except Exception as e:
+        logger.warning("speaker list unavailable; the music agent runs without it: %s",
+                       f"{type(e).__name__}: {e}"[:200])
+        return None
+
+
 def _tool_narration(name: str, args: dict) -> str:
     if name.startswith("ask_"):
         return f"asking the {name[4:]} agent..."
@@ -281,7 +339,9 @@ class AgentConfig:
     def tool_defs(self) -> list[dict]:
         defs = [t for t in tools.TOOL_DEFINITIONS if t["function"]["name"] in self.tool_names]
         if self.no_answer:
-            return defs
+            # The agent with a Turn is the one given the house's speaker
+            # list (M56): its play_music asks for a player from that list.
+            return [tools.with_speaker_list(t) if t["function"]["name"] == "play_music" else t for t in defs]
         # The candidate round is only for an agent whose text is never
         # spoken (tools.Turn): elsewhere play_music has no pick (M43 fix 1).
         return [tools.without_candidates(t) if t["function"]["name"] == "play_music" else t for t in defs]
@@ -323,7 +383,7 @@ AGENTS: dict[str, AgentConfig] = {
         icon="🎵",
         probe="tools",
         # system prompt: config/prompts/music.md
-        # round budget: config/tuning.yaml agent_loop.max_rounds.music (2)
+        # round budget: config/tuning.yaml agent_loop.max_rounds.music (3)
         tool_names=["play_music"],
         terminal_tools=frozenset({"play_music"}),
         tools_required=True,
@@ -849,6 +909,14 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
         wx_ctx = await weather_context()
         if wx_ctx:
             system_content += "\n\n" + wx_ctx
+    # The house's speakers, for the agent that picks one (M56). Only a run
+    # with a Turn carries the flag, so play_music's check follows the block.
+    speakers = None
+    if agent.name == "music" and turn is not None:
+        speakers = await speaker_context()
+        if speakers:
+            system_content += "\n\n" + speakers[0]
+            turn.speakers_listed = True
 
     messages: list[dict] = [{"role": "system", "content": system_content}]
     if history_messages:
@@ -874,6 +942,9 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
     agent_span = telemetry.current().child_span(
         f"agent.{agent.name}", input=task, metadata={"model": agent.model, "agent": agent.name},
     )
+    if agent.name == "music" and turn is not None:
+        agent_span.set(**{"music.speaker_list": "built" if speakers else "failed",
+                          "music.player_count": speakers[1] if speakers else 0})
     last_round_text = ""
 
     try:

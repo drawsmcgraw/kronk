@@ -150,7 +150,8 @@ def test_music_agent_shape():
     assert MUSIC.tool_names == ["play_music"] and MUSIC.terminal_tools == frozenset({"play_music"})
     assert MUSIC.tools_required is True and MUSIC.no_answer == "I didn't catch what to play."
     assert MUSIC.model == agents.AGENTS["home"].model                 # COORDINATOR_MODEL
-    assert MUSIC.max_rounds == 2 == config_loader.current().tuning.agent_loop.max_rounds.for_agent("music")
+    # 3 since M56: a refusal round and a candidate round both fit (was 2).
+    assert MUSIC.max_rounds == 3 == config_loader.current().tuning.agent_loop.max_rounds.for_agent("music")
     home = agents.AGENTS["home"]
     # Fix round 1, F3: home plays again (terminal), with no candidate round.
     assert "play_music" in home.tool_names and "play_music" in home.terminal_tools
@@ -328,9 +329,10 @@ def test_no_tool_call_after_candidates_ends_on_the_closest():
 def test_an_exhausted_budget_ends_on_the_sentence_with_no_forced_synthesis(caplog):
     caplog.set_level(logging.INFO, logger="kronk.events")
     model = Model([_call("play_music", {"query": "Spirit on the Water"})],
-                  [_call("control_music", {"action": "pause"}, cid="c2")])     # not offered: rejected
+                  [_call("control_music", {"action": "pause"}, cid="c2")],     # not offered: rejected
+                  [_call("control_music", {"action": "pause"}, cid="c3")])     # the budget is 3 since M56
     ev = _run(MUSIC, model, ToolService(UNDECIDED))
-    assert _spoken(ev) == COULDNT and len(model.calls) == 2           # no third, tool-less call
+    assert _spoken(ev) == COULDNT and len(model.calls) == 3           # no fourth, tool-less call
     assert [e["cause"] for e in _events(caplog, "music_no_tool_call")] == ["budget_exhausted"]
 
 
@@ -496,8 +498,11 @@ def live_copy(tmp_path):
     shutil.copytree(REPO / "config", d)
     (d / "prompts" / "music.md").unlink()
     t = d / "tuning.yaml"
-    t.write_text(t.read_text().replace("    # The music agent: one play_music call, and one more when the search\n"
-                                       "    # answered with numbered candidates (M43).\n    music: 2\n", ""))
+    t.write_text(t.read_text().replace("    # The music agent: one play_music call, one more when the search\n"
+                                       "    # answered with numbered candidates (M43), and one more when the player\n"
+                                       "    # was not on the house's speaker list (M56). A refusal comes first (the\n"
+                                       "    # player is checked before any search), then a candidate round.\n"
+                                       "    music: 3\n", ""))
     assert "\n    music:" not in t.read_text()
     return d
 
@@ -778,8 +783,10 @@ def test_home_menu_has_play_music_without_pick():
     assert "pick" not in home_def["function"]["parameters"]["properties"]
     assert "candidates" not in home_def["function"]["description"]
     assert "pick" in music_def["function"]["parameters"]["properties"]
-    assert tools.TOOL_DEFINITIONS[[t["function"]["name"] for t in tools.TOOL_DEFINITIONS].index("play_music")] \
-        == music_def                                     # the catalog is untouched
+    # The catalog is untouched: the music agent's copy differs only in
+    # player's wording, the speaker list's (M56).
+    catalog = tools.TOOL_DEFINITIONS[[t["function"]["name"] for t in tools.TOOL_DEFINITIONS].index("play_music")]
+    assert tools.with_speaker_list(catalog) == music_def and catalog != music_def
 
 
 def test_home_play_music_asks_for_no_candidates_and_its_miss_is_terminal():

@@ -19,9 +19,11 @@ agent_loop:
     # (2026-06-12 budget-cliff incident). Its prompt states this number
     # through {{max_rounds}}, so the two cannot disagree.
     research: 8
-    # The music agent: one play_music call, and one more when the search
-    # answered with numbered candidates (M43).
-    music: 2
+    # The music agent: one play_music call, one more when the search
+    # answered with numbered candidates (M43), and one more when the player
+    # was not on the house's speaker list (M56). A refusal comes first (the
+    # player is checked before any search), then a candidate round.
+    music: 3
   # A tool called this many times in one turn gets a stop order appended to
   # its result (2026-07-05: five near-identical web_search calls). 2 to 20.
   repeat_tool_nudge_at: 3
