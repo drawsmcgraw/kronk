@@ -118,7 +118,7 @@ misheard, which failed the same way on 11-30.
 
 ## Fix
 
-Work item M56 (`docs/sprint/M56-criteria.md`): structural, in
+Work item M56 (`docs/sprint/M56-criteria.md`; near-name rung cut 2026-12-12): structural, in
 tool_service's target resolution, not the prompt (tenet 5).
 
 ## What would have caught it sooner
