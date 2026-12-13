@@ -123,7 +123,9 @@ def code_text() -> list[dict]:
         {"name": "Time message", "where": "orchestrator/agents.py TIME_MESSAGE_TEXT",
          "text": agents.TIME_MESSAGE_TEXT,
          "note": "A system message of its own just before the request, every run; "
-                 "{clock} is the house's time of day, e.g. 4:02 PM EST"},
+                 "{clock} is the house's time of day, e.g. 4:02 PM EST; {playing}, on the "
+                 "coordinator's and home's runs only, is what every speaker plays "
+                 "(tool_service GET /music/playing, work item M60), else empty"},
         {"name": "Tool rejected", "where": "orchestrator/agents.py TOOL_REJECTED_TEXT",
          "text": agents.TOOL_REJECTED_TEXT, "note": "Tool result when a model calls a tool it was not offered"},
         {"name": "Duplicate call", "where": "orchestrator/agents.py DUPLICATE_CALL_TEXT",

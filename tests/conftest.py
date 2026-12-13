@@ -497,3 +497,26 @@ def no_network(monkeypatch):
     for m in NO_NETWORK_SOCKET_METHODS:
         monkeypatch.setattr(_socket.socket, m, _sock_guard(m))
     yield
+
+
+# ── what the speakers play (work item M60) ────────────────────────────────────
+# Every coordinator and home run reads tool_service's GET /music/playing
+# (agents.read_playing). A test that runs one without a stubbed HTTP client
+# would send that read to the network (a lookup of the fake tool_service
+# host), and one whose stub records every call would see it. So by default
+# the read answers "no line" without a request, as before M60, and the run's
+# time message is the time alone. A test of the read itself is marked
+# `playing_read` and gets the real function (tests/test_m60_playing.py).
+def pytest_configure(config):
+    config.addinivalue_line("markers", "playing_read: run agents.read_playing for real (M60)")
+
+
+@_pytest.fixture(autouse=True)
+def _no_playing_read(request, monkeypatch):
+    if request.node.get_closest_marker("playing_read") is None:
+        import agents
+
+        async def no_line():
+            return agents.PlayingRead("failed", None, 0, 0)
+        monkeypatch.setattr(agents, "read_playing", no_line)
+    yield

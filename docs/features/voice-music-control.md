@@ -824,6 +824,67 @@ the fork's fast-tier play from the player's actual title (would add
 1–2 s); the fork still echoes the request, so a fuzzy mismatch there is
 silent until you ask "what song is this".
 
+## What is playing, as a fact with every request (work item M60, 2026-12-13)
+
+"What song is playing on the kitchen speaker?" misses the `now_playing`
+rule (it takes no room, M17), reaches the coordinator, and the coordinator
+twice answered from an old play confirmation in its history with no tool
+call (`../incidents/INVESTIGATION_2026-12-13_now_playing_wrong.md`).
+Criteria: `../sprint/M60-criteria.md`; build: `../sprint/M60-build.md`.
+
+**The fact line.** Every coordinator and home run (`AgentConfig.playing_line`;
+home pinned directly too; not the music agent, research, coding, devops,
+assistant or Talkie) adds what every speaker plays to its time message,
+after the time: `[The local time is 4:02 PM EST. Playing: Les professionnels
+by Air, on Groove Armada Radio, on the Kitchen speaker, from Pandora.]`, or
+"Nothing is playing on any speaker." The time message sits after the
+history, so the history keeps its prompt cache; the model decides what to
+do with the line (answer, or call `now_playing`). No prompt line was added.
+The orchestrator reads tool_service's `GET /music/playing` once per
+request, at the first run that carries the line, and a later run in the
+same request (home through `ask_home`) reuses it (a request-scoped
+ContextVar, `agents.playing_request`); nothing is cached across requests.
+The read is bounded at 1 s; on failure the run goes without the line, logs
+a warning, and its span says `kronk.playing=failed`. Spans: `agent.*`
+carries `kronk.playing` (`built` | `none` | `failed`), `kronk.playing_count`,
+`kronk.playing_ms` on the run that read (`kronk.playing_reused` on one that
+did not) and `kronk.playing_line` when text recording is on.
+
+**Which players.** `GET /music/playing` lists a player only when HA reports
+it playing, paused or buffering from Music Assistant's queue: its `source`
+is "Music Assistant Queue" and it has an `active_queue`. A TV app on a
+Shield's Music Assistant entity (`source: disney+`, `youtube`, no
+`active_queue`) is left out, read from the state, never from a list of
+names, so "pause the music" never reaches a Shield through the line. Idle,
+off and unavailable players are left out; a paused one stays, as "Paused:
+…". Names, rooms and the player set come from M56's template read
+(`_fetch_players`); the label is `_label([p], area)`, "the Kitchen speaker"
+or "the <name> speaker" for a player with no room. Stated limits: two
+players in one room would share a label, and a sync group would list one
+track per member; neither exists today. With nothing playing the read is
+one template render and Music Assistant is not called.
+
+**The station sentence.** A Pandora station's tracks arrive in HA as
+`pandora://track/…` with the track's own album, so `now_playing` used to
+read "Playing: X by Y, from the album Z …", the shape of a chosen album.
+For a player on Music Assistant's queue, tool_service now reads the queue
+(`player_queues/get` on HA's `active_queue`, a read command) and names a
+station only when the queue's `sources` is exactly one item with
+`media_type: radio`: "Playing: <title> by <artist>, on <station>, on
+<player>, from <service>." (the service from the track's scheme). An album
+source is never named: don't-stop-the-music refills a queue with other
+tracks, so the album a queue started from is not what plays. A content id
+under `/radio/` keeps its own sentence. The station read has 300 ms for
+connect, auth and the call together (2 to 4 ms from a running process,
+38 ms for the first connect in a fresh one); past it, or on any failure,
+the sentence is the one without the station, with a warning. The two
+budgets nest, so a slow Music Assistant costs the station, never the line.
+`now_playing` and `/music/playing` call the same helper (`queue_station`)
+and the same function (`describe_playing(state, label, station)`), so the
+fact line and the tool cannot disagree; `now_playing`'s span records
+`music.station_named`. The sentence says what plays, never who started
+it: nothing Kronk can read records that.
+
 ## Shuffle, and keep playing when the queue ends (2026-09-16)
 
 - **Shuffle** was always in the blueprint: any matched sentence that starts
@@ -993,6 +1054,10 @@ thing obtainable while HA is the broker.
 - Facts, not rungs (M56): a model that was never told which speakers exist
   cannot pick the right one; give it the list, let it pick, and let code
   check the pick and send a wrong one back once.
+- The model answered "what's playing" from yesterday's reply (M60): a
+  history with no ages looks like the present. One live line of what each
+  speaker plays, with every request, after the history, so the present is
+  the newest fact in the prompt.
 - Picking by number, not URI: the 4B model copying `ytmusic://album/MPREb_…`
   is the weakest step, so the list is numbered and an unoffered item cannot
   be expressed at all.

@@ -10,6 +10,7 @@ import os
 import re
 import time
 from contextlib import aclosing
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -142,6 +143,79 @@ async def speaker_context() -> tuple[str, int] | None:
     if (line := origin.heard_line(origin.current.get())):
         block += "\n" + line
     return block, len(listing["players"])
+
+
+# What every speaker plays, for the coordinator and home (work item M60):
+# tool_service's GET /music/playing gives one sentence per player playing,
+# paused or buffering from Music Assistant's queue (now_playing's own
+# words), or "Nothing is playing on any speaker.", and the run adds it to
+# its time message. A fact with each request, so "what's playing" is
+# answered from the speakers and not from an old reply in the history
+# (INVESTIGATION_2026-12-13_now_playing_wrong.md). Read once per request,
+# at the first flagged run (AgentConfig.playing_line); a later flagged run
+# in the same request (home through ask_home) reuses it. No cache across
+# requests. 1 s bounds the read; tool_service bounds its own station read
+# at 300 ms inside it, so a slow Music Assistant costs the station, not the
+# line. A failed read: no line, a warning, kronk.playing=failed.
+PLAYING_TIMEOUT_S = 1.0
+
+
+@dataclass(frozen=True)
+class PlayingRead:
+    outcome: str            # built | none | failed (kronk.playing)
+    line: str | None        # the sentences, None when the read failed
+    count: int              # players listed
+    ms: int                 # the read's time (kronk.playing_ms)
+
+
+class PlayingScope:
+    """One request's read: _run_pipeline sets a fresh one in `playing_request`."""
+
+    def __init__(self):
+        self.read: PlayingRead | None = None
+        self.lock = asyncio.Lock()
+
+
+playing_request: ContextVar[PlayingScope | None] = ContextVar("kronk_playing", default=None)
+
+
+async def read_playing() -> PlayingRead:
+    """GET /music/playing, within PLAYING_TIMEOUT_S. Never raises."""
+    t0 = time.monotonic()
+    try:
+        async with httpx.AsyncClient(timeout=PLAYING_TIMEOUT_S) as client:
+            resp = await asyncio.wait_for(client.get(f"{tools.TOOL_SERVICE_URL}/music/playing"),
+                                          timeout=PLAYING_TIMEOUT_S)
+        if resp.status_code != 200:
+            raise RuntimeError(f"HTTP {resp.status_code}")
+        body = resp.json()
+        if not (isinstance(body, dict) and isinstance(body.get("players"), list)
+                and isinstance(body.get("line"), str) and body["line"].strip()):
+            raise ValueError("no line in the answer")
+        count = len(body["players"])
+        return PlayingRead("built" if count else "none", body["line"].strip(), count,
+                           round((time.monotonic() - t0) * 1000))
+    except Exception as e:
+        ms = round((time.monotonic() - t0) * 1000)
+        detail = f"{type(e).__name__}: {e}"[:200] if str(e) else type(e).__name__
+        logger.warning("what the speakers play is unavailable; the run goes without it (%d ms): %s", ms, detail)
+        return PlayingRead("failed", None, 0, ms)
+
+
+async def playing_for_run() -> tuple[PlayingRead, bool]:
+    """(this request's read, whether this run made it). Outside a request
+    scope (a test, a caller with no _run_pipeline) every run reads."""
+    scope = playing_request.get()
+    if scope is None:
+        return await read_playing(), True
+    # The first flagged run reads before it delegates, so a later one finds
+    # the result; the lock only orders two that start together. A run
+    # cancelled mid-read stores nothing, and the next one reads.
+    async with scope.lock:
+        if scope.read is not None:
+            return scope.read, False
+        scope.read = await read_playing()
+        return scope.read, True
 
 
 def _tool_narration(name: str, args: dict) -> str:
@@ -350,6 +424,9 @@ class AgentConfig:
     # the model's text (decision #40: a false "Playing…" with no tool call).
     tools_required: bool = False
     no_answer: str = ""
+    # Work item M60: the run's time message carries what every speaker
+    # plays (read_playing). The coordinator and home only.
+    playing_line: bool = False
 
     def __post_init__(self):
         if not self.model:
@@ -390,6 +467,7 @@ AGENTS: dict[str, AgentConfig] = {
         # system prompt: config/prompts/home.md
         tool_names=["get_weather", "shopping_list_view", "shopping_list_add", "shopping_list_remove", "shopping_list_clear", "query_hottub", "solar_status", "solar_detail", "solar_energy", "play_music", "control_music", "now_playing", "rate_music", "remember_music_preference", "update_magicmirror"],
         terminal_tools=frozenset({"play_music", "control_music", "now_playing", "rate_music", "remember_music_preference", "update_magicmirror"}),
+        playing_line=True,
     ),
     # Every spoken or typed play (M43, docs/features/voice-music-control.md):
     # one tool, which searches, plays a strong match and verifies it, or
@@ -583,6 +661,7 @@ COORDINATOR = AgentConfig(
     # a briefing's text must reach the user without a synthesis round
     # compressing it (rid 99ce926c: a brief re-summarized to 754 chars).
     terminal_tools=frozenset({"news_brief"}),
+    playing_line=True,
     tool_names=[],  # filled below — ask_* names aren't in tools.TOOL_DEFINITIONS
 )
 
@@ -746,13 +825,17 @@ def _clock(instant: datetime) -> str:
 # the head of the user's message: Talkie read a bracketed line there as
 # text to continue (0 of 3 right, 3 of 3 as its own message; M37-review.md
 # point 1), and the user message stays the request byte for byte.
-TIME_MESSAGE_TEXT = "[The local time is {clock}.]"
+# {playing}: what the speakers play, for a run that reads it (work item M60):
+# " " and the sentences of GET /music/playing, else empty.
+TIME_MESSAGE_TEXT = "[The local time is {clock}.{playing}]"
 
 
-def time_message(instant: datetime | None = None) -> dict:
-    """The time message for one run, from the run's instant."""
+def time_message(instant: datetime | None = None, playing: str | None = None) -> dict:
+    """The time message for one run, from the run's instant; `playing`, the
+    speakers' line (M60), follows the time inside the brackets."""
     return {"role": "system",
-            "content": TIME_MESSAGE_TEXT.format(clock=_clock(instant or _utc_now()))}
+            "content": TIME_MESSAGE_TEXT.format(clock=_clock(instant or _utc_now()),
+                                                playing=f" {playing}" if playing else "")}
 
 
 def kronk_facts(instant: datetime | None = None) -> str:
@@ -939,13 +1022,16 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
         if speakers:
             system_content += "\n\n" + speakers[0]
             turn.speakers_listed = True
+    # What every speaker plays (M60), read once per request, before the
+    # first LLM call; it goes in the time message, after the history.
+    playing, read_here = (await playing_for_run()) if agent.playing_line else (None, False)
 
     messages: list[dict] = [{"role": "system", "content": system_content}]
     if history_messages:
         messages.extend(history_messages)
     # Once, before the loop: later rounds append after the request, and the
     # forced final round reuses this list, so it is never sent twice.
-    messages.append(time_message(now))
+    messages.append(time_message(now, playing.line if playing else None))
     messages.append({"role": "user", "content": task})
 
     seen_calls: set[str] = set()
@@ -967,6 +1053,12 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
     if agent.name == "music" and turn is not None:
         agent_span.set(**{"music.speaker_list": "built" if speakers else "failed",
                           "music.player_count": speakers[1] if speakers else 0})
+    if playing is not None:
+        # kronk.playing_ms only on the run that read: a reuse is marked.
+        agent_span.set(**{"kronk.playing": playing.outcome, "kronk.playing_count": playing.count,
+                          "kronk.playing_line": telemetry.text(playing.line, 1000),
+                          **({"kronk.playing_ms": playing.ms} if read_here
+                             else {"kronk.playing_reused": True})})
     last_round_text = ""
 
     try:

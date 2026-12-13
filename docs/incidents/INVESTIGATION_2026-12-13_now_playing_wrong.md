@@ -1,6 +1,7 @@
 # Investigation 2026-12-13: "what's playing" answered with yesterday's song
 
-Status: root cause found; no fix built. Read-only investigation of production
+Status: root cause found; fix built in work item M60 (dev, not yet promoted).
+Read-only investigation of production
 (tag `item-M56`): chat store, container logs, Tempo, HA state/history/logbook,
 Music Assistant logs. No chat or music route was called.
 
@@ -204,6 +205,19 @@ Ranked; each is one change (tenet 9). None built.
 Rejected: another prompt line ("never answer what's playing from earlier
 turns"). The coordinator prompt already forbids inventing live data and
 failed on 11-24 and today (tenet 5).
+
+## Fix
+
+Work item M60 (`docs/sprint/M60-criteria.md`, build
+`docs/sprint/M60-build.md`), Drew's picks: candidate "live facts per
+request" and candidate 4 folded in. Every coordinator and home run carries
+one live line of what each speaker plays in its time message, after the
+history ("[The local time is 3:41 PM EST. Playing: Les professionnels by
+Air, on Groove Armada Radio, on the Kitchen speaker, from Pandora.]"), read
+once per request from tool_service's `GET /music/playing`; and a track on a
+station is described as a track on that station, the station read from
+Music Assistant's queue `sources` (exactly one radio item). No prompt line
+was added. Candidates 1, 2, 3 and 5 were not built.
 
 ## Questions for Drew
 

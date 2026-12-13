@@ -3015,6 +3015,8 @@ MA_READ_COMMANDS = frozenset({
     "music/search", "music/item_by_name",
     "music/radios/library_items", "music/playlists/library_items",
     "music/albums/library_items", "music/artists/library_items", "music/tracks/library_items",
+    # One player's queue, for the station it was started from (work item M60).
+    "player_queues/get",
 })
 
 
@@ -3327,8 +3329,72 @@ async def rate_music(req: MusicRateRequest):
                 "next": {"song": skipped.get("media_title"), "artist": skipped.get("media_artist")} if skipped else None}
 
 
-def describe_playing(state: dict, label: str) -> str:
-    """One spoken sentence from an HA media_player state."""
+# What a speaker plays, from Music Assistant's queue (work item M60). A player
+# is listed by GET /music/playing only when HA reports it playing, paused or
+# buffering from Music Assistant's queue: `source` is MA's queue and it has an
+# `active_queue`. A TV app on a Shield's MA entity (source "disney+",
+# "youtube", no active_queue) is left out, read from the state, never from a
+# list of names (M60 review B1).
+MA_QUEUE_SOURCE = "Music Assistant Queue"
+LISTED_STATES = ("playing", "paused", "buffering")
+NOTHING_PLAYING = "Nothing is playing on any speaker."
+# The station read's budget: connect, auth and player_queues/get together.
+# Measured 2 to 4 ms from a long-lived process, 38 ms for the first connect
+# in a fresh one (M60 build). The orchestrator reads /music/playing within
+# 1 s, so a slow Music Assistant costs the station, never the line.
+MA_STATION_READ_TIMEOUT_S = 0.3
+
+
+def playing_listed(state: dict) -> bool:
+    """HA state of a player playing, paused or buffering from MA's queue."""
+    attrs = state.get("attributes", {}) or {}
+    return (state.get("state") in LISTED_STATES and attrs.get("source") == MA_QUEUE_SOURCE
+            and bool(attrs.get("active_queue")))
+
+
+def queue_station_name(queue: object) -> str | None:
+    """The station a Music Assistant queue was started from: its `sources`
+    is exactly one item whose media_type is radio. An album source is never
+    named: don't-stop-the-music refills a queue with other tracks, so the
+    album it started from is not what plays (M60 review Q1)."""
+    sources = queue.get("sources") if isinstance(queue, dict) else None
+    if not isinstance(sources, list) or len(sources) != 1 or not isinstance(sources[0], dict):
+        return None
+    src = sources[0]
+    name = src.get("name")
+    return name.strip() if src.get("media_type") == "radio" and isinstance(name, str) and name.strip() else None
+
+
+async def queue_station(queue_id: str | None) -> tuple[str | None, str]:
+    """(station name or None, how the read went: named | none | failed |
+    timeout | no_queue) for one MA queue, within MA_STATION_READ_TIMEOUT_S.
+    Never raises; a failed or slow read is a warning and no station."""
+    if not queue_id:
+        return None, "no_queue"
+    with telemetry.span("music.queue_station", **{"music.queue": queue_id}) as sp:
+        try:
+            queue = await asyncio.wait_for(ma_read("player_queues/get", queue_id=queue_id),
+                                           timeout=MA_STATION_READ_TIMEOUT_S)
+        except asyncio.TimeoutError:
+            logger.warning("station read for queue %s passed %d ms; described without the station",
+                           queue_id, int(MA_STATION_READ_TIMEOUT_S * 1000))
+            sp.set(**{"music.station_read": "timeout"})
+            return None, "timeout"
+        except Exception as e:
+            logger.warning("station read for queue %s failed; described without the station: %s",
+                           queue_id, f"{type(e).__name__}: {e}"[:200])
+            sp.set(**{"music.station_read": "failed"})
+            return None, "failed"
+        station = queue_station_name(queue)
+        read = "named" if station else "none"
+        sp.set(**{"music.station_read": read, "music.station": telemetry.text(station, 200)})
+        return station, read
+
+
+def describe_playing(state: dict, label: str, station: str | None = None) -> str:
+    """One spoken sentence from an HA media_player state. `station`: the
+    station the player's MA queue was started from (queue_station), named in
+    place of the album; a content id under /radio/ keeps its own sentence."""
     attrs = state.get("attributes", {}) or {}
     st = state.get("state")
     if st not in ("playing", "paused", "buffering"):
@@ -3351,6 +3417,10 @@ def describe_playing(state: dict, label: str) -> str:
         where = f"on the {album} station" if album else "on a radio station"
         tail = f", from {source}" if source and scheme != "library" else ""
         return f"{lead}: {what}, {where}, on {label}{tail}."
+    if station:
+        # A track on a station (Pandora): the station, never "from the album".
+        tail = f", from {source}" if source else ""
+        return f"{lead}: {what}, on {station}, on {label}{tail}."
     if album and album != title:
         what += f", from the album {album}"
     tail = f", from {source}" if source else ""
@@ -3375,13 +3445,53 @@ async def now_playing(req: NowPlayingRequest):
         if resp.status_code >= 400:
             raise HTTPException(status_code=502, detail=f"Home Assistant could not read {label} (HTTP {resp.status_code}).")
         state = resp.json()
-        attrs = state.get("attributes", {}) or {}
-        return {
-            "detail": describe_playing(state, label),
-            "player": label, "state": state.get("state"),
-            "title": attrs.get("media_title"), "artist": attrs.get("media_artist"),
-            "album": attrs.get("media_album_name"), "content_id": attrs.get("media_content_id"),
-        }
+    attrs = state.get("attributes", {}) or {}
+    # The span records whether a station was named (M60, criterion 7); the
+    # station read hangs under it.
+    with telemetry.span("music.now_playing") as sp:
+        station, read = (await queue_station(attrs.get("active_queue")) if playing_listed(state)
+                         else (None, "not_listed"))
+        sp.set(**{"music.station_named": station is not None, "music.station_read": read})
+    return {
+        "detail": describe_playing(state, label, station),
+        "player": label, "state": state.get("state"),
+        "title": attrs.get("media_title"), "artist": attrs.get("media_artist"),
+        "album": attrs.get("media_album_name"), "content_id": attrs.get("media_content_id"),
+        "station": station,
+    }
+
+
+@app.get("/music/playing")
+async def music_playing():
+    """What every speaker plays, for the coordinator's and home's time
+    message (work item M60): one HA template read (M56's _fetch_players,
+    the same names and rooms), HA's state of each player the template has
+    playing, paused or buffering, and Music Assistant only for the station
+    of a player listed (playing_listed). Each player's sentence is
+    describe_playing's with the label _label([p], area), as now_playing
+    gives it. Nothing listed: `line` is NOTHING_PLAYING and MA is not
+    called. Stated limits: two players in one room share a label, and a
+    sync group would list one track per member (none today)."""
+    if not HA_TOKEN:
+        raise HTTPException(status_code=500, detail="HA_TOKEN not configured")
+    headers = {"Authorization": f"Bearer {HA_TOKEN}", "Content-Type": "application/json"}
+    async with httpx.AsyncClient(timeout=5) as client:
+        players, _, _ = await _fetch_players(client, headers)
+        maybe = [p for p in players if p["state"] in LISTED_STATES]
+        states = await asyncio.gather(*(_get_state(client, headers, p["entity_id"]) for p in maybe))
+    listed = [(p, s) for p, s in zip(maybe, states) if isinstance(s, dict) and playing_listed(s)]
+    with telemetry.span("music.playing") as sp:
+        stations = await asyncio.gather(*(queue_station(s["attributes"]["active_queue"]) for _, s in listed))
+        sp.set(**{"music.playing_count": len(listed),
+                  "music.stations_named": sum(st is not None for st, _ in stations)})
+    out = []
+    for (p, s), (station, read) in zip(listed, stations):
+        label = _label([p], p["area"])
+        out.append({"label": label, "name": p["name"], "entity_id": p["entity_id"],
+                    "state": s.get("state"), "station": station, "station_read": read,
+                    "detail": describe_playing(s, label, station)})
+    out.sort(key=lambda o: (o["label"].casefold(), o["entity_id"]))
+    return {"players": out, "line": " ".join(o["detail"] for o in out) or NOTHING_PLAYING}
 
 
 # ── config/ (sprint M21 step 1) ──────────────────────────────────────────────

@@ -421,6 +421,9 @@ async def _run_pipeline(
         # origin.voice: this request came in on the speech mount. Set here,
         # once, from the mount's argument; read anywhere below (sprint M2).
         voice_token = origin.voice.set(voice)
+        # What the speakers play (work item M60): one read per request,
+        # shared by every run that carries it (agents.playing_for_run).
+        playing_token = agents.playing_request.set(agents.PlayingScope())
         try:
             # Extra system context for the coordinator run. The persona
             # itself lives in agents.COORDINATOR; these are the dynamic
@@ -688,6 +691,7 @@ async def _run_pipeline(
             yield {"type": "token", "text": err}
 
         finally:
+            agents.playing_request.reset(playing_token)
             origin.voice.reset(voice_token)
             origin.said.reset(said_token)
             telemetry.end_pipeline(

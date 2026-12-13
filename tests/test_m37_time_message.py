@@ -283,7 +283,8 @@ def test_settings_shows_the_time_message():
     import settings_view
     rows = {r["name"]: r for r in settings_view.code_text()}
     row = rows["Time message"]
-    assert row["text"] == agents.TIME_MESSAGE_TEXT == "[The local time is {clock}.]"
+    # M60: {playing}, the speakers' line on the coordinator's and home's runs.
+    assert row["text"] == agents.TIME_MESSAGE_TEXT == "[The local time is {clock}.{playing}]"
     assert row["where"] == "orchestrator/agents.py TIME_MESSAGE_TEXT"
 
 
