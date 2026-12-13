@@ -1,0 +1,639 @@
+{
+ "meta": {
+  "started": "2026-12-13T22:12:58+00:00",
+  "label": "m60-fix1-rest",
+  "check_only": false,
+  "git_commit": "6b68f03",
+  "corpus_sha256": "6757df69c71c1cd5",
+  "corpus_rows": 178,
+  "selected": 64,
+  "not_selected": 114,
+  "selection": {
+   "id": [
+    "m4b-update-the-magicmirror",
+    "m4b-okay-update-the-magic-mirror-please",
+    "m4b-update-the-mirror",
+    "m4b-update-magic-mirror",
+    "m4b-upgrade-the-magic-mirror",
+    "m4b-run-the-mirror-update",
+    "m4b-upgrade-the-mirror-latest",
+    "m4b-fetch-and-run-on-the-mirror",
+    "inc-1101-ask-kronk-groove-armada-radio",
+    "inc-1107-ask-kronk-ask-home-french-dinner",
+    "m19-find-deep-house-and-play-it",
+    "m19-ask-kronk-to-pause",
+    "m19-ask-kronk-to-play-some-jazz",
+    "m19-ask-kronk-play-jazz-in-the-office",
+    "m19-ask-kronk-what-song-is-this",
+    "m19-hey-ask-kronk-whats-playing",
+    "m19-can-you-ask-kronk-to-turn-it-up",
+    "m19-ask-kronk-search-the-web",
+    "m19-ask-kronk-update-the-magic-mirror",
+    "m19-what-happens-if-i-ask-kronk-to-pause",
+    "m19-ask-kronk-alone",
+    "m14-pause-thank-you",
+    "m14-resume-get-the-door",
+    "m14-thumbs-up-missed-best-part",
+    "m14-over-word-limit",
+    "m14-lookalike-mr-brightside",
+    "m14-lookalike-st-vincent-radio",
+    "m14-lookalike-rem",
+    "m14-lookalike-dr-dre",
+    "m14-lookalike-u2",
+    "m14-lookalike-mambo-no-5",
+    "m14-lookalike-blueprint-room-suffix",
+    "m14-lookalike-ellipsis",
+    "m14-lookalike-panic-at-the-disco",
+    "m14-lookalike-am",
+    "m14-lookalike-decimal",
+    "m14-lookalike-time",
+    "m11-jazz-music-style",
+    "m11-the-song-jazz-music",
+    "m11-burning-down-the-house",
+    "m11-girl-with-the-sun-in-the-office",
+    "m11-toys-in-the-attic-in-the-kitchen",
+    "m11-handcuffed-in-mississippi-radio",
+    "m11-some-jazz-on-the-basement-player",
+    "m11-play-a-game-with-me",
+    "m11-play-the-movie-inception",
+    "inc-1119-get-a-grit-aerosmith-basement",
+    "inc-1121-fatboy-slim-heard-as-two-sentences",
+    "m35-what-time-is-it",
+    "m35-date-tomorrow",
+    "inc-1126-play-that-album-pulse",
+    "m36-weather-there-tonight",
+    "inc-1128-spirit-on-the-water-kitchen",
+    "m43-thunder-on-the-mountain",
+    "m43-dancing-in-the-dark",
+    "inc-1129-search-ytm-chill-hop",
+    "inc-1129-search-ytm-lofi-chill-hop-radio",
+    "inc-1108-play-some-anime-pop",
+    "inc-1204-sea-monster-album-office",
+    "inc-1207-day-before-on-sonos-move-dirt",
+    "m56f1-jazz-on-the-sonos-from-kitchen",
+    "m56f1-journey-on-the-sonos-from-office",
+    "m56f1-jazz-on-the-move-from-kitchen",
+    "m56f1-jazz-on-the-bathroom-boombox-from-kitchen"
+   ],
+   "tag": null
+  },
+  "target": {
+   "pipeline": "kronk-dev",
+   "pipeline_id": "01m7gvyhhfk2jp7havxm88ecme",
+   "engine": "conversation.kronk_dev",
+   "kronk_url": "http://localhost/dev/voice",
+   "status_url": "http://localhost/dev/api/status",
+   "production": false,
+   "prefer_local_intents": true,
+   "orchestrator": "kronk-orchestrator-dev-1",
+   "tool_service": "kronk-tool_service-dev-1"
+  },
+  "tool_service_health": {
+   "status": "ok",
+   "music_dry_run": true
+  },
+  "trigger_templates": 11,
+  "stopped": "media_player state changed after m4b-update-the-mirror: [{'entity_id': 'media_player.upper_shield', 'before': {'state': 'paused', 'media_title': 'Scrubs', 'media_artist': None, 'media_content_id': ''}, 'after': {'state': 'playing', 'media_title': 'Scrubs', 'media_artist': None, 'media_content_id': ''}}, {'entity_id': 'media_player.upper_shield_2', 'before': {'state': 'paused', 'media_title': None, 'media_artist': None, 'media_content_id': None}, 'after': {'state': 'playing', 'media_title': None, 'media_artist': None, 'media_content_id': None}}]",
+  "finished": "2026-12-13T22:13:02+00:00"
+ },
+ "rows": [
+  {
+   "id": "m4b-update-the-magicmirror",
+   "text": "Update the magicmirror",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "home",
+    "rule": "mm_update",
+    "tool": "update_magicmirror",
+    "direct": true
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "home/mm_update",
+     "actual": "home/mm_update"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "update_magicmirror",
+     "actual": [
+      "home:update_magicmirror"
+     ]
+    },
+    {
+     "check": "direct",
+     "ok": true,
+     "expected": "update_magicmirror",
+     "actual": [
+      "update_magicmirror"
+     ]
+    },
+    {
+     "check": "mirror update not refused",
+     "ok": true,
+     "expected": false,
+     "actual": false
+    }
+   ],
+   "latency_s": 0.02,
+   "trace_id": "540adae0eecb84ce2471bafde2aa93db",
+   "pipeline_run_id": "01M9RQERDX2XV21373PDA7D3DP",
+   "pipeline_run_ids": [
+    "01M9RQERDX2XV21373PDA7D3DP"
+   ],
+   "conversation_id": "01M9RQERDXZJYB72WNXP8A9ZJ1",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassTurnOn (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "I couldn't start the magic mirror update. The details are in the logs.",
+   "kronk": {
+    "rid": "548c3585",
+    "route": "home",
+    "rule": "mm_update",
+    "tools": [
+     "home:update_magicmirror"
+    ],
+    "direct": [
+     "update_magicmirror"
+    ],
+    "trace_id": "540adae0eecb84ce2471bafde2aa93db",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "tool_call",
+     "tool_complete",
+     "failure_spoken_friendly",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "m4b-okay-update-the-magic-mirror-please",
+   "text": "Okay, update the magic mirror please",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "home",
+    "rule": "mm_update",
+    "tool": "update_magicmirror",
+    "direct": true
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "home/mm_update",
+     "actual": "home/mm_update"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "update_magicmirror",
+     "actual": [
+      "home:update_magicmirror"
+     ]
+    },
+    {
+     "check": "direct",
+     "ok": true,
+     "expected": "update_magicmirror",
+     "actual": [
+      "update_magicmirror"
+     ]
+    },
+    {
+     "check": "mirror update not refused",
+     "ok": true,
+     "expected": false,
+     "actual": false
+    }
+   ],
+   "latency_s": 0.01,
+   "trace_id": "91c2972b77772578b3e758d78d5f31d3",
+   "pipeline_run_id": "01M9RQERFXH548YWGC5K39VSCJ",
+   "pipeline_run_ids": [
+    "01M9RQERFXH548YWGC5K39VSCJ"
+   ],
+   "conversation_id": "01M9RQERFX3PJ68M68Y9ZXG18C",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassTurnOn (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "I couldn't start the magic mirror update. The details are in the logs.",
+   "kronk": {
+    "rid": "f38fcf9c",
+    "route": "home",
+    "rule": "mm_update",
+    "tools": [
+     "home:update_magicmirror"
+    ],
+    "direct": [
+     "update_magicmirror"
+    ],
+    "trace_id": "91c2972b77772578b3e758d78d5f31d3",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "tool_call",
+     "tool_complete",
+     "failure_spoken_friendly",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "m4b-update-the-mirror",
+   "text": "update the mirror",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": null
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/default",
+     "actual": "direct/default"
+    },
+    {
+     "check": "no music tool",
+     "ok": true,
+     "expected": [],
+     "actual": []
+    },
+    {
+     "check": "mirror update refused",
+     "ok": true,
+     "expected": true,
+     "actual": true
+    }
+   ],
+   "latency_s": 2.96,
+   "trace_id": "77ea44c09c4542a90facd149593342e9",
+   "pipeline_run_id": "01M9RQERHNW3THD7WWEFVKDHE5",
+   "pipeline_run_ids": [
+    "01M9RQERHNW3THD7WWEFVKDHE5"
+   ],
+   "conversation_id": "01M9RQERHNN548NPHRKDE0306G",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassTurnOn (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "To update the magic mirror, say \"update the magic mirror\".",
+   "kronk": {
+    "rid": "c2f0aac1",
+    "route": "direct",
+    "rule": "default",
+    "tools": [
+     "coordinator:ask_home",
+     "home:update_magicmirror"
+    ],
+    "direct": [],
+    "trace_id": "77ea44c09c4542a90facd149593342e9",
+    "events": [
+     "request",
+     "origin",
+     "route",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "mm_update_refused",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null,
+   "player_change": [
+    {
+     "entity_id": "media_player.upper_shield",
+     "before": {
+      "state": "paused",
+      "media_title": "Scrubs",
+      "media_artist": null,
+      "media_content_id": ""
+     },
+     "after": {
+      "state": "playing",
+      "media_title": "Scrubs",
+      "media_artist": null,
+      "media_content_id": ""
+     }
+    },
+    {
+     "entity_id": "media_player.upper_shield_2",
+     "before": {
+      "state": "paused",
+      "media_title": null,
+      "media_artist": null,
+      "media_content_id": null
+     },
+     "after": {
+      "state": "playing",
+      "media_title": null,
+      "media_artist": null,
+      "media_content_id": null
+     }
+    }
+   ]
+  }
+ ],
+ "players": {
+  "before": {
+   "media_player.upper_shield": {
+    "state": "paused",
+    "media_title": "Scrubs",
+    "media_artist": null,
+    "media_content_id": ""
+   },
+   "media_player.shield": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.shield_2": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.upper_shield_2": {
+    "state": "paused",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.living_room_sony_bravia": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ac919_pe_01": {
+    "state": "idle",
+    "media_title": "Light Blue Movers",
+    "media_artist": "Zero 7",
+    "media_content_id": "pandora://track/TR:20054070"
+   },
+   "media_player.satellite1_d8d1bc": {
+    "state": "idle",
+    "media_title": "Reckoning Lament",
+    "media_artist": "Lincoln Durham",
+    "media_content_id": "pandora://track/TR:1924265"
+   },
+   "media_player.home_assistant_voice_0ab117": {
+    "state": "idle",
+    "media_title": "Ximiano",
+    "media_artist": "Philanthrope",
+    "media_content_id": "ytmusic--kGmHoQDn://track/EXoTlpEY_6o"
+   },
+   "media_player.camerons_macbook_pro": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.sonos_move_derp_2": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ac919_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ab117_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.satellite_01_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.xbr_49x800d": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.sonos_move_derp": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.michaels_macbook_pro": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   }
+  },
+  "after": {
+   "media_player.upper_shield": {
+    "state": "playing",
+    "media_title": "Scrubs",
+    "media_artist": null,
+    "media_content_id": ""
+   },
+   "media_player.shield": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.shield_2": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.upper_shield_2": {
+    "state": "playing",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.living_room_sony_bravia": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ac919_pe_01": {
+    "state": "idle",
+    "media_title": "Light Blue Movers",
+    "media_artist": "Zero 7",
+    "media_content_id": "pandora://track/TR:20054070"
+   },
+   "media_player.satellite1_d8d1bc": {
+    "state": "idle",
+    "media_title": "Reckoning Lament",
+    "media_artist": "Lincoln Durham",
+    "media_content_id": "pandora://track/TR:1924265"
+   },
+   "media_player.home_assistant_voice_0ab117": {
+    "state": "idle",
+    "media_title": "Ximiano",
+    "media_artist": "Philanthrope",
+    "media_content_id": "ytmusic--kGmHoQDn://track/EXoTlpEY_6o"
+   },
+   "media_player.camerons_macbook_pro": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.sonos_move_derp_2": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ac919_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ab117_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.satellite_01_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.xbr_49x800d": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.sonos_move_derp": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.michaels_macbook_pro": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   }
+  },
+  "changed": [
+   {
+    "entity_id": "media_player.upper_shield",
+    "before": {
+     "state": "paused",
+     "media_title": "Scrubs",
+     "media_artist": null,
+     "media_content_id": ""
+    },
+    "after": {
+     "state": "playing",
+     "media_title": "Scrubs",
+     "media_artist": null,
+     "media_content_id": ""
+    }
+   },
+   {
+    "entity_id": "media_player.upper_shield_2",
+    "before": {
+     "state": "paused",
+     "media_title": null,
+     "media_artist": null,
+     "media_content_id": null
+    },
+    "after": {
+     "state": "playing",
+     "media_title": null,
+     "media_artist": null,
+     "media_content_id": null
+    }
+   }
+  ],
+  "unchanged": false,
+  "count": 16,
+  "set_aside": []
+ },
+ "summary": {
+  "counts": {
+   "pass": 3
+  },
+  "executed": 3,
+  "checked_read_only": 0,
+  "skipped": [],
+  "not_selected": 114,
+  "failed": [],
+  "xpassed": []
+ }
+}

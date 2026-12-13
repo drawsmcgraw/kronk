@@ -48,6 +48,21 @@ Silent and safe by construction:
 5. Rows tagged `needs-context` (a follow-up with no history in a replay) or
    `url` (a typed link) are skipped and reported.
 
+Answers from the playing line (M60 fix 1). Since M60 the coordinator gets a
+line of what every speaker plays, and may answer "what's playing" from it
+with no tool call instead of delegating to home's now_playing. Both are true
+answers, so a `now_playing` row that reaches the coordinator (no
+`expect.direct`) is graded by what the answer says when now_playing was not
+called and no tool but ask_home ran: the coordinator's span in Tempo
+(`kronk.playing`, `kronk.playing_line`) gives the fact the model had, and
+HA's player snapshots just before and just after the row give the titles.
+The answer passes when it names (near-verbatim, title or its part before a
+parenthesis) a title a player showed playing, paused or buffering that the
+line also held, saying "paused" when that player was paused; or, when the
+line was "nothing playing" (`kronk.playing: none`), when it says nothing is
+playing. A title no player had, a failed read, or a trace without the line
+fails. A now_playing call is checked as before.
+
 Answer check (sprint M11, --answers). Instead of HA, every play_music row and
 every row tagged non-music is sent to the dev tool_service directly: POST
 /music/say with the sentence and the row's satellite (dry_run forced on), and
@@ -131,6 +146,15 @@ ACTIVE_STATES = {"playing", "buffering"}
 # player comes back active.
 AVAILABILITY_STATES = {"unavailable", "unknown"}
 MUSIC_TOOLS = {"play_music", "control_music", "rate_music", "now_playing"}
+# Answers from the playing line (M60 fix 1): Tempo on loopback, how long to
+# wait for the trace to land, and how close a spoken title must be (one
+# letter in a long title: the model copying "Sadeness" as "Sadness" is the
+# right song, M60 test ruling 1).
+TEMPO = os.environ.get("TEMPO_URL", "http://127.0.0.1:3200").rstrip("/")
+TEMPO_WAIT_S = 20.0
+TITLE_MATCH = 0.9
+LISTED_STATES = {"playing", "paused", "buffering"}
+NOTHING_RE = re.compile(r"\bnothing\b.{0,25}\bplaying\b|\bno music\b|\bnot playing anything\b")
 # update_magicmirror runs only for the pinned sentence (sprint M4b); a
 # refusal still logs its tool_call, plus an mm_update_refused event.
 MIRROR_TOOL = "update_magicmirror"
@@ -428,7 +452,95 @@ def compare_local(row: dict, dbg: dict) -> list[dict]:
     return checks
 
 
-def compare_kronk(row: dict, device: dict, processed_locally: bool, kev: dict) -> list[dict]:
+def answers_from_line(row: dict, kev: dict) -> bool:
+    """The row is graded by its answer (M60 fix 1): a now_playing row that
+    the coordinator answers (not a direct rule), and this run called neither
+    now_playing nor any tool other than the ask_home delegation."""
+    e = row["expect"]
+    if e.get("tool") != "now_playing" or e.get("direct"):
+        return False
+    names = {t.split(":", 1)[1] for t in kev.get("tools") or []}
+    return names <= {"ask_home"}
+
+
+def playing_from_trace(trace_id: str | None, wait: float = TEMPO_WAIT_S) -> dict:
+    """{"outcome": kronk.playing, "line": kronk.playing_line} from the
+    coordinator's span of the trace (the first span carrying them if there
+    is no coordinator span), read from Tempo; {} when the trace or the
+    attribute cannot be read within `wait` seconds (a trace lands a few
+    seconds after the request ends)."""
+    if not trace_id:
+        return {}
+    deadline = time.monotonic() + wait
+    while True:
+        found = []
+        try:
+            with urllib.request.urlopen(f"{TEMPO}/api/traces/{trace_id}", timeout=5) as r:
+                d = json.loads(r.read().decode())
+            for batch in d.get("batches", []):
+                for ss in batch.get("scopeSpans", []):
+                    for sp in ss.get("spans", []):
+                        attrs = {a.get("key"): (a.get("value") or {}).get("stringValue")
+                                 for a in sp.get("attributes", [])}
+                        if attrs.get("kronk.playing"):
+                            found.append((sp.get("name") != "agent.coordinator",
+                                          {"outcome": attrs["kronk.playing"],
+                                           "line": attrs.get("kronk.playing_line")}))
+        except Exception:
+            found = []
+        if found:
+            return min(found, key=lambda f: f[0])[1]
+        if time.monotonic() > deadline:
+            return {}
+        time.sleep(1.0)
+
+
+def names_title(answer: str, title: str) -> bool:
+    """The answer names the title: the folded title, or its part before a
+    parenthesis or " - ", matches a run of the answer's words at
+    TITLE_MATCH or closer."""
+    import difflib
+    words = fold(answer).split()
+    for cand in {fold(title), fold(re.split(r"\s[(\[]|\s-\s", title, maxsplit=1)[0])}:
+        n = len(cand.split())
+        if not n:
+            continue
+        for i in range(max(1, len(words) - n + 1)):
+            if difflib.SequenceMatcher(None, " ".join(words[i:i + n]), cand).ratio() >= TITLE_MATCH:
+                return True
+    return False
+
+
+def line_answer_check(answer: str, playing: dict, snapshots: list[dict]) -> dict:
+    """Grade a no-tool "what's playing" answer by what it says (M60 fix 1).
+    `playing`: playing_from_trace's read; `snapshots`: HA's players just
+    before and just after the row. Passes when the answer names a title the
+    line held and a player showed playing, paused or buffering (saying
+    "paused" when that player was paused in every snapshot), or, with
+    nothing playing (kronk.playing none), says nothing is playing."""
+    outcome, line = playing.get("outcome"), playing.get("line") or ""
+    states: dict[str, set] = {}
+    for snap in snapshots:
+        for v in snap.values():
+            if v.get("state") in LISTED_STATES and v.get("media_title"):
+                states.setdefault(v["media_title"], set()).add(v["state"])
+    listed = {t: st for t, st in states.items() if fold(t) and fold(t) in fold(line)}
+    actual = {"answer": answer, "playing": outcome, "line": line or None, "titles": sorted(listed)}
+    if outcome == "none":
+        ok = bool(NOTHING_RE.search(fold(answer)))
+    elif outcome == "built":
+        ok = any(names_title(answer, t) and (st != {"paused"} or "paused" in fold(answer).split())
+                 for t, st in listed.items())
+    else:                       # failed read, or no line in the trace
+        ok = False
+    return {"check": "answer from the line", "ok": ok,
+            "expected": "a title the line held and a player showed, or nothing playing", "actual": actual}
+
+
+def compare_kronk(row: dict, device: dict, processed_locally: bool, kev: dict,
+                  line_check: dict | None = None) -> list[dict]:
+    """`line_check`: line_answer_check's result for a row answered from the
+    playing line (answers_from_line); it stands in for the tool check."""
     e = row["expect"]
     checks = []
     if e["tier"] != "kronk":
@@ -442,7 +554,9 @@ def compare_kronk(row: dict, device: dict, processed_locally: bool, kev: dict) -
                    "expected": f"{e['route']}/{e['rule']}", "actual": f"{kev['route']}/{kev['rule']}"})
     tool = e.get("tool")
     names = [t.split(":", 1)[1] for t in kev["tools"]]
-    if tool:
+    if tool and line_check is not None:
+        checks.append(line_check)
+    elif tool:
         checks.append({"check": "tool", "ok": tool in names, "expected": tool, "actual": kev["tools"]})
     elif "tool" in e:
         # tool: null means no existing tool can do it; a music tool firing is
@@ -1121,7 +1235,14 @@ async def replay_row(ha: HA, token: str, target: dict, row: dict, tmap: dict, ar
             claimed.update(rec["pipeline_run_ids"])
     except Exception as e:  # informational only
         rec["pipeline_run_id_error"] = str(e)[:200]
-    rec["checks"] = compare_kronk(row, device, processed_locally, kev)
+    line_check = None
+    if answers_from_line(row, kev):
+        # Answered from the playing line, not now_playing (M60 fix 1): grade
+        # what the answer says against the line and HA's players.
+        playing = playing_from_trace(kev["trace_id"])
+        rec["playing"] = playing
+        line_check = line_answer_check(rec["speech"], playing, [now, player_snapshot(token)])
+    rec["checks"] = compare_kronk(row, device, processed_locally, kev, line_check)
     rec["status"], rec["xfail_reason"] = status_of(row, rec["checks"])
     return rec
 

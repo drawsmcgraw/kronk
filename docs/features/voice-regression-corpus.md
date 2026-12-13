@@ -190,6 +190,45 @@ tool call with `direct: true` (no model ran), and (from tool_service's
 `xfail`; a marked row that passes is `xpass` and is reported, not fatal (the
 model varies run to run).
 
+**Answers from the playing line (M60 fix 1).** Since M60 the coordinator's
+time message carries a line of what every speaker plays
+(`voice-music-control.md`, "What is playing, as a fact with every request"),
+so for "what's playing" it either delegates to home's `now_playing` or
+answers from the line with no tool call. Both are true answers, and a row
+that passed or failed on which path the model took would be a false
+rollback in the patch run (`upgrades.py` `replay_regressions`). So a row
+with `expect.tool: now_playing` and no `expect.direct` (the request reaches
+the coordinator; the `now_playing` rule runs the tool itself and never sees
+the line) is graded by what it says whenever the run called neither
+`now_playing` nor any tool other than `ask_home`. The check, `answer from
+the line`, stands in for the tool check:
+
+- The fact the model had: `kronk.playing` and `kronk.playing_line` on the
+  coordinator's span, read from Tempo (`TEMPO_URL`, default
+  `http://127.0.0.1:3200`; up to 20 s for the trace to land).
+- The titles: HA's player snapshots just before and just after the row,
+  every `media_title` of a player playing, paused or buffering whose title
+  the line also held (a TV app, left out of the line, does not count).
+- Pass: the answer names one of those titles, the whole title or its part
+  before a parenthesis or " - ", near-verbatim (a run of the answer's words
+  at 0.9 similarity or closer, so "Sadness" for "Sadeness" passes, M60 test
+  ruling 1); a player paused in both snapshots must be called paused. With
+  `kronk.playing: none` the answer must say nothing is playing.
+- Fail: a title no player had (an echo or an invention), an answer that
+  names nothing, a failed read (`kronk.playing: failed`), or a trace with no
+  line. The record carries `playing` (the outcome and line read) and the
+  check's actual answer, line and titles.
+
+A run that did call `now_playing` is checked as before. Rows this applies
+to today: `m19-hey-ask-kronk-whats-playing`, `m19-ask-kronk-what-song-is-this`
+(still `xfail.live`), `eval-what-song-is-playing-in-the-kitchen`,
+`eval-what-s-playing-on-the-kitchen` and `-2` (the test
+`test_corpus_rows_graded_by_their_answer` pins the list). Stated limits: the
+check does not ask which room the title played in (the tool path's check
+did not either: `area:` players are recorded, not asserted), and a true
+answer that names no title, such as "nothing is playing in the office"
+while the kitchen plays, fails.
+
 ### Why it is silent
 
 - **Dry-run gate.** It follows the pipeline to its Kronk (pipeline →

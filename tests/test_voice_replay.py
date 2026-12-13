@@ -535,3 +535,170 @@ def test_snapshot_diff_lets_a_playing_player_move_to_its_next_track():
     assert [d["entity_id"] for d in vr.snapshot_diff(paused, a)] == ["m.k"]
     idle = {"m.k": {"state": "idle", "media_title": None, "media_artist": None, "media_content_id": None}}
     assert [d["entity_id"] for d in vr.snapshot_diff(idle, next_track)] == ["m.k"]
+
+
+# ── M60 fix 1: a now_playing row answered from the playing line ─────────────
+# Since M60 the coordinator holds a line of what every speaker plays and may
+# answer "what's playing" from it with no tool call. Both paths are true
+# answers; the row is graded by what the answer says, not by the path
+# (row m19-hey-ask-kronk-whats-playing failed on the path in m60-post).
+
+SADENESS = "Sadeness (Part I / Extended Trance Mix)"
+LINE = (f"Playing: {SADENESS} by Enigma, on Groove Armada Radio, on the Kitchen speaker, "
+        "from Pandora.")
+KITCHEN = "media_player.home_assistant_voice_0ac919_pe_01"
+
+
+def _snap(state="playing", title=SADENESS):
+    return {**IDLE, KITCHEN: {"state": state, "media_title": title, "media_artist": "Enigma",
+                              "media_content_id": "pandora://track/1"}}
+
+
+def _np_row(**expect):
+    e = {"tier": "kronk", "route": "direct", "rule": "lead_in", "tool": "now_playing", "player": "origin",
+         **expect}
+    return {"id": "np", "text": "Hey, ask Kronk what's playing?",
+            "origin": {"area": "Office", "device": "office_sat1"}, "expect": e,
+            "tags": ["lead-in", "now_playing"], "source": ["x"]}
+
+
+def test_line_rows_are_coordinator_now_playing_rows_only():
+    none = {"tools": []}
+    assert vr.answers_from_line(_np_row(), none)
+    assert vr.answers_from_line(_np_row(), {"tools": ["coordinator:ask_home"]})
+    # A now_playing call, or any other tool, keeps the tool check.
+    assert not vr.answers_from_line(_np_row(), {"tools": ["coordinator:ask_home", "home:now_playing"]})
+    assert not vr.answers_from_line(_np_row(), {"tools": ["home:play_music"]})
+    # The now_playing rule runs the tool itself: no line, no flip.
+    assert not vr.answers_from_line(_np_row(route="home", rule="now_playing", direct=True), none)
+    assert not vr.answers_from_line(_row(), none)
+
+
+def test_corpus_rows_graded_by_their_answer():
+    rows = [json.loads(l) for l in vr.CORPUS.read_text().splitlines() if l.strip()]
+    got = sorted(r["id"] for r in rows if vr.answers_from_line(r, {"tools": []}))
+    assert got == ["eval-what-s-playing-on-the-kitchen", "eval-what-s-playing-on-the-kitchen-2",
+                   "eval-what-song-is-playing-in-the-kitchen", "m19-ask-kronk-what-song-is-this",
+                   "m19-hey-ask-kronk-whats-playing"]
+
+
+@pytest.mark.parametrize("answer, ok", [
+    # m60-post, trace cb539a64: true, from the line.
+    (f"{SADENESS} by Enigma is playing on Groove Armada Radio, coming from the Kitchen speaker.", True),
+    # One letter off, the right song (M60 test ruling 1).
+    ("Playing Sadness (Part I / Extended Trance Mix) by Enigma on the Kitchen speaker, from Pandora.", True),
+    ("It's Sadeness by Enigma.", True),
+    # A title no player had: the history echo M60 was built to stop.
+    ("Sea of Cloud by Nujabes is playing on the Kitchen speaker.", False),
+    ("I do not have the ability to identify a song from an audio clip.", False),
+    ("Nothing is playing on any speaker.", False),
+])
+def test_line_answer_names_a_title_that_was_playing(answer, ok):
+    assert vr.line_answer_check(answer, {"outcome": "built", "line": LINE}, [_snap(), _snap()])["ok"] is ok
+
+
+def test_line_answer_title_must_be_in_the_line_and_on_a_player():
+    # HA shows the title, the line the model had did not (a TV app is left out of the line).
+    tv = {**_snap(), "media_player.shield": {"state": "playing", "media_title": "Bluey",
+                                             "media_artist": None, "media_content_id": None}}
+    assert not vr.line_answer_check("Bluey is playing.", {"outcome": "built", "line": LINE}, [tv, tv])["ok"]
+    # The line held it, no player showed it before or after.
+    assert not vr.line_answer_check(f"{SADENESS} by Enigma.", {"outcome": "built", "line": LINE},
+                                    [dict(IDLE), dict(IDLE)])["ok"]
+    # The track moved on during the request: the before snapshot still had it.
+    assert vr.line_answer_check(f"{SADENESS} by Enigma.", {"outcome": "built", "line": LINE},
+                                [_snap(), _snap(title="Next One")])["ok"]
+
+
+def test_line_answer_paused_must_say_paused():
+    line = LINE.replace("Playing:", "Paused:")
+    snaps = [_snap("paused"), _snap("paused")]
+    assert not vr.line_answer_check(f"{SADENESS} is playing.", {"outcome": "built", "line": line}, snaps)["ok"]
+    assert vr.line_answer_check(f"{SADENESS} is paused in the kitchen.",
+                                {"outcome": "built", "line": line}, snaps)["ok"]
+
+
+def test_line_answer_nothing_playing_and_failed_reads():
+    nothing = {"outcome": "none", "line": "Nothing is playing on any speaker."}
+    idle = [dict(IDLE), dict(IDLE)]
+    assert vr.line_answer_check("Nothing is playing on any speaker.", nothing, idle)["ok"]
+    assert vr.line_answer_check("Nothing's playing right now.", nothing, idle)["ok"]
+    assert not vr.line_answer_check(f"{SADENESS} by Enigma.", nothing, idle)["ok"]
+    # No line in the trace, or a failed read: a no-tool answer is not backed.
+    assert not vr.line_answer_check(f"{SADENESS} by Enigma.", {}, [_snap(), _snap()])["ok"]
+    assert not vr.line_answer_check(f"{SADENESS} by Enigma.", {"outcome": "failed", "line": None},
+                                    [_snap(), _snap()])["ok"]
+
+
+def test_compare_kronk_line_check_stands_in_for_the_tool_check():
+    dev = vr.DEVICES["office_sat1"]
+    kev = {"rid": "a", "route": "direct", "rule": "lead_in", "tools": [], "dry_run": []}
+    passed = {"check": "answer from the line", "ok": True}
+    checks = {c["check"]: c["ok"] for c in vr.compare_kronk(_np_row(), dev, False, kev, passed)}
+    assert checks == {"tier": True, "rule": True, "answer from the line": True}
+    # Without it the row is checked as before.
+    checks = {c["check"]: c["ok"] for c in vr.compare_kronk(_np_row(), dev, False, kev)}
+    assert checks == {"tier": True, "rule": True, "tool": False}
+
+
+class SpeechHA(RowHA):
+    def __init__(self, speech):
+        super().__init__(None)
+        self.speech = speech
+
+    async def run_intent(self, *a, **k):
+        self.runs += 1
+        return [{"type": "run-start", "data": {"conversation_id": "C"}, "timestamp": "2026"},
+                {"type": "intent-end", "data": {"processed_locally": False, "intent_output": {
+                    "response": {"speech": {"plain": {"speech": self.speech}}}}}},
+                {"type": "run-end"}]
+
+
+@pytest.fixture
+def line_gates(gates, monkeypatch):
+    monkeypatch.setattr(vr, "player_snapshot", lambda token: _snap())
+    monkeypatch.setattr(vr, "playing_from_trace", lambda tid: {"outcome": "built", "line": LINE})
+    monkeypatch.setattr(vr, "kronk_evidence", lambda *a, **k: {
+        "rid": "abc", "route": "direct", "rule": "lead_in", "tools": [], "trace_id": "T",
+        "events": [], "dry_run": [], "music_requests": []})
+
+
+@pytest.mark.parametrize("speech, status", [
+    (f"{SADENESS} by Enigma is playing on Groove Armada Radio, coming from the Kitchen speaker.", "pass"),
+    ("Sea of Cloud by Nujabes is playing.", "fail"),
+])
+def test_replay_row_grades_a_no_tool_answer_by_what_it_says(line_gates, speech, status):
+    ha = SpeechHA(speech)
+    rec = asyncio.run(vr.replay_row(ha, "tok", {"pipeline_id": "P2", "orchestrator": "o", "tool_service": "t"},
+                                    _np_row(), TMAP, ARGS, _snap()))
+    assert rec["status"] == status and rec["playing"]["line"] == LINE
+
+
+def test_playing_from_trace_prefers_the_coordinator_span(monkeypatch):
+    def span(name, outcome, line):
+        return {"name": name, "attributes": [{"key": "kronk.playing", "value": {"stringValue": outcome}},
+                                             {"key": "kronk.playing_line", "value": {"stringValue": line}}]}
+    body = {"batches": [{"scopeSpans": [{"spans": [span("agent.home", "built", "home's"),
+                                                    span("agent.coordinator", "built", LINE)]}]}]}
+
+    class R:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return json.dumps(body).encode()
+    seen = []
+    monkeypatch.setattr(vr.urllib.request, "urlopen", lambda url, timeout: seen.append(url) or R())
+    assert vr.playing_from_trace("abc", wait=0) == {"outcome": "built", "line": LINE}
+    assert seen == [f"{vr.TEMPO}/api/traces/abc"]
+    assert vr.playing_from_trace(None) == {}
+
+
+def test_playing_from_trace_unreadable_is_empty(monkeypatch):
+    def boom(url, timeout):
+        raise OSError("404")
+    monkeypatch.setattr(vr.urllib.request, "urlopen", boom)
+    assert vr.playing_from_trace("abc", wait=0) == {}
