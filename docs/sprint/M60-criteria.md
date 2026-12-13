@@ -151,8 +151,8 @@ system text only when there is no history (decision #131, unchanged here).
   reports and stops.
 - **Before measurements now (review B4.2, B5).** Dev runs pre-build code
   today, so every "before" figure is taken before the build: the
-  coordinator's pipeline bench `m60-pre`, then one agent (`m60-before`)
-  runs criterion 3's before set and `voice_replay.py --label m60-pre`.
+  coordinator's pipeline bench `m60-pre`, then one agent
+  runs criterion 3's before set and `voice_replay.py --label m60-pre` (an investigate agent, report `docs/sprint/M60-before.md`).
   The test agent after the build runs the "after" halves with the same
   harness.
 
