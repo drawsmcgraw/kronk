@@ -201,8 +201,13 @@ def test_relative_urls_only():
 
 
 def test_services_lists_the_page():
-    m = re.search(r"\{[^{}]*name: 'Work'[^{}]*\}", SERVICES)
-    assert m and "href: '/work'" in m.group(0) and "probe: null" in m.group(0)
+    # Since M57 /services renders its page cards from api/pages, the
+    # registry in pages_api.py; /work is there, with no health probe.
+    import pages_api
+    assert [p for p in pages_api.PAGES if p.path == "/work" and p.title == "Work"]
+    assert "fetch('api/pages')" in SERVICES
+    probes = re.search(r"const PAGE_PROBES = (\{.*?\});", SERVICES).group(1)
+    assert "'/work'" not in probes
 
 
 # ── units ──────────────────────────────────────────────────────────────────

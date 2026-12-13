@@ -23,6 +23,7 @@ import render
 import metrics
 import model_lock
 import origin
+import pages_api
 import routing
 import run_state
 import servers
@@ -275,6 +276,9 @@ app.include_router(work_api.router)
 # The voice runs of the last 90 days for /work's "Heard" section (work item
 # M30 step C), read-only: the published copy and its status file.
 app.include_router(voice_runs_api.router)
+# The pages hub (work item M57): /pages and /api/pages, from the registry
+# that names every page (pages_api.PAGES).
+app.include_router(pages_api.router)
 
 
 # ── /message: the main chat endpoint ─────────────────────────────────────────

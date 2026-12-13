@@ -116,6 +116,7 @@
 <header>
   <div class="header-dot"></div>
   <h1>Services</h1>
+  <a class="hub-link" href="pages">pages</a>
   <span class="subtitle">kronk</span>
 </header>
 
@@ -178,23 +179,13 @@
   // Everything below is served through nginx on :80 unless a port is shown.
   // A probe of null means there is no HTTP health check (Wyoming is raw TCP),
   // so the card shows no dot rather than a guess.
-  const PAGES = [
-    { icon: '💬', name: 'Chat',             href: '/',              probe: '/probe/orchestrator', desc: 'Main chat interface' },
-    { icon: '🛒', name: 'Shopping List',    href: '/shopping_list', probe: '/probe/tools',        desc: 'Mobile-friendly shopping list' },
-    { icon: '☀️', name: 'Solar',            href: '/solar',         probe: '/probe/tools',        desc: 'Production, daily energy, per-panel health' },
-    { icon: '🤝', name: 'Agents',           href: '/agents',        probe: null,                  desc: 'Agents, tools, and assigned models' },
-    { icon: '📊', name: 'Resources',        href: '/resources',     probe: null,                  desc: 'Model servers as measured, system RAM, GTT, disk, calls in the last 24 hours' },
-    { icon: '⏱️', name: 'Performance',      href: '/performance',   probe: null,                  desc: 'Per-turn latency and token metrics' },
-    { icon: '🎛️', name: 'Settings',         href: '/settings',      probe: null,                  desc: 'Every prompt and tuning value in effect; editing behind a passphrase' },
-    { icon: '🗂️', name: 'Work',             href: '/work',          probe: null,                  desc: 'The backlog, each work item under way with its stage, and what is done' },
-  ];
-
-  // Separate apps on their own ports; links follow whatever host this page was loaded from.
-  const APPS = [
-    { icon: '🏡', name: 'Home Assistant',   port: 8123, probe: '/probe/ha',       desc: 'Voice pipeline broker, satellites, automations' },
-    { icon: '🎵', name: 'Music Assistant',  port: 8095, probe: '/probe/ma',       desc: 'Players, YouTube Music, Pandora, NAS library' },
-    { icon: '📈', name: 'Grafana',          port: 3000, probe: '/probe/grafana',  desc: 'Telemetry v2 — traces and dashboards (Tempo + TraceQL)' },
-  ];
+  //
+  // The pages and the companion apps (HA, MA, Grafana on their own ports)
+  // come from api/pages, the registry that names every page
+  // (orchestrator/pages_api.py, work item M57). Only their health probes
+  // live here, keyed by page path and app port.
+  const PAGE_PROBES = {'/': '/probe/orchestrator', '/shopping_list': '/probe/tools', '/solar': '/probe/tools'};
+  const APP_PROBES = {8123: '/probe/ha', 8095: '/probe/ma', 3000: '/probe/grafana'};
 
   const INTERNAL = [
     { icon: '🔀', name: 'LiteLLM',          port: 8002,  where: 'host net',  probe: '/probe/llm',     desc: 'OpenAI-compatible proxy in front of the llama.cpp servers' },
@@ -226,19 +217,31 @@
   }
 
   const checks = [];
-  function render(gridId, items, toCard) {
+  function render(gridId, items, toCard, probeOf = it => it.probe) {
     document.getElementById(gridId).innerHTML = items.map((it, i) => {
-      const dotId = it.probe ? `s-${gridId}-${i}` : null;
-      if (dotId) checks.push({ id: dotId, url: it.probe });
+      const probe = probeOf(it);
+      const dotId = probe ? `s-${gridId}-${i}` : null;
+      if (dotId) checks.push({ id: dotId, url: probe });
       return card({ ...toCard(it), dotId });
     }).join('');
   }
 
-  render('page-grid', PAGES, p => ({ ...p, href: p.href }));
-  render('app-grid', APPS, a => ({
-    ...a, badge: `:${a.port}`,
-    href: `${location.protocol}//${location.hostname}:${a.port}/`,
-  }));
+  // Links follow whatever host this page was loaded from.
+  async function loadPages() {
+    try {
+      const { pages, services } = await (await fetch('api/pages')).json();
+      render('page-grid', pages, p => ({
+        icon: p.icon, name: p.title, desc: p.line, href: p.path,
+      }), p => PAGE_PROBES[p.path] ?? null);
+      render('app-grid', services, a => ({
+        icon: a.icon, name: a.name, desc: a.line, badge: `:${a.port}`,
+        href: `${location.protocol}//${location.hostname}:${a.port}/`,
+      }), a => APP_PROBES[a.port] ?? null);
+    } catch (e) {
+      for (const id of ['page-grid', 'app-grid'])
+        document.getElementById(id).innerHTML = `<div style="color:var(--text3);font-size:12px;padding:0.5rem">could not load api/pages (${esc(e.message)})</div>`;
+    }
+  }
   render('internal-grid', INTERNAL, s => ({ ...s, badge: `:${s.port}`, tag: s.where }));
 
   function setDot(id, ok) {
@@ -431,8 +434,8 @@
     await Promise.allSettled([KronkUI.checkDots(checks), loadDynamic(), loadConfig(), loadUpgrades(), loadBackups()]);
   }
 
-  refresh();
-  setInterval(refresh, 30000);
+  // The page cards first, so their probes are in checks before the first refresh.
+  loadPages().then(() => { refresh(); setInterval(refresh, 30000); });
 </script>
 </body>
 </html>

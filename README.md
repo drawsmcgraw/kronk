@@ -109,8 +109,10 @@ systemd units, not containers. The live view is the `/services` page.
 | Grafana (`kronk-telemetry`) | 3000 | Telemetry v2 dashboards and trace search |
 | Tempo (`kronk-telemetry`) | 3200 (loopback), 4318 (OTLP, docker network) | Trace store, 90-day retention |
 
-nginx serves the UI pages (`/`, `/solar`, `/resources`, `/performance`,
-`/agents`, `/services`, `/shopping_list`, `/work`), proxies `/api/solar/` to
+nginx serves the UI pages; `/pages` lists every one of them with what it is
+for, plus Home Assistant, Music Assistant, Grafana and the `/dev/` copies
+(`orchestrator/pages_api.py` is the list;
+[`docs/features/pages-hub.md`](docs/features/pages-hub.md)). It proxies `/api/solar/` to
 `tool_service`,
 and `/probe/*` to per-service health endpoints (including HA, MA, Grafana and Tempo).
 

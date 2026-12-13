@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kronk — Pages</title>
+<link rel="stylesheet" href="static/kronk.css">
+<!--
+  The pages hub (work item M57). Everything listed comes from api/pages,
+  the registry in orchestrator/pages_api.py; nothing is named here. URLs
+  are relative on purpose: under /dev/ the page reads the dev orchestrator's
+  registry and its page links open the dev copies.
+-->
+<style>
+  header { flex-wrap: wrap; }
+  main { max-width: 760px; margin: 0 auto; padding: 1.25rem 1rem 2rem; display: flex; flex-direction: column; gap: 1.5rem; }
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .row {
+    display: flex; align-items: flex-start; gap: 12px;
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; color: inherit; text-decoration: none; min-width: 0;
+  }
+  .row:hover { border-color: var(--text3); }
+  .icon { font-size: 18px; line-height: 20px; flex-shrink: 0; width: 22px; text-align: center; }
+  .body { min-width: 0; flex: 1; }
+  .name { font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+  .where { font-family: monospace; font-size: 12px; color: var(--text3); font-weight: 400; overflow-wrap: anywhere; }
+  .line { color: var(--text2); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+  .other { display: flex; flex-wrap: wrap; gap: 6px; }
+  .other a {
+    font-family: monospace; font-size: 12px; color: var(--text2); text-decoration: none;
+    border: 1px dashed var(--border); border-radius: 6px; padding: 4px 8px; overflow-wrap: anywhere;
+  }
+  .other a:hover { color: var(--text); border-color: var(--text3); }
+  .note { color: var(--text3); font-size: 12px; margin-bottom: 8px; }
+  .error { color: var(--red); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-dot"></div>
+  <h1>Pages</h1>
+  <a class="hub-link" href="pages">pages</a>
+  <span class="subtitle" id="instance">kronk</span>
+</header>
+
+<main>
+  <section>
+    <div class="section-label" id="pages-label">Kronk pages</div>
+    <div class="list" id="pages"><div class="note">loading…</div></div>
+  </section>
+
+  <section>
+    <div class="section-label">Apps on their own ports</div>
+    <div class="list" id="apps"></div>
+  </section>
+
+  <section>
+    <div class="section-label" id="other-label">Dev copies</div>
+    <div class="note" id="other-note"></div>
+    <div class="other" id="other"></div>
+  </section>
+</main>
+
+<script>
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  // A registry path as a link relative to this page: "/" becomes "./" and
+  // "/x" becomes "x", so from /pages it opens /x and from /dev/pages /dev/x.
+  const rel = path => path === '/' ? './' : path.replace(/^\//, '');
+
+  function row({ href, icon, name, where, line }) {
+    return `<a class="row" href="${esc(href)}">
+      <span class="icon">${esc(icon)}</span>
+      <span class="body">
+        <span class="name">${esc(name)}<span class="where">${esc(where)}</span></span>
+        <div class="line">${esc(line)}</div>
+      </span>
+    </a>`;
+  }
+
+  async function load() {
+    let data;
+    try {
+      const r = await fetch('api/pages', { cache: 'no-store' });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      data = await r.json();
+    } catch (e) {
+      document.getElementById('pages').innerHTML = `<div class="error">could not load api/pages (${esc(e.message)})</div>`;
+      return;
+    }
+    const prefix = data.dev_prefix;
+    const onDev = location.pathname.startsWith(prefix + '/');
+    const here = onDev ? prefix : '';
+
+    document.getElementById('instance').textContent = onDev ? 'dev' : 'production';
+    document.getElementById('pages-label').textContent = onDev ? 'Kronk pages (dev)' : 'Kronk pages';
+    document.getElementById('pages').innerHTML = data.pages.map(p => row({
+      href: rel(p.path), icon: p.icon, name: p.title,
+      where: here + p.path, line: p.line,
+    })).join('');
+
+    document.getElementById('apps').innerHTML = data.services.map(s => row({
+      href: `${location.protocol}//${location.hostname}:${s.port}/`, icon: s.icon, name: s.name,
+      where: `:${s.port}`, line: s.line,
+    })).join('');
+
+    // The other instance's copy of each page: the dev pair from production,
+    // production from the dev pair.
+    const other = p => onDev ? p.path : prefix + p.path;
+    document.getElementById('other-label').textContent = onDev ? 'Production copies' : 'Dev copies';
+    document.getElementById('other-note').textContent = onDev
+      ? 'The same pages on production.'
+      : `The same pages on the dev pair, under ${prefix}/. They answer 502 while the dev pair is stopped.`;
+    document.getElementById('other').innerHTML = data.pages
+      .map(p => `<a href="${esc(other(p))}">${esc(other(p))}</a>`).join('');
+  }
+
+  load();
+</script>
+</body>
+</html>
