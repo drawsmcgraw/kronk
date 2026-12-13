@@ -1,0 +1,516 @@
+{
+ "meta": {
+  "started": "2026-12-13T22:20:32+00:00",
+  "label": "m60-e2e2-b",
+  "check_only": false,
+  "git_commit": "9852d34",
+  "corpus_sha256": "6757df69c71c1cd5",
+  "corpus_rows": 178,
+  "selected": 5,
+  "not_selected": 173,
+  "selection": {
+   "id": [
+    "m19-hey-ask-kronk-whats-playing",
+    "m19-ask-kronk-what-song-is-this",
+    "eval-what-song-is-playing-in-the-kitchen",
+    "eval-what-s-playing-on-the-kitchen",
+    "eval-what-s-playing-on-the-kitchen-2"
+   ],
+   "tag": null
+  },
+  "target": {
+   "pipeline": "kronk-dev",
+   "pipeline_id": "01m7gvyhhfk2jp7havxm88ecme",
+   "engine": "conversation.kronk_dev",
+   "kronk_url": "http://localhost/dev/voice",
+   "status_url": "http://localhost/dev/api/status",
+   "production": false,
+   "prefer_local_intents": true,
+   "orchestrator": "kronk-orchestrator-dev-1",
+   "tool_service": "kronk-tool_service-dev-1"
+  },
+  "tool_service_health": {
+   "status": "ok",
+   "music_dry_run": true
+  },
+  "trigger_templates": 11,
+  "finished": "2026-12-13T22:20:40+00:00"
+ },
+ "rows": [
+  {
+   "id": "eval-what-song-is-playing-in-the-kitchen",
+   "text": "what song is playing in the kitchen?",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": "now_playing",
+    "player": "area:Kitchen"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassClimateGetTemperature",
+    "summary": "fuzzy HassClimateGetTemperature only (strict pass misses)"
+   },
+   "check_ms": 2,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassClimateGetTemperature) while a player is active; not executed"
+  },
+  {
+   "id": "eval-what-s-playing-on-the-kitchen",
+   "text": "what's playing on the kitchen",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": "now_playing",
+    "player": "area:Kitchen"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassClimateGetTemperature",
+    "summary": "fuzzy HassClimateGetTemperature only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassClimateGetTemperature) while a player is active; not executed"
+  },
+  {
+   "id": "eval-what-s-playing-on-the-kitchen-2",
+   "text": "what's playing on the kitchen?",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": "now_playing",
+    "player": "area:Kitchen"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassClimateGetTemperature",
+    "summary": "fuzzy HassClimateGetTemperature only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassClimateGetTemperature) while a player is active; not executed"
+  },
+  {
+   "id": "m19-ask-kronk-what-song-is-this",
+   "text": "ask Kronk what song is this",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": "now_playing",
+    "player": "origin"
+   },
+   "xfail": {
+    "live": "The lead-in routes it to the coordinator, which answers that it cannot identify music instead of delegating to ask_home -> now_playing: 0 of 11 dev runs on 2026-11-17 called the tool (the same sentence before M19, routed default: 0 of 5). The lead-in guarantees where a request goes, not what the model does with it."
+   },
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/lead_in",
+     "actual": "direct/lead_in"
+    },
+    {
+     "check": "answer from the line",
+     "ok": false,
+     "expected": "a title the line held and a player showed, or nothing playing",
+     "actual": {
+      "answer": "I need more information to identify the song. Please provide the lyrics, an artist, or a link to the audio.",
+      "playing": "none",
+      "line": "Nothing is playing on any speaker.",
+      "titles": []
+     }
+    }
+   ],
+   "latency_s": 2.73,
+   "trace_id": "6b03003c288e7ee05552932620400607",
+   "pipeline_run_id": "01M9RQWKP32PZ7AGAVZV54EARX",
+   "pipeline_run_ids": [
+    "01M9RQWKP32PZ7AGAVZV54EARX"
+   ],
+   "conversation_id": "01M9RQWKP3Z04X8PKNN269YQSR",
+   "ha_debug": {
+    "local": false,
+    "summary": "no local match"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "I need more information to identify the song. Please provide the lyrics, an artist, or a link to the audio.",
+   "kronk": {
+    "rid": "102507eb",
+    "route": "direct",
+    "rule": "lead_in",
+    "tools": [],
+    "direct": [],
+    "trace_id": "6b03003c288e7ee05552932620400607",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "model_lock",
+     "agent_round",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "playing": {
+    "outcome": "none",
+    "line": "Nothing is playing on any speaker."
+   },
+   "status": "xfail",
+   "xfail_reason": "The lead-in routes it to the coordinator, which answers that it cannot identify music instead of delegating to ask_home -> now_playing: 0 of 11 dev runs on 2026-11-17 called the tool (the same sentence before M19, routed default: 0 of 5). The lead-in guarantees where a request goes, not what the model does with it."
+  },
+  {
+   "id": "m19-hey-ask-kronk-whats-playing",
+   "text": "Hey, ask Kronk what's playing?",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": "now_playing",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/lead_in",
+     "actual": "direct/lead_in"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "now_playing",
+     "actual": [
+      "coordinator:ask_home",
+      "home:now_playing"
+     ]
+    }
+   ],
+   "latency_s": 3.43,
+   "trace_id": "15ce65de6568e9fa40b7c2cf42d0b09d",
+   "pipeline_run_id": "01M9RQWQD02ZTA4BQHHWPE25XY",
+   "pipeline_run_ids": [
+    "01M9RQWQD02ZTA4BQHHWPE25XY"
+   ],
+   "conversation_id": "01M9RQWQD0J951XESS5E3353ZY",
+   "ha_debug": {
+    "local": false,
+    "summary": "no local match"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "Nothing is playing on the Office speaker.",
+   "kronk": {
+    "rid": "c34b020c",
+    "route": "direct",
+    "rule": "lead_in",
+    "tools": [
+     "coordinator:ask_home",
+     "home:now_playing"
+    ],
+    "direct": [],
+    "trace_id": "15ce65de6568e9fa40b7c2cf42d0b09d",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null
+  }
+ ],
+ "players": {
+  "before": {
+   "media_player.upper_shield": {
+    "state": "playing",
+    "media_title": "Scrubs",
+    "media_artist": null,
+    "media_content_id": ""
+   },
+   "media_player.shield": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.shield_2": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.upper_shield_2": {
+    "state": "playing",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.living_room_sony_bravia": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ac919_pe_01": {
+    "state": "idle",
+    "media_title": "Light Blue Movers",
+    "media_artist": "Zero 7",
+    "media_content_id": "pandora://track/TR:20054070"
+   },
+   "media_player.satellite1_d8d1bc": {
+    "state": "idle",
+    "media_title": "Reckoning Lament",
+    "media_artist": "Lincoln Durham",
+    "media_content_id": "pandora://track/TR:1924265"
+   },
+   "media_player.home_assistant_voice_0ab117": {
+    "state": "idle",
+    "media_title": "Ximiano",
+    "media_artist": "Philanthrope",
+    "media_content_id": "ytmusic--kGmHoQDn://track/EXoTlpEY_6o"
+   },
+   "media_player.camerons_macbook_pro": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.sonos_move_derp_2": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ac919_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ab117_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.satellite_01_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.xbr_49x800d": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.sonos_move_derp": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.michaels_macbook_pro": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   }
+  },
+  "after": {
+   "media_player.upper_shield": {
+    "state": "playing",
+    "media_title": "Scrubs",
+    "media_artist": null,
+    "media_content_id": ""
+   },
+   "media_player.shield": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.shield_2": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.upper_shield_2": {
+    "state": "playing",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.living_room_sony_bravia": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ac919_pe_01": {
+    "state": "idle",
+    "media_title": "Light Blue Movers",
+    "media_artist": "Zero 7",
+    "media_content_id": "pandora://track/TR:20054070"
+   },
+   "media_player.satellite1_d8d1bc": {
+    "state": "idle",
+    "media_title": "Reckoning Lament",
+    "media_artist": "Lincoln Durham",
+    "media_content_id": "pandora://track/TR:1924265"
+   },
+   "media_player.home_assistant_voice_0ab117": {
+    "state": "idle",
+    "media_title": "Ximiano",
+    "media_artist": "Philanthrope",
+    "media_content_id": "ytmusic--kGmHoQDn://track/EXoTlpEY_6o"
+   },
+   "media_player.camerons_macbook_pro": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.sonos_move_derp_2": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ac919_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ab117_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.satellite_01_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.xbr_49x800d": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.sonos_move_derp": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.michaels_macbook_pro": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   }
+  },
+  "changed": [],
+  "unchanged": true,
+  "count": 16,
+  "set_aside": []
+ },
+ "summary": {
+  "counts": {
+   "skip": 3,
+   "xfail": 1,
+   "pass": 1
+  },
+  "executed": 2,
+  "checked_read_only": 0,
+  "skipped": [
+   {
+    "id": "eval-what-song-is-playing-in-the-kitchen",
+    "reason": "fuzzy local match (HassClimateGetTemperature) while a player is active; not executed"
+   },
+   {
+    "id": "eval-what-s-playing-on-the-kitchen",
+    "reason": "fuzzy local match (HassClimateGetTemperature) while a player is active; not executed"
+   },
+   {
+    "id": "eval-what-s-playing-on-the-kitchen-2",
+    "reason": "fuzzy local match (HassClimateGetTemperature) while a player is active; not executed"
+   }
+  ],
+  "not_selected": 173,
+  "failed": [],
+  "xpassed": []
+ }
+}
