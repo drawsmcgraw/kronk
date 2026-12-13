@@ -416,6 +416,19 @@ $A close m24-build            # once its report is committed
 $A list                       # every agent the tool launched and still knows
 ```
 
+**Exit 3 is not "the agent stopped".** An agent that ends its turn while a
+background shell of its own runs (a bench, the voice replay) shows as
+`done` in herdr, and `wait` exits 3 after `--idle-limit` (300 s) though the
+agent resumes when the shell ends. On every exit 3: `peek` first. If the
+pane's footer shows a shell still running, wait again with a longer idle
+limit (`$A wait <name> --idle-limit 1800`, in the background) and nothing
+else; if no shell runs and the work is not done, it stopped, and the
+coordinator acts. Never hand-roll a waiter: a `pgrep -f '<pattern>'` loop
+matches its own command line and never ends (M56, 2026-12-12: the
+coordinator's waiter sat for a day after the build had committed). Every
+background wait ends in a notification the coordinator reads; a wait that
+cannot end is a bug.
+
 The role sets the model: `build` and `fix` run Opus 5.5 at effort high;
 `test`, `review` and `investigate` run Opus 5.5 at effort medium; all
 with permissions skipped. `--model` and `--effort` override. The name is
