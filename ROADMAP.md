@@ -155,6 +155,12 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **"What's playing" is answered from the speakers** *(2026-12-13, work
+  item M60)* — every coordinator and home-agent request carries one line
+  of what each Music Assistant speaker plays, read once per request; a
+  Pandora station's track is described as a track on that station.
+  `docs/features/voice-music-control.md`, `docs/sprint/M60-promote.md`.
+
 - **One page lists every Kronk page** *(2026-12-13, work item M57)* —
   `/pages` lists every Kronk page from one registry with what it is for,
   plus Home Assistant, Music Assistant, Grafana and the dev copies, and
