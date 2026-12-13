@@ -348,9 +348,18 @@ with `MUSIC_DRY_RUN=1` checked before each rebuild.
 
 ## Suite
 
+On the committed tree (92bb4d4), `./scripts/run_tests.sh`:
+
 ```
-SUITE_RESULT
+9594 passed, 3 skipped, 65 xfailed, 6 warnings in 241.51s (0:04:01)
 ```
+
+Before the commit, the same tree gave
+`1 failed, 9593 passed, 3 skipped, 65 xfailed`. The failure was
+`tests/test_m34_work_db.py::test_criterion_2_every_difference_from_the_old_reader_has_a_class`:
+`{'GONE': ['items[M58].steps[M58-build.md]']}`. That test imports the work
+state at HEAD and compares it with the working tree, so an untracked
+report counts as GONE. It passes once the report is committed.
 
 The first full run, before the last fixes, gave
 `5 failed, 9593 passed, 3 skipped, 65 xfailed`.
