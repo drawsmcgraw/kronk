@@ -67,9 +67,12 @@ LISTING = {
     "rooms": ["Kitchen", "Basement Theater"],
     "name_is_room": [],
 }
+# The header agrees with the prompt: a name on neither list goes as said (fix round 1, F2).
+HEADER = ("[Speakers in the house: play_music's player is one name from these two lists, written exactly "
+          "as here, with nothing added. A speaker or room the user named that is on neither list goes as "
+          "the user said it, and Kronk will say it does not know it]")
 BLOCK = (
-    "[Speakers in the house: play_music plays only on one name from these two lists, written exactly "
-    "as here, with nothing added]\n"
+    HEADER + "\n"
     "Speakers: Downstairs, Home Assistant Voice 0ab117, Home Assistant Voice 0ac919, Sonos Move Derp\n"
     "Rooms with a speaker: Basement Theater, Kitchen\n"
     "Downstairs is a group in the Basement Theater. Home Assistant Voice 0ab117 is in the Basement Theater. "
@@ -93,8 +96,7 @@ def test_the_block_is_the_same_bytes_for_the_same_list_in_any_order():
 def test_no_group_no_group_line_and_no_room_line():
     listing = {"players": [{"name": "Sonos Move Derp", "room": None, "group": False}], "rooms": []}
     assert agents.speaker_block(listing) == (
-        "[Speakers in the house: play_music plays only on one name from these two lists, written exactly "
-        "as here, with nothing added]\n"
+        HEADER + "\n"
         "Speakers: Sonos Move Derp\n"
         "Rooms with a speaker: none")
 
@@ -120,6 +122,7 @@ def test_the_endpoint_answer_names_rooms_and_groups_only():
         ],
         "rooms": ["Basement Theater", "Kitchen", "Office"],
         "name_is_room": [],
+        "services": ["Pandora", "Spotify", "YouTube Music"],      # fix round 1
     }
     assert "state" not in json.dumps(got) and "media_player." not in json.dumps(got)
 
@@ -388,8 +391,11 @@ def test_home_keeps_the_as_said_wording_and_music_has_the_list_wording():
     assert "exactly as the user said it" in catalog["function"]["parameters"]["properties"]["player"]["description"]
 
 
-def test_the_prompt_says_the_trailing_clause_is_where_it_was_heard():
+def test_the_prompt_reads_the_users_sentence_alone():
+    """Fix round 1, F1: the hand-off's clause comes off the sentence before
+    the model reads it, so the prompt's line about a trailing clause went
+    (the heard room is a fact line in the speaker block)."""
     from prompt_defaults import PROMPTS
     line = next(l for l in PROMPTS["music"].splitlines() if l.startswith("- player:"))
-    assert "speaker list" in line and "where the request was heard" in line
-    assert "only when the user named no speaker" in line
+    assert "speaker list" in line and "a name on no list goes as said" in line
+    assert "where the request was heard" not in PROMPTS["music"] and "trailing" not in PROMPTS["music"]

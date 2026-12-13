@@ -1,7 +1,7 @@
 {
 "meta": {
-"recorded": "2026-12-12T14:05:20Z",
-"rows": 1,
+"recorded": "2026-12-13T15:48:41Z",
+"rows": 4,
 "paths": [
 "live",
 "new"
@@ -1839,6 +1839,7 @@
 }
 ],
 "[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"italian\"}]": [],
+"[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"jazz on the bathroom boombox\"}]": [],
 "[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"journey\"}]": [],
 "[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"lunchlady land\"}]": [],
 "[\"music/albums/library_items\", {\"limit\": 25, \"search\": \"mellow pink floyd\"}]": [],
@@ -2808,6 +2809,7 @@
 }
 ],
 "[\"music/artists/library_items\", {\"limit\": 25, \"search\": \"italian\"}]": [],
+"[\"music/artists/library_items\", {\"limit\": 25, \"search\": \"jazz on the bathroom boombox\"}]": [],
 "[\"music/artists/library_items\", {\"limit\": 25, \"search\": \"journey\"}]": [
 {
 "uri": "library://artist/1341",
@@ -3237,6 +3239,7 @@
 }
 ],
 "[\"music/playlists/library_items\", {\"limit\": 25, \"search\": \"italian\"}]": [],
+"[\"music/playlists/library_items\", {\"limit\": 25, \"search\": \"jazz on the bathroom boombox\"}]": [],
 "[\"music/playlists/library_items\", {\"limit\": 25, \"search\": \"journey\"}]": [],
 "[\"music/playlists/library_items\", {\"limit\": 25, \"search\": \"lunchlady land\"}]": [],
 "[\"music/playlists/library_items\", {\"limit\": 25, \"search\": \"mellow pink floyd\"}]": [],
@@ -9482,6 +9485,31 @@
 "playlists": [],
 "radio": []
 },
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"album\"], \"search_query\": \"jazz on the bathroom boombox\"}]": {
+"artists": [],
+"albums": [
+{
+"uri": "ytmusic--kGmHoQDn://album/MPREb_kk5kr1XW2xy",
+"name": "Songs of Love: Rock, Vol. 113",
+"media_type": "album",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "MPREb_kk5kr1XW2xy",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Various Artists"
+}
+]
+}
+],
+"tracks": [],
+"playlists": [],
+"radio": []
+},
 "[\"music/search\", {\"limit\": 10, \"media_types\": [\"album\"], \"search_query\": \"lunchlady land by adam sandler in the kitchen, use the home agent to do this\"}]": {
 "artists": [],
 "albums": [],
@@ -11917,6 +11945,13 @@
 ]
 }
 ],
+"albums": [],
+"tracks": [],
+"playlists": [],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"artist\"], \"search_query\": \"jazz on the bathroom boombox\"}]": {
+"artists": [],
 "albums": [],
 "tracks": [],
 "playlists": [],
@@ -15446,6 +15481,134 @@
 ],
 "radio": []
 },
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"playlist\"], \"search_query\": \"jazz on the bathroom boombox\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLLkTqdQysRKtkb-di9HH3lUIcWLMZzdh8",
+"name": "Jazz Spastiks",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLLkTqdQysRKtkb-di9HH3lUIcWLMZzdh8",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLvt-hujkg6kbxXWdHAB336hADnEeF2CrV",
+"name": "Luxury Hotel & Lounge Jazz | Background Music for Hotels & Bars",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLvt-hujkg6kbxXWdHAB336hADnEeF2CrV",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLdG2NjIwZD4E",
+"name": "Batman jazz",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLdG2NjIwZD4E",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLKFNUiXHnOparuInVwFtBABabgW6qujXG",
+"name": "Nice Jazz Festival, 1999",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLKFNUiXHnOparuInVwFtBABabgW6qujXG",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLjpkQ2ojbBVX1IRRNIoS8OtEPx--NF5oa",
+"name": "Luxury Lounge Jazz 2026 💎 Restaurant & Hotel Background Music",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLjpkQ2ojbBVX1IRRNIoS8OtEPx--NF5oa",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLriaQBFpDYHWAGsgcehRKiUCiyeGixvQF",
+"name": "🥂🦏 Cigars, Crime & Jazz — Rhino Hard Bop Nights",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLriaQBFpDYHWAGsgcehRKiUCiyeGixvQF",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLY8ZoU3QxiG2ATMko_A-BbHbPkcB7XNsK",
+"name": "Top 100 Jazz Classics Playlist | Best Jazz Songs of All Time",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLY8ZoU3QxiG2ATMko_A-BbHbPkcB7XNsK",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLl6BVRg33rPXzDdpaP7EnYtbzBoFMqgrV",
+"name": "Mike Murray Jazz Playlist",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLl6BVRg33rPXzDdpaP7EnYtbzBoFMqgrV",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLjpkQ2ojbBVXdrLcIv-r0m71r4J-oGlld",
+"name": "Lunch Café Jazz",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLjpkQ2ojbBVXdrLcIv-r0m71r4J-oGlld",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://playlist/VLPLpmwuhfhlnSZhAv0JRljX32poCM1eS_5W",
+"name": "Lethal Company Soundtrack",
+"media_type": "playlist",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VLPLpmwuhfhlnSZhAv0JRljX32poCM1eS_5W",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+]
+}
+],
+"radio": []
+},
 "[\"music/search\", {\"limit\": 10, \"media_types\": [\"playlist\"], \"search_query\": \"jazz\"}]": {
 "artists": [],
 "albums": [],
@@ -17228,6 +17391,13 @@
 ]
 }
 ]
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"jazz on the bathroom boombox\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [],
+"radio": []
 },
 "[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"jazz\"}]": {
 "artists": [],
@@ -23122,6 +23292,153 @@
 "artists": [
 {
 "name": "Italian Somali"
+}
+]
+}
+],
+"playlists": [],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"track\"], \"search_query\": \"jazz on the bathroom boombox\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [
+{
+"uri": "ytmusic--kGmHoQDn://track/VX-jyV63xNk",
+"name": "Creep",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VX-jyV63xNk",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Scott Bradlee's Postmodern Jukebox"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/JhLMee7bPFI",
+"name": "Strange Characters Instrumental",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "JhLMee7bPFI",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Matlock"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/1clHdOoVLD0",
+"name": "Walking On The Moon",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "1clHdOoVLD0",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "The Police"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/6EIUiMjaQqk",
+"name": "Boomerang",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "6EIUiMjaQqk",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Jojo Siwa"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/UvAqnbw_dOI",
+"name": "The Poppy Playtime Song (Huggy Wuggy!)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "UvAqnbw_dOI",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lankybox"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/EW-2Z-LzilU",
+"name": "Goo Goo Ga Ga",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "EW-2Z-LzilU",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lankybox"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/VrZR4wJW6Ss",
+"name": "Itna Main Chaahoon - Duet",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VrZR4wJW6Ss",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Alka Yagnik"
+},
+{
+"name": "Udit Narayan"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/yvCqZ3kPOJ4",
+"name": "Hey Hey Hey",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "yvCqZ3kPOJ4",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Chemical Surf"
 }
 ]
 }

@@ -809,7 +809,8 @@ MAX_CANDIDATES = 5
 # no list.
 PLAYER_FROM_LIST_DESCRIPTION = (
     "Which speaker OR room to play on: one from the speaker list in your instructions, written "
-    "exactly as listed there. Omit when the user named none."
+    "exactly as listed there. A speaker or room the user named that is on neither list: exactly as "
+    "the user said it. Omit only when the user named none."
 )
 
 # What the model reads after tool_service refused its player (M56): the
@@ -942,6 +943,10 @@ async def _tool_play_music(client: httpx.AsyncClient, args: dict, turn: "Turn | 
             payload["origin_device"] = o.device_id
         if o.area:
             payload["origin_area"] = o.area
+        if o.player:
+            # A hand-off heard by the satellite's own player (" on the
+            # <player>", origin.handoff_clause; M56 fix round 1).
+            payload["origin_player"] = o.player
     # The sentence as the user said it: tool_service reads "radio" and the
     # station name from it rather than trusting the model's arguments.
     if (said := origin.said.get()):

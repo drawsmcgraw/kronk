@@ -1330,6 +1330,10 @@ class MusicRequest(BaseModel):
     shuffle: bool = False            # "shuffle X" — set on the player after play, like the blueprint
     origin_area: str | None = None   # area of the satellite that heard the request
     origin_device: str | None = None  # HA device id of that satellite
+    # The satellite's own player, by name, when a blueprint hand-off said
+    # where it was heard as " on the <player>" (the orchestrator's
+    # origin.handoff_clause, M56 fix round 1): the own-device rung by name.
+    origin_player: str | None = None
     said: str | None = None          # the user's sentence, verbatim (orchestrator)
     # Work item M43, both opt-in and set only by the music agent's play_music:
     # `candidates` > 0 answers a search that found candidates but no winner
@@ -1490,7 +1494,8 @@ def resolve_players(spoken: str | None, origin_area: str | None,
                     players: list[dict], default_entity: str,
                     origin_key: str | None = None,
                     ha_areas: list[str] | None = None,
-                    strict: bool = False) -> tuple[list[dict], str]:
+                    strict: bool = False,
+                    origin_player: str | None = None) -> tuple[list[dict], str]:
     """The Kronk blueprint fork's order (ha/blueprints/mass_assist_kronk.yaml):
     named player → named room (group-preferred) → substring name → substring
     room → OWN DEVICE (origin_key) → own room (group-preferred) → default.
@@ -1510,7 +1515,13 @@ def resolve_players(spoken: str | None, origin_area: str | None,
     from the speaker list it was given. Only rung 1 (exact player name),
     rung 2 (exact room) and _no_player_room's exact match apply, on
     strict_key; the substring rungs do not, and anything else raises
-    PlayerRefused. No spoken words: the unnamed rungs, as without it.
+    PlayerRefused. No spoken words: the unnamed rungs, as without it. A
+    name pick of a player that is its room's one player is spoken as the
+    room ("the Basement Theater speaker"; M56 fix round 1, F3): which
+    player plays is the same.
+
+    `origin_player` (M56 fix round 1): the satellite's own player by name,
+    from a hand-off's " on the <player>"; rung 5 when there is no origin_key.
     """
     if not players:
         raise HTTPException(
@@ -1529,7 +1540,12 @@ def resolve_players(spoken: str | None, origin_area: str | None,
                     status_code=400,
                     detail=f"'{spoken}' matches more than one speaker: {names}. Say which one.",
                 )
-            return (cands, _label(cands, None)) if cands else None
+            if not cands:
+                return None
+            room = cands[0]["area"]
+            if strict and room and _by_area(players, room) == cands:
+                return cands, _label(cands, room)      # the room's one player: say the room (F3)
+            return cands, _label(cands, None)
 
         def _pick_area(hit: list[str]) -> tuple[list[dict], str] | None:
             if len(hit) > 1:
@@ -1573,6 +1589,8 @@ def resolve_players(spoken: str | None, origin_area: str | None,
         own = [p for p in players if p.get("device_key") == origin_key]
         if own:
             return own, _label(own, own[0]["area"])
+    elif own := _own_by_name(players, origin_player):
+        return own, _label(own, own[0]["area"])
     # 6. own room (the satellite's area), group-preferred
     bare_origin = None
     if origin_area:
@@ -1627,10 +1645,21 @@ def said_target(said: str | None, players: list[dict]) -> str | None:
     return None
 
 
-def _fallback_source(players: list[dict], origin_area: str | None, origin_key: str | None) -> str:
+def _own_by_name(players: list[dict], origin_player: str | None) -> list[dict]:
+    """The player a hand-off named as the satellite's own (" on the
+    <player>"), by its exact name on the strict key; empty when none."""
+    if not origin_player or not strict_key(origin_player):
+        return []
+    return [p for p in players if strict_key(p["name"]) == strict_key(origin_player)][:1]
+
+
+def _fallback_source(players: list[dict], origin_area: str | None, origin_key: str | None,
+                     origin_player: str | None = None) -> str:
     """Which of resolve_players' unnamed rungs picked the target: the
     satellite's own player or room ("origin"), or the default."""
     if origin_key and any(p.get("device_key") == origin_key for p in players):
+        return "origin"
+    if not origin_key and _own_by_name(players, origin_player):
         return "origin"
     if origin_area and _by_area(players, origin_area):
         return "origin"
@@ -1676,7 +1705,8 @@ def resolve_play_target(req: "MusicRequest", players: list[dict], origin_key: st
         strict = req.player_listed and source == "model"
         try:
             targets, label = resolve_players(spoken, req.origin_area, players, MUSIC_DEFAULT_PLAYER,
-                                             origin_key=origin_key, ha_areas=ha_areas, strict=strict)
+                                             origin_key=origin_key, ha_areas=ha_areas, strict=strict,
+                                             origin_player=req.origin_player)
         except PlayerRefused as e:
             # The model's words, gated as free text (telemetry.text).
             logger.info("music: player %r is not on the speaker list; refused",
@@ -1687,7 +1717,7 @@ def resolve_play_target(req: "MusicRequest", players: list[dict], origin_key: st
                 pass
             raise
         if source is None:
-            source = _fallback_source(players, req.origin_area, origin_key)
+            source = _fallback_source(players, req.origin_area, origin_key, req.origin_player)
     room = _said_names_room(req.said, players, ha_areas) if source == "default" else None
     if room:
         # A room or player name from HA's own list, not free text: logged as is.
@@ -1753,7 +1783,12 @@ def speaker_list(players: list[dict]) -> dict:
     rooms = sorted({p["area"] for p in players if p["area"]}, key=lambda a: (a.casefold(), a))
     room_keys = {strict_key(a) for a in rooms}
     clash = [p["name"] for p in listed if strict_key(p["name"]) in room_keys]
-    return {"players": listed, "rooms": rooms, "name_is_room": clash}
+    # The streaming services a sentence can name ("on Pandora"), which are
+    # not speakers: tool_service reads a named service from `said` itself
+    # (taste.SERVICE_NAMES, M46). M56 fix round 1: with the hand-off's room
+    # off the sentence, the model sent "Pandora" as the player.
+    services = sorted(v for k, v in taste.SERVICE_NAMES.items() if k != "filesystem_local")
+    return {"players": listed, "rooms": rooms, "name_is_room": clash, "services": services}
 
 
 @app.get("/music/players")

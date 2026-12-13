@@ -476,6 +476,10 @@ def start_pipeline(name: str, input_text: str, rid: str = "-",
             "kronk.input_chars": len(input_text or ""),
             "kronk.origin.device_id": getattr(origin, "device_id", None),
             "kronk.origin.area": getattr(origin, "area", None),
+            # M56 fix round 1: the origin read from a hand-off's appended
+            # clause (origin.handoff_clause), and its own player if named so.
+            "kronk.origin.player": getattr(origin, "player", None),
+            "kronk.origin.handoff": bool(getattr(origin, "handoff", False)) or None,
             "kronk.voice": bool(voice),
         })
         if RECORD_TEXT:

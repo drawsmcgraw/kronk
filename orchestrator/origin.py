@@ -17,6 +17,17 @@ so concurrent requests cannot see each other's origin (tests/test_origin.py).
 Requests without the stamp (web UI, OpenAI shim, other clients) carry
 None and behave as before.
 
+One more producer, on the speech mount only (work item M56, fix round 1):
+the Kronk music blueprint's hand-off (conversation.process) carries no
+device id, so the blueprint writes where the request was heard into the
+words, at the very end (`kronk_text`, ha/blueprints/mass_assist_kronk.yaml):
+" in the <room>" (an HA area holding a player) or " on the <the satellite's
+own player>". `handoff_clause` recognises exactly those shapes against the
+live speaker list, takes the clause off the user's sentence, and returns it
+as this request's origin: `area` for the room, `player` for the own player,
+`clause` the words taken off. A request that carries a stamp is never read
+this way.
+
 Two more request-scoped values live here for the same reason: `said` (the
 user's own words for this turn) and `voice` (the request came in on the
 speech mount).
@@ -31,6 +42,17 @@ from dataclasses import dataclass
 class Origin:
     device_id: str | None   # HA device id of the satellite that heard the request
     area: str | None        # its HA area name, if it has one
+    # Work item M56 fix round 1: read from the blueprint hand-off's appended
+    # clause, not a stamp (handoff_clause). `player` is the satellite's own
+    # Music Assistant player, named by " on the <player>"; area is then None.
+    # `clause` is the words taken off the text (" in the Kitchen"), so the
+    # request event and the trace keep the text as it arrived.
+    player: str | None = None
+    clause: str | None = None
+
+    @property
+    def handoff(self) -> bool:
+        return self.clause is not None
 
 
 current: ContextVar[Origin | None] = ContextVar("kronk_origin", default=None)
@@ -82,6 +104,50 @@ def from_messages(messages) -> Origin | None:
         o = parse(content)
         if o:
             return o
+    return None
+
+
+_CLAUSES = (" in the ", " on the ")
+
+
+def may_hold_clause(text: str | None) -> bool:
+    """Cheap pre-check before the speaker list is read: the text holds
+    " in the " or " on the "."""
+    return bool(text) and any(c in text for c in _CLAUSES)
+
+
+def handoff_clause(text: str, rooms, players) -> tuple[str, Origin] | None:
+    """(the user's sentence, the heard origin) when `text` ends in exactly
+    the clause the music blueprint appends, else None.
+
+    `rooms`: the rooms that hold a Music Assistant player; `players`: every
+    player's name (both from GET /music/players, the names HA renders into
+    the clause). Exact, case and all, at the very end of the text, with a
+    non-empty sentence before it: " in the <room>" gives the room, " on the
+    <player>" the player. The longest name wins, so a room whose name ends
+    in another's is read whole. Anything else, a lower-case "in the kitchen."
+    the user said included, is not this clause."""
+    if not may_hold_clause(text):
+        return None
+    hits = [(" in the " + r, Origin(None, r, clause=" in the " + r)) for r in rooms if r]
+    hits += [(" on the " + p, Origin(None, None, player=p, clause=" on the " + p)) for p in players if p]
+    for clause, heard in sorted(hits, key=lambda h: len(h[0]), reverse=True):
+        if text.endswith(clause):
+            sentence = text[:-len(clause)]
+            if sentence.strip():
+                return sentence, heard
+    return None
+
+
+def heard_line(o: "Origin | None") -> str | None:
+    """The one fact line the music agent gets about where a hand-off was
+    heard (after the speaker lists), or None for any other request."""
+    if o is None or not o.handoff:
+        return None
+    if o.area:
+        return f"This request was heard in the {o.area}."
+    if o.player:
+        return f"This request was heard by the {o.player}."
     return None
 
 

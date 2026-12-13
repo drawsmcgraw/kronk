@@ -95,21 +95,26 @@ def speaker_block(listing: dict) -> str:
                        "plays that player, not the room", name)
     placed = [f"{p['name']} is {'a group ' if p.get('group') else ''}in the {p['room']}."
               for p in players if p.get("room")]
-    lines = ["[Speakers in the house: play_music plays only on one name from these two lists, "
-             "written exactly as here, with nothing added]",
+    lines = ["[Speakers in the house: play_music's player is one name from these two lists, "
+             "written exactly as here, with nothing added. A speaker or room the user named that is "
+             "on neither list goes as the user said it, and Kronk will say it does not know it]",
              f"Speakers: {', '.join(p['name'] for p in players)}",
              f"Rooms with a speaker: {', '.join(rooms) if rooms else 'none'}"]
     if placed:
         lines.append(" ".join(placed) + (" The others are in no room." if len(placed) < len(players) else ""))
     if any(p.get("group") for p in players):
         lines.append("A room with a group plays on its group.")
+    if listing.get("services"):
+        # M56 fix round 1: a named service is not a speaker; tool_service
+        # reads it from the sentence.
+        lines.append(f"Music services, not speakers: {', '.join(listing['services'])}. A service the user "
+                     "named never goes in player; Kronk reads it from the sentence.")
     return "\n".join(lines)
 
 
-async def speaker_context() -> tuple[str, int] | None:
-    """(speaker block, player count) from a live read, or None when the read
-    failed (never raises): the run then goes without the block and the
-    strict check, as before M56."""
+async def speaker_listing(purpose: str = "the music agent runs without it") -> dict | None:
+    """GET /music/players' answer from a live read, or None when the read
+    failed (never raises; logged with what goes without it)."""
     try:
         async with httpx.AsyncClient(timeout=SPEAKER_LIST_TIMEOUT_S) as client:
             resp = await client.get(f"{tools.TOOL_SERVICE_URL}/music/players")
@@ -118,11 +123,25 @@ async def speaker_context() -> tuple[str, int] | None:
         listing = resp.json()
         if not isinstance(listing, dict) or not listing.get("players"):
             raise ValueError("no players in the answer")
-        return speaker_block(listing), len(listing["players"])
+        return listing
     except Exception as e:
-        logger.warning("speaker list unavailable; the music agent runs without it: %s",
-                       f"{type(e).__name__}: {e}"[:200])
+        logger.warning("speaker list unavailable; %s: %s", purpose, f"{type(e).__name__}: {e}"[:200])
         return None
+
+
+async def speaker_context() -> tuple[str, int] | None:
+    """(speaker block, player count) from a live read, or None when the read
+    failed (never raises): the run then goes without the block and the
+    strict check, as before M56. A hand-off's heard room or player
+    (origin.heard_line, M56 fix round 1) is one fact line after the lists,
+    so the lists keep their bytes from one request to the next."""
+    listing = await speaker_listing()
+    if listing is None:
+        return None
+    block = speaker_block(listing)
+    if (line := origin.heard_line(origin.current.get())):
+        block += "\n" + line
+    return block, len(listing["players"])
 
 
 def _tool_narration(name: str, args: dict) -> str:
@@ -819,9 +838,12 @@ def _no_answer(agent: "AgentConfig", turn: "tools.Turn", cause: str, model_text:
     sentence a tool left on the Turn, else the agent's own. One event per
     ending, `<agent>_no_tool_call` (music_no_tool_call), with the cause
     (no_tool_call | duplicate_call | budget_exhausted) and the model's text,
-    so this is told apart from tool_service's refusal of the same words."""
+    so this is told apart from tool_service's refusal of the same words.
+    after_candidates: a candidate round ran this turn; after_refusal: the
+    player was refused as not on the speaker list (M56 fix round 1, F4)."""
     emit(f"{agent.name}_no_tool_call", agent=agent.name, cause=cause,
-         after_candidates=turn.closing is not None, text=telemetry.text(model_text, 300))
+         after_candidates=turn.undecided > 0, after_refusal=turn.refusals > 0,
+         text=telemetry.text(model_text, 300))
     logger.info("agent %s ended on its code-written answer (%s)", agent.name, cause)
     return turn.closing or agent.no_answer
 

@@ -65,7 +65,7 @@ PROMPTS["music"] = (
     "- query: the title or name only, every word as said. A title can hold 'on', 'in' or 'by' ('Spirit on the Water', 'Dancing in the Dark'). Never put the artist in the query.\n"
     "- artist: who it is by, when the user said ('by Bob Dylan' -> 'Bob Dylan').\n"
     "- media_type: 'track' for a song, 'album', 'artist', 'playlist', or 'radio' for 'X radio' or 'X station'. Omit when unsure.\n"
-    "- player: the speaker or room the user named, exactly as on the speaker list, nothing added; a short or misheard name for a listed speaker is that speaker; a name on no list goes as said. A trailing ' in the <room>' or ' on the <speaker>' added after the sentence is where the request was heard: pass it as player only when the user named no speaker.\n"
+    "- player: the speaker or room the user named, exactly as on the speaker list, nothing added; a short or misheard name for a listed speaker is that speaker; a name on no list goes as said.\n"
     "- kind 'genre' for a style or mood rather than a specific record ('some jazz', 'something chill'; query 'music' for 'play some music'); kind 'another' for 'not that' or 'something else'.\n"
     '- shuffle true when the user said shuffle. A pasted link is the query as it is.\n'
     'If play_music answers with numbered candidates, call it once more with the same query and pick set to the number of the one the user meant, or pick 0 when none of them is what the user named.'

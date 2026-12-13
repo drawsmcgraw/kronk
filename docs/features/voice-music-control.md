@@ -364,7 +364,7 @@ The model had never been told which speakers exist. Now:
   the ambient facts:
 
   ```
-  [Speakers in the house: play_music plays only on one name from these two lists, written exactly as here, with nothing added]
+  [Speakers in the house: play_music's player is one name from these two lists, written exactly as here, with nothing added. A speaker or room the user named that is on neither list goes as the user said it, and Kronk will say it does not know it]
   Speakers: Cameron’s MacBook Pro, Home Assistant Voice 0ab117, …, Sonos Move Derp, Upper Shield
   Rooms with a speaker: Basement Theater, Kitchen, Office
   Home Assistant Voice 0ab117 is in the Basement Theater. … The others are in no room.
@@ -381,12 +381,39 @@ The model had never been told which speakers exist. Now:
   the block out, logs a warning, and the run plays as before M56. The home
   agent gets no list.
 - **What the model is asked.** The music agent's `play_music` `player` asks
-  for a speaker or room from that list, written as listed
-  (`tools.with_speaker_list`; home keeps "exactly as the user said it").
-  The music prompt says a short or misheard name for a listed speaker is
-  that speaker, and that the hand-off's trailing ` in the <room>` / ` on
-  the <speaker>` is where the request was heard: passed as `player` only
-  when the user named no speaker.
+  for a speaker or room from that list, written as listed, and a name on
+  neither list as the user said it (`tools.with_speaker_list`; home keeps
+  "exactly as the user said it"). The music prompt says a short or
+  misheard name for a listed speaker is that speaker.
+- **The hand-off's room is where it was heard (fix round 1).** The build
+  told the model the hand-off's trailing ` in the <room>` was where the
+  request was heard, to pass only when the user named no speaker. It did
+  not hold for short names: "Play some jazz on the sonos. in the Kitchen"
+  went to the Kitchen 3 of 3 (`../sprint/M56-test.md`, F1). Now, on the
+  speech mount only, an unstamped request whose text ends in exactly what
+  `kronk_text` appends (` in the <room>`, the room holding a player, or
+  ` on the <player>`, the satellite's own player; names as HA writes them,
+  case and all) loses that clause before routing and the model
+  (`main._handoff_origin`, `origin.handoff_clause`, one read of
+  `GET /music/players`). The room becomes the request's origin area; the
+  own player is sent on `/music` as `origin_player`, the own-device rung by
+  name. The music agent reads the user's sentence alone and one fact line
+  after the speaker lists ("This request was heard in the Kitchen." or
+  "… heard by the <player>."). A model that names no speaker gets
+  tool_service's origin rungs, so the play lands where the blueprint
+  itself would have put it. A request carrying a `[kronk-origin]` stamp is
+  never read this way (a hand-off cannot carry one; the stamp is where it
+  was heard), and chat, `/api/chat` and a failed list read leave the text
+  as it is. The pipeline span carries `kronk.origin.handoff` and
+  `kronk.origin.player`; the `origin` event the same.
+  With the room gone from the sentence, "Play French Cafe Radio on
+  Pandora." sent `player: "Pandora"` and was refused (5 of 41 bench rows
+  named a service so, `../sprint/M56-fix1.md`). `GET /music/players` now
+  also lists the streaming services (`services`, from
+  `taste.SERVICE_NAMES`, the table tool_service reads a named service from
+  `said` with), and the block ends on "Music services, not speakers:
+  Pandora, Spotify, YouTube Music. A service the user named never goes in
+  player; Kronk reads it from the sentence."
 - **How its pick is checked.** A run that had the block sets
   `tools.Turn.speakers_listed`; its `play_music` calls send
   `player_listed: true` on `/music`. tool_service then checks the model's
@@ -414,15 +441,22 @@ The model had never been told which speakers exist. Now:
   (`config/tuning.yaml` `agent_loop.max_rounds.music`) went from 2 to 3: the
   player is checked before any search, so a refusal round comes first and a
   candidate round after it, and both fit.
+- **How the pick is spoken.** A pick by a player's name, where the player
+  is its room's one player, is spoken as the room ("the Basement Theater
+  speaker"), as before M56 (fix round 1, F3). A player sharing its room, or
+  with none, is spoken by name.
 - **Telemetry.** The `agent.music` span: `music.speaker_list` (`built` |
   `failed`) and `music.player_count`. The `music.target` span:
   `music.player_listed`, and for a refused name `music.player_refused`.
   The event `music_player_refused` carries the count and whether the turn
-  ended. A refusal round shows as a second `tool.play_music` span.
+  ended. A refusal round shows as a second `tool.play_music` span. The
+  event `music_no_tool_call` says `after_candidates` only after a candidate
+  round and `after_refusal` after a refusal (fix round 1, F4).
 
-`tests/test_m56_speaker_list.py`; the corpus row
-`inc-1207-day-before-on-sonos-move-dirt` (`music_stages.py bench` appends
-the hand-off's " in the Kitchen").
+`tests/test_m56_speaker_list.py`, `tests/test_m56_fix1.py`; the corpus rows
+`inc-1207-day-before-on-sonos-move-dirt` and `m56f1-*` (casual names and an
+unknown name from a puck; `music_stages.py bench` appends the hand-off's
+" in the <room>").
 
 **Kronk-side radio (2026-11-08).** MA's Pandora `offer_new_stations` is on
 (briefly off the same day, back on by operator decision): a station name the

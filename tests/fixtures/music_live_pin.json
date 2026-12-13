@@ -5284,5 +5284,183 @@
     }
    ]
   ]
+ },
+ "m56f1-jazz-on-the-sonos-from-kitchen": {
+  "request": {
+   "query": "jazz",
+   "said": "play some jazz on the sonos",
+   "kind": "genre",
+   "player": "Sonos Move Derp",
+   "origin_area": "Kitchen",
+   "origin_device": "e0949788663255952ce7778975527882"
+  },
+  "status": 200,
+  "answer": {
+   "status": "dry_run",
+   "dry_run": true,
+   "action": "play",
+   "player": "the Sonos Move Derp speaker",
+   "targets": [
+    "media_player.sonos_move_derp_2"
+   ],
+   "detail": "Dry run: would play Mushroom Jazz Radio, for jazz, on the Sonos Move Derp speaker. Nothing was sent to the speaker.",
+   "would_play": {
+    "media_id": "library://radio/258",
+    "media_type": "radio",
+    "enqueue": "replace"
+   },
+   "pick": {
+    "label": "Mushroom Jazz Radio",
+    "phrase": "jazz",
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "jazz"
+    ],
+    "named": null
+   }
+  },
+  "ma_reads": [
+   [
+    "music/search",
+    {
+     "search_query": "jazz",
+     "media_types": [
+      "playlist"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "jazz",
+     "media_types": [
+      "radio"
+     ],
+     "limit": 10
+    }
+   ]
+  ]
+ },
+ "m56f1-journey-on-the-sonos-from-office": {
+  "request": {
+   "query": "Journey",
+   "said": "play journey on the sonos",
+   "media_type": "artist",
+   "kind": "named",
+   "player": "Sonos Move Derp",
+   "origin_area": "Office",
+   "origin_device": "ac6dd1f1c8cf1d229cda0f42224a2013"
+  },
+  "status": 200,
+  "answer": {
+   "status": "dry_run",
+   "dry_run": true,
+   "action": "play",
+   "player": "the Sonos Move Derp speaker",
+   "targets": [
+    "media_player.sonos_move_derp_2"
+   ],
+   "detail": "Dry run: would play the artist Journey on the Sonos Move Derp speaker. Nothing was sent to the speaker.",
+   "would_play": {
+    "media_id": "library://artist/1341",
+    "media_type": "artist",
+    "enqueue": "replace"
+   },
+   "shuffle": false,
+   "resolved": {
+    "name": "Journey",
+    "artist": null,
+    "media_type": "artist"
+   }
+  },
+  "ma_reads": [
+   [
+    "music/search",
+    {
+     "search_query": "Journey",
+     "media_types": [
+      "artist"
+     ],
+     "limit": 10
+    }
+   ]
+  ]
+ },
+ "m56f1-jazz-on-the-move-from-kitchen": {
+  "request": {
+   "query": "jazz",
+   "said": "play some jazz on the move",
+   "kind": "genre",
+   "player": "Sonos Move Derp",
+   "origin_area": "Kitchen",
+   "origin_device": "e0949788663255952ce7778975527882"
+  },
+  "status": 200,
+  "answer": {
+   "status": "dry_run",
+   "dry_run": true,
+   "action": "play",
+   "player": "the Sonos Move Derp speaker",
+   "targets": [
+    "media_player.sonos_move_derp_2"
+   ],
+   "detail": "Dry run: would play Mushroom Jazz Radio, for jazz, on the Sonos Move Derp speaker. Nothing was sent to the speaker.",
+   "would_play": {
+    "media_id": "library://radio/258",
+    "media_type": "radio",
+    "enqueue": "replace"
+   },
+   "pick": {
+    "label": "Mushroom Jazz Radio",
+    "phrase": "jazz",
+    "kind": "station",
+    "provider": "pandora",
+    "source": "search",
+    "terms": [
+     "jazz"
+    ],
+    "named": null
+   }
+  },
+  "ma_reads": [
+   [
+    "music/search",
+    {
+     "search_query": "jazz",
+     "media_types": [
+      "playlist"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "jazz",
+     "media_types": [
+      "radio"
+     ],
+     "limit": 10
+    }
+   ]
+  ]
+ },
+ "m56f1-jazz-on-the-bathroom-boombox-from-kitchen": {
+  "request": {
+   "query": "jazz",
+   "said": "play some jazz on the bathroom boombox",
+   "kind": "genre",
+   "player": "bathroom boombox",
+   "origin_area": "Kitchen",
+   "origin_device": "e0949788663255952ce7778975527882"
+  },
+  "status": 400,
+  "answer": {
+   "detail": "I don't know a speaker or room called 'bathroom boombox'. Speakers: Cameron’s MacBook Pro, Living Room Sony Bravia, SHIELD, Sonos Move Derp, Upper Shield, basement voice pe ma, kitchen voice pe ma, satellite 1 ma. Rooms with a speaker: Kitchen, Office."
+  },
+  "ma_reads": []
  }
 }

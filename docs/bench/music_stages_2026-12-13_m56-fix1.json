@@ -1,0 +1,3553 @@
+{
+ "meta": {
+  "mode": "bench",
+  "started": "2026-12-13T15:45:21+00:00",
+  "target": {
+   "pipeline": "dev shims",
+   "kronk_url": "http://localhost/dev",
+   "status_url": "http://localhost/dev/api/status",
+   "orchestrator": "kronk-orchestrator-dev-1",
+   "tool_service": "kronk-tool_service-dev-1"
+  },
+  "tool_service_health": {
+   "status": "ok",
+   "music_dry_run": true
+  },
+  "corpus": "/home/drew/git-repos/drawsmcgraw/kronk/tests/voice_corpus.jsonl",
+  "git_commit": "4afadf0",
+  "rows": 41,
+  "skipped": [],
+  "stand_in": "Text is a stand-in for the blueprint hand-off: the row's text, plus ' in the <origin.area>' when the area is set and the sentence names no player or room (the blueprint picks its phrase from the live players). No device id is attached.",
+  "no_area_room": null,
+  "ma_playing_at_start": [
+   "media_player.home_assistant_voice_0ac919_pe_01"
+  ],
+  "notes": [
+   "offsets are from the start of the dev pipeline span",
+   "no listen, transcribe, HA intent, play call, verify or playing: dry run",
+   "percentiles are nearest-rank",
+   "llm_<agent>_round_<n>: LLM calls by agent (the agent.* parent), so a coordinator call and a delegated agent's call are separate stages; llm_round_any is every LLM call."
+  ],
+  "finished": "2026-12-13T15:49:29+00:00"
+ },
+ "runs": [
+  {
+   "id": "plan-anime-pop-radio-wet",
+   "text_sent": "Play Anime Pop Radio. That's probably about it. Everything is pretty wet. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 3.72,
+   "reply": "Dry run: would play the Pandora station Anime Pop Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "8e157f8a48653627385b96bcc29adea0",
+   "rule": "direct/messy",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "Anime Pop Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "messy"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 6,
+     "ms": 1487,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2401,
+     "cached_tokens": 0,
+     "output_tokens": 100,
+     "timings": {
+      "prompt_n": 2401,
+      "prompt_ms": 697,
+      "cache_n": 0,
+      "predicted_n": 100,
+      "predicted_ms": 749,
+      "draft_n": 102,
+      "draft_n_accepted": 65
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 1506,
+     "ms": 2195
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 1525,
+     "ms": 1756,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1308,
+     "cached_tokens": 0,
+     "output_tokens": 164,
+     "timings": {
+      "prompt_n": 1308,
+      "prompt_ms": 386,
+      "cache_n": 0,
+      "predicted_n": 164,
+      "predicted_ms": 1334,
+      "draft_n": 198,
+      "draft_n_accepted": 97
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3293,
+     "ms": 407
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 3308,
+     "ms": 389
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 3308,
+     "ms": 389,
+     "n": 1,
+     "longest_ms": 389
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Anime Pop Radio",
+    "verdict": "radio"
+   }
+  },
+  {
+   "id": "inc-1108-anime-pop-transcript",
+   "text_sent": " Play Anime Pop Radio.  That's probably about it. Everything is pretty wet.  I just needed to make some space. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.84,
+   "reply": "Dry run: would play the Pandora station Anime Pop Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "00f34e6abc85a9e563727bfca4e1fe87",
+   "rule": "direct/messy",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "Anime Pop Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "messy"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 7,
+     "ms": 191,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2411,
+     "cached_tokens": 2384,
+     "output_tokens": 18,
+     "timings": {
+      "prompt_n": 27,
+      "prompt_ms": 31,
+      "cache_n": 2384,
+      "predicted_n": 18,
+      "predicted_ms": 111,
+      "draft_n": 15,
+      "draft_n_accepted": 12
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 210,
+     "ms": 1611
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 226,
+     "ms": 1567,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1308,
+     "cached_tokens": 1307,
+     "output_tokens": 212,
+     "timings": {
+      "prompt_n": 1,
+      "prompt_ms": 19,
+      "cache_n": 1307,
+      "predicted_n": 212,
+      "predicted_ms": 1502,
+      "draft_n": 219,
+      "draft_n_accepted": 138
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1796,
+     "ms": 25
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 1811,
+     "ms": 7
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1811,
+     "ms": 7,
+     "n": 1,
+     "longest_ms": 7
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Anime Pop Radio",
+    "verdict": "radio"
+   }
+  },
+  {
+   "id": "plan-orbital-station-youtube",
+   "text_sent": "Start an orbital radio station on YouTube Music. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.6,
+   "reply": "Dry run: would play the radio Orbital Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "e7304675b50fa27d2ccd1eb8e9856cea",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "Orbital"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 27,
+     "ms": 2638,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1502,
+     "cached_tokens": 0,
+     "output_tokens": 287,
+     "timings": {
+      "prompt_n": 1502,
+      "prompt_ms": 420,
+      "cache_n": 0,
+      "predicted_n": 287,
+      "predicted_ms": 2173,
+      "draft_n": 315,
+      "draft_n_accepted": 181
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2677,
+     "ms": 310
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2694,
+     "ms": 139
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2694,
+     "ms": 277,
+     "n": 4,
+     "longest_ms": 139
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2833,
+     "ms": 151,
+     "outcome": "below_threshold"
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2987,
+     "ms": 1567,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1607,
+     "cached_tokens": 1471,
+     "output_tokens": 189,
+     "timings": {
+      "prompt_n": 136,
+      "prompt_ms": 79,
+      "cache_n": 1471,
+      "predicted_n": 189,
+      "predicted_ms": 1443,
+      "draft_n": 210,
+      "draft_n_accepted": 118
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4566,
+     "ms": 18
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "resolved_name": "Orbital Radio",
+    "station": "Orbital Radio",
+    "verdict": "radio"
+   }
+  },
+  {
+   "id": "inc-1004-tell-kronk-orbital",
+   "text_sent": "Tell Kronk to start an orbital radio to play on YouTube music. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.07,
+   "reply": "I couldn't play that. I don't know a speaker or room called 'YouTube music'. Speakers: Cameron\u2019s MacBook Pro, Home Assistant Voice 0ab117, Home Assistant Voice 0ac919, Living Room Sony Bravia, Michael\u2019s MacBook Pro, SHIELD, Satellite1 d8d1bc, Sonos Move Derp, Upper Shield. Rooms with a speaker: Base",
+   "trace_id": "ffba6c83ea7dddab35112db1c86992ac",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "Orbital"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 27,
+     "ms": 1835,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1507,
+     "cached_tokens": 1488,
+     "output_tokens": 265,
+     "timings": {
+      "prompt_n": 19,
+      "prompt_ms": 28,
+      "cache_n": 1488,
+      "predicted_n": 265,
+      "predicted_ms": 1760,
+      "draft_n": 258,
+      "draft_n_accepted": 179
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1864,
+     "ms": 19
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 1883,
+     "ms": 2141,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1714,
+     "cached_tokens": 1492,
+     "output_tokens": 283,
+     "timings": {
+      "prompt_n": 222,
+      "prompt_ms": 79,
+      "cache_n": 1492,
+      "predicted_n": 283,
+      "predicted_ms": 2015,
+      "draft_n": 291,
+      "draft_n_accepted": 186
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4037,
+     "ms": 19
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span (POST /music answered 400)"
+   }
+  },
+  {
+   "id": "inc-1004-play-orbital-radio",
+   "text_sent": "Play orbital radio. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.4,
+   "reply": "Dry run: would play the Pandora station Orbital Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "df965181026e684e84ea5b648a55a3c9",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "Orbital Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 31,
+     "ms": 1227,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1497,
+     "cached_tokens": 1488,
+     "output_tokens": 167,
+     "timings": {
+      "prompt_n": 9,
+      "prompt_ms": 27,
+      "cache_n": 1488,
+      "predicted_n": 167,
+      "predicted_ms": 1154,
+      "draft_n": 171,
+      "draft_n_accepted": 110
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1283,
+     "ms": 100
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 1301,
+     "ms": 81
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1301,
+     "ms": 81,
+     "n": 1,
+     "longest_ms": 81
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Orbital Radio",
+    "verdict": "radio"
+   }
+  },
+  {
+   "id": "plan-like-massive-attack-radio",
+   "text_sent": "Like massive attack radio in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.79,
+   "reply": "I am not sure what you mean by \"massive attack radio.\" Do you want to play a specific music genre or are you looking for a news source?",
+   "trace_id": "924b16749833f92350002afea401725c",
+   "rule": "direct/default",
+   "tools": [],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "Massive Attack Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 7,
+     "ms": 2745,
+     "model": "gemma-4-e4b",
+     "phase": "synthesis",
+     "input_tokens": 2388,
+     "cached_tokens": 2379,
+     "output_tokens": 291,
+     "timings": {
+      "prompt_n": 9,
+      "prompt_ms": 28,
+      "cache_n": 2379,
+      "predicted_n": 291,
+      "predicted_ms": 2664,
+      "draft_n": 384,
+      "draft_n_accepted": 162
+     },
+     "lock_wait_ms": 0
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span (no play_music call)"
+   }
+  },
+  {
+   "id": "inc-1004-well-play-orbital",
+   "text_sent": "We'll play Orbital Radio. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.69,
+   "reply": "Dry run: would play the Pandora station Orbital Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "42848e0b80c6426af1625c72feadc82f",
+   "rule": "direct/default",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "Orbital Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 6,
+     "ms": 574,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2391,
+     "cached_tokens": 2379,
+     "output_tokens": 72,
+     "timings": {
+      "prompt_n": 12,
+      "prompt_ms": 31,
+      "cache_n": 2379,
+      "predicted_n": 72,
+      "predicted_ms": 517,
+      "draft_n": 72,
+      "draft_n_accepted": 47
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 593,
+     "ms": 1075
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 610,
+     "ms": 1023,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1307,
+     "cached_tokens": 1299,
+     "output_tokens": 141,
+     "timings": {
+      "prompt_n": 8,
+      "prompt_ms": 23,
+      "cache_n": 1299,
+      "predicted_n": 141,
+      "predicted_ms": 953,
+      "draft_n": 141,
+      "draft_n_accepted": 93
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1646,
+     "ms": 23
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 1662,
+     "ms": 5
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1662,
+     "ms": 5,
+     "n": 1,
+     "longest_ms": 5
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Orbital Radio",
+    "verdict": "radio"
+   }
+  },
+  {
+   "id": "inc-1004-french-dinner-pandora",
+   "text_sent": "Play French Dinner Radio on Pandora. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 5.91,
+   "reply": "I cannot access Pandora. However, I can play French Dinner Radio if it is available on a listed speaker.",
+   "trace_id": "ac8a52ffea3a8a57305390fe99d3203b",
+   "rule": "music/music",
+   "tools": [],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "French Dinner Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 33,
+     "ms": 2744,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1500,
+     "cached_tokens": 0,
+     "output_tokens": 297,
+     "timings": {
+      "prompt_n": 1500,
+      "prompt_ms": 418,
+      "cache_n": 0,
+      "predicted_n": 297,
+      "predicted_ms": 2284,
+      "draft_n": 324,
+      "draft_n_accepted": 188
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 2790,
+     "ms": 3093,
+     "model": "gemma-4-e4b",
+     "phase": "synthesis",
+     "input_tokens": 2464,
+     "cached_tokens": 0,
+     "output_tokens": 282,
+     "timings": {
+      "prompt_n": 2464,
+      "prompt_ms": 723,
+      "cache_n": 0,
+      "predicted_n": 282,
+      "predicted_ms": 2325,
+      "draft_n": 330,
+      "draft_n_accepted": 171
+     },
+     "lock_wait_ms": 0
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span (no play_music call)"
+   }
+  },
+  {
+   "id": "inc-1004-french-dinner",
+   "text_sent": "Play French Dinner Radio. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.29,
+   "reply": "Dry run: would play the Pandora station French Dinner Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "8c33e6be027a8d6070103e6f51edf89b",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "French Dinner Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 5,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 21,
+     "ms": 1129,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1498,
+     "cached_tokens": 1492,
+     "output_tokens": 149,
+     "timings": {
+      "prompt_n": 6,
+      "prompt_ms": 23,
+      "cache_n": 1492,
+      "predicted_n": 149,
+      "predicted_ms": 1065,
+      "draft_n": 150,
+      "draft_n_accepted": 99
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1162,
+     "ms": 112
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 1175,
+     "ms": 97
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1175,
+     "ms": 97,
+     "n": 1,
+     "longest_ms": 97
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "French Dinner Radio",
+    "verdict": "radio"
+   }
+  },
+  {
+   "id": "inc-1004-french-cafe-pandora",
+   "text_sent": "Play French Cafe Radio on Pandora. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.85,
+   "reply": "I couldn't play that. I don't know a speaker or room called 'Pandora'. Speakers: Cameron\u2019s MacBook Pro, Home Assistant Voice 0ab117, Home Assistant Voice 0ac919, Living Room Sony Bravia, Michael\u2019s MacBook Pro, SHIELD, Satellite1 d8d1bc, Sonos Move Derp, Upper Shield. Rooms with a speaker: Basement T",
+   "trace_id": "a369c72ba5441220f0600650b418210c",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "French Cafe Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 5,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 20,
+     "ms": 1963,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1500,
+     "cached_tokens": 1490,
+     "output_tokens": 291,
+     "timings": {
+      "prompt_n": 10,
+      "prompt_ms": 30,
+      "cache_n": 1490,
+      "predicted_n": 291,
+      "predicted_ms": 1910,
+      "draft_n": 267,
+      "draft_n_accepted": 201
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2000,
+     "ms": 13
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2014,
+     "ms": 2808,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1708,
+     "cached_tokens": 0,
+     "output_tokens": 288,
+     "timings": {
+      "prompt_n": 1708,
+      "prompt_ms": 506,
+      "cache_n": 0,
+      "predicted_n": 288,
+      "predicted_ms": 2261,
+      "draft_n": 321,
+      "draft_n_accepted": 180
+     },
+     "lock_wait_ms": 0
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span (POST /music answered 400)"
+   }
+  },
+  {
+   "id": "inc-0915-daisies-album-eels-ytm",
+   "text_sent": "Play the album Daisies of the Galaxy by Eels on YouTube Music. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.5,
+   "reply": "I couldn't play that. I don't know a speaker or room called 'YouTube Music'. Speakers: Cameron\u2019s MacBook Pro, Home Assistant Voice 0ab117, Home Assistant Voice 0ac919, Living Room Sony Bravia, Michael\u2019s MacBook Pro, SHIELD, Satellite1 d8d1bc, Sonos Move Derp, Upper Shield. Rooms with a speaker: Base",
+   "trace_id": "1c49c9a175879eb399cdcb201b852136",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named",
+    "name": "Daisies of the Galaxy"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 5,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 23,
+     "ms": 1922,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1508,
+     "cached_tokens": 1489,
+     "output_tokens": 267,
+     "timings": {
+      "prompt_n": 19,
+      "prompt_ms": 29,
+      "cache_n": 1489,
+      "predicted_n": 267,
+      "predicted_ms": 1853,
+      "draft_n": 273,
+      "draft_n_accepted": 176
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1958,
+     "ms": 13
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 1972,
+     "ms": 2502,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1726,
+     "cached_tokens": 1493,
+     "output_tokens": 298,
+     "timings": {
+      "prompt_n": 233,
+      "prompt_ms": 82,
+      "cache_n": 1493,
+      "predicted_n": 298,
+      "predicted_ms": 2378,
+      "draft_n": 348,
+      "draft_n_accepted": 181
+     },
+     "lock_wait_ms": 0
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span (POST /music answered 400)"
+   }
+  },
+  {
+   "id": "inc-0930-search-deep-house-ytm",
+   "text_sent": "Search for some deep house chill music on YouTube Music in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 6.91,
+   "reply": "I couldn't play that. I don't know a speaker or room called 'YouTube Music'. Speakers: Cameron\u2019s MacBook Pro, Home Assistant Voice 0ab117, Home Assistant Voice 0ac919, Living Room Sony Bravia, Michael\u2019s MacBook Pro, SHIELD, Satellite1 d8d1bc, Sonos Move Derp, Upper Shield. Rooms with a speaker: Base",
+   "trace_id": "868c19a82c831c35ff76203772b906a2",
+   "rule": "direct/default",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "genre",
+    "name": "deep house chill"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 6,
+     "ms": 2267,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2394,
+     "cached_tokens": 2379,
+     "output_tokens": 280,
+     "timings": {
+      "prompt_n": 15,
+      "prompt_ms": 41,
+      "cache_n": 2379,
+      "predicted_n": 280,
+      "predicted_ms": 2170,
+      "draft_n": 309,
+      "draft_n_accepted": 176
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 2289,
+     "ms": 4600
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 2306,
+     "ms": 1687,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1311,
+     "cached_tokens": 0,
+     "output_tokens": 160,
+     "timings": {
+      "prompt_n": 1311,
+      "prompt_ms": 391,
+      "cache_n": 0,
+      "predicted_n": 160,
+      "predicted_ms": 1251,
+      "draft_n": 177,
+      "draft_n_accepted": 100
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4006,
+     "ms": 17
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 4023,
+     "ms": 2853,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1518,
+     "cached_tokens": 1282,
+     "output_tokens": 287,
+     "timings": {
+      "prompt_n": 236,
+      "prompt_ms": 115,
+      "cache_n": 1282,
+      "predicted_n": 287,
+      "predicted_ms": 2701,
+      "draft_n": 384,
+      "draft_n_accepted": 158
+     },
+     "lock_wait_ms": 0
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span (POST /music answered 400)"
+   }
+  },
+  {
+   "id": "inc-1021-ninetys-no-verb",
+   "text_sent": "90s, 2000s, and today's hits radio in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 5.18,
+   "reply": "Dry run: would play 90s, 2000s, Today's Hits Radio, for 90s hits, on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "310016ed8de9d7e0fb91efe557e7755a",
+   "rule": "direct/default",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "90s, 2000s, Today's Hits Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 4,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 5,
+     "ms": 2779,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2401,
+     "cached_tokens": 2379,
+     "output_tokens": 323,
+     "timings": {
+      "prompt_n": 22,
+      "prompt_ms": 30,
+      "cache_n": 2379,
+      "predicted_n": 323,
+      "predicted_ms": 2699,
+      "draft_n": 378,
+      "draft_n_accepted": 196
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 2796,
+     "ms": 2369
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 2810,
+     "ms": 1943,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1312,
+     "cached_tokens": 0,
+     "output_tokens": 204,
+     "timings": {
+      "prompt_n": 1312,
+      "prompt_ms": 395,
+      "cache_n": 0,
+      "predicted_n": 204,
+      "predicted_ms": 1510,
+      "draft_n": 222,
+      "draft_n_accepted": 129
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4765,
+     "ms": 399
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 4778,
+     "ms": 383,
+     "outcome": "picks"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 4799,
+     "ms": 361,
+     "n": 2,
+     "longest_ms": 361
+    }
+   ],
+   "verdict": {
+    "media_type": "genre",
+    "pick": {
+     "kind": "station",
+     "provider": "pandora"
+    },
+    "verdict": "genre"
+   }
+  },
+  {
+   "id": "inc-1021-ninetys-from-pandora",
+   "text_sent": "Play 90s, 2000s, Today's Hits, radio from Pandora. in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 2.87,
+   "reply": "Dry run: would play the Pandora station 90s, 2000s, Today's Hits Radio on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "37f10f3ca1c407fbb55e8cf93b1923c1",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "90s, 2000s, Today's Hits Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 29,
+     "ms": 2656,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1515,
+     "cached_tokens": 0,
+     "output_tokens": 287,
+     "timings": {
+      "prompt_n": 1515,
+      "prompt_ms": 421,
+      "cache_n": 0,
+      "predicted_n": 287,
+      "predicted_ms": 2184,
+      "draft_n": 300,
+      "draft_n_accepted": 186
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2697,
+     "ms": 155
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2713,
+     "ms": 137
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2713,
+     "ms": 137,
+     "n": 1,
+     "longest_ms": 137
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "90s, 2000s, Today's Hits Radio",
+    "verdict": "radio"
+   }
+  },
+  {
+   "id": "inc-1021-woodstock-from-pandora",
+   "text_sent": "Play Woodstock Radio from Pandora. in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 6.67,
+   "reply": "Dry run: would play the Pandora station Sounds of Woodstock Radio on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "db6cb4ede634086eb509c0a0114560f5",
+   "rule": "music/music",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "Woodstock Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 25,
+     "ms": 2191,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1499,
+     "cached_tokens": 1489,
+     "output_tokens": 275,
+     "timings": {
+      "prompt_n": 10,
+      "prompt_ms": 31,
+      "cache_n": 1489,
+      "predicted_n": 275,
+      "predicted_ms": 2138,
+      "draft_n": 312,
+      "draft_n_accepted": 170
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 2234,
+     "ms": 3100,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2462,
+     "cached_tokens": 0,
+     "output_tokens": 249,
+     "timings": {
+      "prompt_n": 2462,
+      "prompt_ms": 709,
+      "cache_n": 0,
+      "predicted_n": 249,
+      "predicted_ms": 2341,
+      "draft_n": 330,
+      "draft_n_accepted": 138
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 5346,
+     "ms": 1308
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 5364,
+     "ms": 1130,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1307,
+     "cached_tokens": 0,
+     "output_tokens": 101,
+     "timings": {
+      "prompt_n": 1307,
+      "prompt_ms": 385,
+      "cache_n": 0,
+      "predicted_n": 101,
+      "predicted_ms": 698,
+      "draft_n": 99,
+      "draft_n_accepted": 67
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 6506,
+     "ms": 147
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 6522,
+     "ms": 130
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 6522,
+     "ms": 130,
+     "n": 1,
+     "longest_ms": 130
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Sounds of Woodstock Radio",
+    "verdict": "radio"
+   }
+  },
+  {
+   "id": "inc-1101-ask-kronk-groove-armada-radio",
+   "text_sent": " Ask Kronk to play Groove Armada Radio on Pandora. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 6.33,
+   "reply": "I couldn't play that. I don't know a speaker or room called 'Pandora'. Speakers: Cameron\u2019s MacBook Pro, Home Assistant Voice 0ab117, Home Assistant Voice 0ac919, Living Room Sony Bravia, Michael\u2019s MacBook Pro, SHIELD, Satellite1 d8d1bc, Sonos Move Derp, Upper Shield. Rooms with a speaker: Basement T",
+   "trace_id": "db121e8152e3663fc50a619069941fda",
+   "rule": "direct/lead_in",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "Groove Armada Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "lead_in"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 7,
+     "ms": 1296,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2391,
+     "cached_tokens": 0,
+     "output_tokens": 67,
+     "timings": {
+      "prompt_n": 2391,
+      "prompt_ms": 677,
+      "cache_n": 0,
+      "predicted_n": 67,
+      "predicted_ms": 567,
+      "draft_n": 78,
+      "draft_n_accepted": 41
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 1316,
+     "ms": 5000
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 1334,
+     "ms": 2506,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1310,
+     "cached_tokens": 0,
+     "output_tokens": 273,
+     "timings": {
+      "prompt_n": 1310,
+      "prompt_ms": 383,
+      "cache_n": 0,
+      "predicted_n": 273,
+      "predicted_ms": 2074,
+      "draft_n": 297,
+      "draft_n_accepted": 173
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3853,
+     "ms": 18
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 3870,
+     "ms": 2434,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1519,
+     "cached_tokens": 1282,
+     "output_tokens": 289,
+     "timings": {
+      "prompt_n": 237,
+      "prompt_ms": 100,
+      "cache_n": 1282,
+      "predicted_n": 289,
+      "predicted_ms": 2295,
+      "draft_n": 336,
+      "draft_n_accepted": 176
+     },
+     "lock_wait_ms": 0
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span (POST /music answered 400)"
+   }
+  },
+  {
+   "id": "inc-1107-ask-kronk-ask-home-french-dinner",
+   "text_sent": " Ask Kronk to ask the home agent to play French Dinner Radio from Pandora. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.38,
+   "reply": "Dry run: would play the Pandora station French Dinner Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "e6f4dc6f5d7743f2bc60f9c26eea7e69",
+   "rule": "direct/lead_in",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "French Dinner Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 5,
+     "ms": 0,
+     "rule": "lead_in"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 6,
+     "ms": 2228,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2396,
+     "cached_tokens": 2379,
+     "output_tokens": 279,
+     "timings": {
+      "prompt_n": 17,
+      "prompt_ms": 28,
+      "cache_n": 2379,
+      "predicted_n": 279,
+      "predicted_ms": 2148,
+      "draft_n": 312,
+      "draft_n_accepted": 174
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 2236,
+     "ms": 2122
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 2252,
+     "ms": 2072,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1310,
+     "cached_tokens": 1299,
+     "output_tokens": 288,
+     "timings": {
+      "prompt_n": 11,
+      "prompt_ms": 26,
+      "cache_n": 1299,
+      "predicted_n": 288,
+      "predicted_ms": 2002,
+      "draft_n": 291,
+      "draft_n_accepted": 190
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4337,
+     "ms": 21
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 4352,
+     "ms": 4
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 4352,
+     "ms": 4,
+     "n": 1,
+     "longest_ms": 4
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "French Dinner Radio",
+    "verdict": "radio"
+   }
+  },
+  {
+   "id": "m19-find-deep-house-and-play-it",
+   "text_sent": "ask Kronk to find some deep house music and play it in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 2.07,
+   "reply": "Dry run: would play Gelka, for deep house, on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "0859e760ad96a7ef37ad50d99297ff9a",
+   "rule": "direct/lead_in",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "genre",
+    "name": "deep house"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 5,
+     "ms": 0,
+     "rule": "lead_in"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 5,
+     "ms": 1001,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2392,
+     "cached_tokens": 2379,
+     "output_tokens": 110,
+     "timings": {
+      "prompt_n": 13,
+      "prompt_ms": 27,
+      "cache_n": 2379,
+      "predicted_n": 110,
+      "predicted_ms": 931,
+      "draft_n": 135,
+      "draft_n_accepted": 65
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 1018,
+     "ms": 1042
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 1033,
+     "ms": 972,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1308,
+     "cached_tokens": 1299,
+     "output_tokens": 123,
+     "timings": {
+      "prompt_n": 9,
+      "prompt_ms": 26,
+      "cache_n": 1299,
+      "predicted_n": 123,
+      "predicted_ms": 911,
+      "draft_n": 135,
+      "draft_n_accepted": 77
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2017,
+     "ms": 43
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 2035,
+     "ms": 24,
+     "outcome": "picks"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2048,
+     "ms": 10,
+     "n": 2,
+     "longest_ms": 10
+    }
+   ],
+   "verdict": {
+    "media_type": "genre",
+    "pick": {
+     "kind": "artist",
+     "provider": "pandora"
+    },
+    "verdict": "genre"
+   }
+  },
+  {
+   "id": "m19-ask-kronk-to-play-some-jazz",
+   "text_sent": "ask Kronk to play some jazz in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 1.77,
+   "reply": "Dry run: would play MF DOOM, for jazz, on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "dc00930c6c78a1b03e75826c7b4dab69",
+   "rule": "direct/lead_in",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "genre",
+    "name": "jazz"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "lead_in"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 7,
+     "ms": 615,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2387,
+     "cached_tokens": 2379,
+     "output_tokens": 67,
+     "timings": {
+      "prompt_n": 8,
+      "prompt_ms": 24,
+      "cache_n": 2379,
+      "predicted_n": 67,
+      "predicted_ms": 540,
+      "draft_n": 78,
+      "draft_n_accepted": 40
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 635,
+     "ms": 1114
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 652,
+     "ms": 1029,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1307,
+     "cached_tokens": 1300,
+     "output_tokens": 142,
+     "timings": {
+      "prompt_n": 7,
+      "prompt_ms": 22,
+      "cache_n": 1300,
+      "predicted_n": 142,
+      "predicted_ms": 966,
+      "draft_n": 141,
+      "draft_n_accepted": 94
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1694,
+     "ms": 55
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 1711,
+     "ms": 36,
+     "outcome": "picks"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1730,
+     "ms": 15,
+     "n": 2,
+     "longest_ms": 15
+    }
+   ],
+   "verdict": {
+    "media_type": "genre",
+    "pick": {
+     "kind": "artist",
+     "provider": "pandora"
+    },
+    "verdict": "genre"
+   }
+  },
+  {
+   "id": "m14-over-word-limit",
+   "text_sent": "Play Anime Pop Radio that's probably about it everything is pretty wet I just needed to make some space okay so yeah in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.78,
+   "reply": "Dry run: would play the Pandora station Anime Pop Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "4861bc41815e52fd94ecf9a60b6e01ee",
+   "rule": "direct/messy",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "Anime Pop Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 4,
+     "ms": 0,
+     "rule": "messy"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 5,
+     "ms": 1871,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2408,
+     "cached_tokens": 2379,
+     "output_tokens": 233,
+     "timings": {
+      "prompt_n": 29,
+      "prompt_ms": 30,
+      "cache_n": 2379,
+      "predicted_n": 233,
+      "predicted_ms": 1797,
+      "draft_n": 264,
+      "draft_n_accepted": 144
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 1881,
+     "ms": 882
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 1895,
+     "ms": 836,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1308,
+     "cached_tokens": 1299,
+     "output_tokens": 111,
+     "timings": {
+      "prompt_n": 9,
+      "prompt_ms": 27,
+      "cache_n": 1299,
+      "predicted_n": 111,
+      "predicted_ms": 771,
+      "draft_n": 111,
+      "draft_n_accepted": 73
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2744,
+     "ms": 19
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2757,
+     "ms": 4
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2757,
+     "ms": 4,
+     "n": 1,
+     "longest_ms": 4
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Anime Pop Radio",
+    "verdict": "radio"
+   }
+  },
+  {
+   "id": "m14-lookalike-mr-brightside",
+   "text_sent": "Play Mr. Brightside in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 1.82,
+   "reply": "Dry run: would play the artist Mr. Brightside on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "b6966cf9017356b5a882fa107737df08",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named",
+    "name": "Mr. Brightside"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 26,
+     "ms": 1695,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1498,
+     "cached_tokens": 0,
+     "output_tokens": 162,
+     "timings": {
+      "prompt_n": 1498,
+      "prompt_ms": 416,
+      "cache_n": 0,
+      "predicted_n": 162,
+      "predicted_ms": 1236,
+      "draft_n": 171,
+      "draft_n_accepted": 104
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1746,
+     "ms": 52
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 1763,
+     "ms": 9,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1773,
+     "ms": 23,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1773,
+     "ms": 21,
+     "n": 4,
+     "longest_ms": 20
+    }
+   ],
+   "verdict": {
+    "media_type": "artist",
+    "resolved_name": "Mr. Brightside",
+    "verdict": "artist_only"
+   }
+  },
+  {
+   "id": "m14-lookalike-st-vincent-radio",
+   "text_sent": "Play St. Vincent radio in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 3.27,
+   "reply": "I couldn't play that. I couldn't find a station called St. Vincent radio in Music Assistant. The closest I found was The Avalanches Radio.",
+   "trace_id": "4c4820a0f9fc395d4beb54627f5a869a",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "St. Vincent Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 25,
+     "ms": 2473,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1498,
+     "cached_tokens": 1489,
+     "output_tokens": 285,
+     "timings": {
+      "prompt_n": 9,
+      "prompt_ms": 31,
+      "cache_n": 1489,
+      "predicted_n": 285,
+      "predicted_ms": 2418,
+      "draft_n": 351,
+      "draft_n_accepted": 167
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2510,
+     "ms": 738
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2524,
+     "ms": 354
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2524,
+     "ms": 714,
+     "n": 4,
+     "longest_ms": 354
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2878,
+     "ms": 369,
+     "outcome": "below_threshold"
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span (POST /music answered 502)"
+   }
+  },
+  {
+   "id": "m14-lookalike-rem",
+   "text_sent": "Play R.E.M. in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 2.74,
+   "reply": "Dry run: would play the artist R.E.M. on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "62f2923cce24f5bfe1bde96937f59e51",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "artist",
+    "kind": "named",
+    "name": "R.E.M."
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 5,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 19,
+     "ms": 2675,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1500,
+     "cached_tokens": 1489,
+     "output_tokens": 298,
+     "timings": {
+      "prompt_n": 11,
+      "prompt_ms": 30,
+      "cache_n": 1489,
+      "predicted_n": 298,
+      "predicted_ms": 2621,
+      "draft_n": 384,
+      "draft_n_accepted": 169
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2706,
+     "ms": 21
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2718,
+     "ms": 7,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2718,
+     "ms": 6,
+     "n": 1,
+     "longest_ms": 6
+    }
+   ],
+   "verdict": {
+    "media_type": "artist",
+    "resolved_name": "R.E.M.",
+    "verdict": "artist_only"
+   }
+  },
+  {
+   "id": "m14-lookalike-dr-dre",
+   "text_sent": "play Dr. Dre in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 1.03,
+   "reply": "Dry run: would play the artist Dr. Dre on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "b0965070da2a6fbd29d5df48ade224b2",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "artist",
+    "kind": "named",
+    "name": "Dr. Dre"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 5,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 19,
+     "ms": 961,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1497,
+     "cached_tokens": 1488,
+     "output_tokens": 141,
+     "timings": {
+      "prompt_n": 9,
+      "prompt_ms": 30,
+      "cache_n": 1488,
+      "predicted_n": 141,
+      "predicted_ms": 913,
+      "draft_n": 129,
+      "draft_n_accepted": 97
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 992,
+     "ms": 18
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1004,
+     "ms": 6,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1004,
+     "ms": 5,
+     "n": 1,
+     "longest_ms": 5
+    }
+   ],
+   "verdict": {
+    "media_type": "artist",
+    "resolved_name": "Dr. Dre",
+    "verdict": "artist_only"
+   }
+  },
+  {
+   "id": "m14-lookalike-u2",
+   "text_sent": "Play U2. in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 3.1,
+   "reply": "Dry run: would play the artist U2 on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "ed06caa487ac6bff7d4788b3188ac957",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "artist",
+    "kind": "named",
+    "name": "U2"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 5,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 19,
+     "ms": 2529,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1497,
+     "cached_tokens": 722,
+     "output_tokens": 282,
+     "timings": {
+      "prompt_n": 775,
+      "prompt_ms": 252,
+      "cache_n": 722,
+      "predicted_n": 282,
+      "predicted_ms": 2245,
+      "draft_n": 324,
+      "draft_n_accepted": 174
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2559,
+     "ms": 528
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 2572,
+     "ms": 7,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2579,
+     "ms": 506,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2579,
+     "ms": 504,
+     "n": 4,
+     "longest_ms": 504
+    }
+   ],
+   "verdict": {
+    "media_type": "artist",
+    "resolved_name": "U2",
+    "verdict": "artist_only"
+   }
+  },
+  {
+   "id": "m14-lookalike-mambo-no-5",
+   "text_sent": "Play Mambo No. 5 by Lou Bega in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 1.25,
+   "reply": "Dry run: would play the track Mambo No. 5 (a Little Bit of...) by Lou Bega on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "4df41d22579f9a4aa22bb948cfa2ba1d",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named",
+    "name": "Mambo No. 5"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 5,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 19,
+     "ms": 1172,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1504,
+     "cached_tokens": 1489,
+     "output_tokens": 191,
+     "timings": {
+      "prompt_n": 15,
+      "prompt_ms": 29,
+      "cache_n": 1489,
+      "predicted_n": 191,
+      "predicted_ms": 1123,
+      "draft_n": 162,
+      "draft_n_accepted": 136
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1203,
+     "ms": 31
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1214,
+     "ms": 17,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1214,
+     "ms": 13,
+     "n": 2,
+     "longest_ms": 13
+    }
+   ],
+   "verdict": {
+    "media_type": "track",
+    "resolved_name": "Mambo No. 5 (a Little Bit of...)",
+    "resolved_artist": "Lou Bega",
+    "verdict": "artist_only"
+   }
+  },
+  {
+   "id": "m14-lookalike-ellipsis",
+   "text_sent": "Play... Anime Pop Radio in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 1.16,
+   "reply": "Dry run: would play the Pandora station Anime Pop Radio on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "2144698084e79687d33bac0e742cd736",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "Anime Pop Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 24,
+     "ms": 1070,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1498,
+     "cached_tokens": 1489,
+     "output_tokens": 145,
+     "timings": {
+      "prompt_n": 9,
+      "prompt_ms": 30,
+      "cache_n": 1489,
+      "predicted_n": 145,
+      "predicted_ms": 1018,
+      "draft_n": 135,
+      "draft_n_accepted": 99
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1119,
+     "ms": 24
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 1135,
+     "ms": 6
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1135,
+     "ms": 6,
+     "n": 1,
+     "longest_ms": 6
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Anime Pop Radio",
+    "verdict": "radio"
+   }
+  },
+  {
+   "id": "m14-lookalike-panic-at-the-disco",
+   "text_sent": "Play Panic! at the Disco in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 1.27,
+   "reply": "Dry run: would play the artist Panic! At The Disco on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "34acc168530b3761cfaf3b03b8275327",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "artist",
+    "kind": "named",
+    "name": "Panic! at the Disco"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 4,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 18,
+     "ms": 1185,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1499,
+     "cached_tokens": 1489,
+     "output_tokens": 152,
+     "timings": {
+      "prompt_n": 10,
+      "prompt_ms": 30,
+      "cache_n": 1489,
+      "predicted_n": 152,
+      "predicted_ms": 1136,
+      "draft_n": 162,
+      "draft_n_accepted": 98
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1215,
+     "ms": 44
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 1227,
+     "ms": 7,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1234,
+     "ms": 24,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1234,
+     "ms": 18,
+     "n": 4,
+     "longest_ms": 17
+    }
+   ],
+   "verdict": {
+    "media_type": "artist",
+    "resolved_name": "Panic! At The Disco",
+    "verdict": "artist_only"
+   }
+  },
+  {
+   "id": "m11-handcuffed-in-mississippi-radio",
+   "text_sent": "Play Handcuffed To A Fence In Mississippi Radio in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 1.66,
+   "reply": "Dry run: would play the Pandora station Handcuffed To A Fence In Mississippi Radio on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "0454e7dc23fc65add17572245aef5e25",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named",
+    "name": "Handcuffed To A Fence In Mississippi Radio"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 4,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 18,
+     "ms": 1235,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1503,
+     "cached_tokens": 1489,
+     "output_tokens": 181,
+     "timings": {
+      "prompt_n": 14,
+      "prompt_ms": 28,
+      "cache_n": 1489,
+      "predicted_n": 181,
+      "predicted_ms": 1188,
+      "draft_n": 171,
+      "draft_n_accepted": 123
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1265,
+     "ms": 382
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 1278,
+     "ms": 368
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1278,
+     "ms": 368,
+     "n": 1,
+     "longest_ms": 368
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Handcuffed To A Fence In Mississippi Radio",
+    "verdict": "radio"
+   }
+  },
+  {
+   "id": "inc-1119-get-a-grit-aerosmith-basement",
+   "text_sent": "Play the album Get a Grit by Aerosmith. in the Basement Theater",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Basement Theater",
+   "latency_s": 1.43,
+   "reply": "Dry run: would play the album Get A Grip by Aerosmith on the Basement Theater speaker. Nothing was sent to the speaker.",
+   "trace_id": "5fd4891efc622ce54b41ddfd9a862c68",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named",
+    "name": "Get a Grip"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 4,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 18,
+     "ms": 1330,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1504,
+     "cached_tokens": 709,
+     "output_tokens": 165,
+     "timings": {
+      "prompt_n": 795,
+      "prompt_ms": 252,
+      "cache_n": 709,
+      "predicted_n": 165,
+      "predicted_ms": 1045,
+      "draft_n": 150,
+      "draft_n_accepted": 114
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1360,
+     "ms": 60
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1373,
+     "ms": 45,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1373,
+     "ms": 28,
+     "n": 3,
+     "longest_ms": 14
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "Get A Grip",
+    "resolved_artist": "Aerosmith",
+    "verdict": "artist_only"
+   }
+  },
+  {
+   "id": "inc-1121-fatboy-slim-heard-as-two-sentences",
+   "text_sent": "Play right here, right now, bud.  That boy's slow. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.24,
+   "reply": "I couldn't play that. I don't know a speaker or room called 'right here'. Speakers: Cameron\u2019s MacBook Pro, Home Assistant Voice 0ab117, Home Assistant Voice 0ac919, Living Room Sony Bravia, Michael\u2019s MacBook Pro, SHIELD, Satellite1 d8d1bc, Sonos Move Derp, Upper Shield. Rooms with a speaker: Basemen",
+   "trace_id": "34dec6c45240561d2a13aa337179119e",
+   "rule": "direct/messy",
+   "tools": [
+    "coordinator:ask_home",
+    "home:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named",
+    "name": "Right Here, Right Now"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 8,
+     "ms": 0,
+     "rule": "messy"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 8,
+     "ms": 1876,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2400,
+     "cached_tokens": 0,
+     "output_tokens": 121,
+     "timings": {
+      "prompt_n": 2400,
+      "prompt_ms": 679,
+      "cache_n": 0,
+      "predicted_n": 121,
+      "predicted_ms": 1142,
+      "draft_n": 159,
+      "draft_n_accepted": 68
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_home",
+     "start_ms": 1897,
+     "ms": 2323
+    },
+    {
+     "stage": "llm_home_round_1",
+     "start_ms": 1908,
+     "ms": 2293,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 3986,
+     "cached_tokens": 0,
+     "output_tokens": 130,
+     "timings": {
+      "prompt_n": 3986,
+      "prompt_ms": 1151,
+      "cache_n": 0,
+      "predicted_n": 130,
+      "predicted_ms": 1078,
+      "draft_n": 138,
+      "draft_n_accepted": 83
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4203,
+     "ms": 18
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span (POST /music answered 400)"
+   }
+  },
+  {
+   "id": "inc-1128-spirit-on-the-water-kitchen",
+   "text_sent": "Play the song Spirit on the Water by Bob Dylan. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.42,
+   "reply": "Dry run: would play the track Spirit On The Water by Bob Dylan on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "1b562b32c132178fe22cac3ce708abde",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named",
+    "name": "Spirit on the Water"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 8,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 30,
+     "ms": 2318,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1504,
+     "cached_tokens": 0,
+     "output_tokens": 237,
+     "timings": {
+      "prompt_n": 1504,
+      "prompt_ms": 415,
+      "cache_n": 0,
+      "predicted_n": 237,
+      "predicted_ms": 1845,
+      "draft_n": 255,
+      "draft_n_accepted": 151
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2361,
+     "ms": 40
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2376,
+     "ms": 22,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2376,
+     "ms": 18,
+     "n": 2,
+     "longest_ms": 18
+    }
+   ],
+   "verdict": {
+    "media_type": "track",
+    "resolved_name": "Spirit On The Water",
+    "resolved_artist": "Bob Dylan",
+    "verdict": "title_or_album"
+   }
+  },
+  {
+   "id": "inc-1129-search-ytm-chill-hop",
+   "text_sent": "Search YouTube Music for some chill hop. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 3.41,
+   "reply": "Dry run: would play Chill hop, for chill hop, on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "f176f7eedbe79faac936c7e3acca3073",
+   "rule": "direct/default",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "genre",
+    "name": "chill hop",
+    "pick": {
+     "kind": "playlist",
+     "provider": "ytmusic"
+    }
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 7,
+     "ms": 2131,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2392,
+     "cached_tokens": 2379,
+     "output_tokens": 228,
+     "timings": {
+      "prompt_n": 13,
+      "prompt_ms": 29,
+      "cache_n": 2379,
+      "predicted_n": 228,
+      "predicted_ms": 2047,
+      "draft_n": 288,
+      "draft_n_accepted": 131
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 2141,
+     "ms": 1253
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 2157,
+     "ms": 1089,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1306,
+     "cached_tokens": 0,
+     "output_tokens": 93,
+     "timings": {
+      "prompt_n": 1306,
+      "prompt_ms": 379,
+      "cache_n": 0,
+      "predicted_n": 93,
+      "predicted_ms": 670,
+      "draft_n": 96,
+      "draft_n_accepted": 60
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3258,
+     "ms": 136
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 3274,
+     "ms": 117,
+     "outcome": "picks"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 3292,
+     "ms": 98,
+     "n": 2,
+     "longest_ms": 98
+    }
+   ],
+   "verdict": {
+    "media_type": "genre",
+    "pick": {
+     "kind": "playlist",
+     "provider": "ytmusic"
+    },
+    "pick_expected": {
+     "kind": "playlist",
+     "provider": "ytmusic"
+    },
+    "pick_ok": true,
+    "verdict": "genre"
+   }
+  },
+  {
+   "id": "inc-1129-search-ytm-lofi-chill-hop-radio",
+   "text_sent": "Search YouTube music for some lo-fi chill hop and start a radio station based on that. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.02,
+   "reply": "Dry run: would play Lo-fi Chillhop, for lo fi chill hop, on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "e3e51f5fc5f784dd41c0e63970731371",
+   "rule": "direct/default",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "genre",
+    "name": "lo-fi chill hop",
+    "pick": {
+     "kind": "playlist",
+     "provider": "ytmusic"
+    }
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 5,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 5,
+     "ms": 2409,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2403,
+     "cached_tokens": 2381,
+     "output_tokens": 291,
+     "timings": {
+      "prompt_n": 22,
+      "prompt_ms": 29,
+      "cache_n": 2381,
+      "predicted_n": 291,
+      "predicted_ms": 2331,
+      "draft_n": 333,
+      "draft_n_accepted": 179
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 2426,
+     "ms": 1581
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 2442,
+     "ms": 1456,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1322,
+     "cached_tokens": 1299,
+     "output_tokens": 198,
+     "timings": {
+      "prompt_n": 23,
+      "prompt_ms": 28,
+      "cache_n": 1299,
+      "predicted_n": 198,
+      "predicted_ms": 1387,
+      "draft_n": 201,
+      "draft_n_accepted": 130
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3900,
+     "ms": 107
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 3916,
+     "ms": 89,
+     "outcome": "picks"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 3934,
+     "ms": 70,
+     "n": 2,
+     "longest_ms": 70
+    }
+   ],
+   "verdict": {
+    "media_type": "genre",
+    "pick": {
+     "kind": "playlist",
+     "provider": "ytmusic"
+    },
+    "pick_expected": {
+     "kind": "playlist",
+     "provider": "ytmusic"
+    },
+    "pick_ok": true,
+    "verdict": "genre"
+   }
+  },
+  {
+   "id": "inc-1108-play-some-anime-pop",
+   "text_sent": "play some anime pop in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.2,
+   "reply": "Dry run: would play Anime Pop Radio, for anime pop, on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "0f1e8cdd5f058f8d2509b566a97eed21",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "genre",
+    "name": "anime pop",
+    "pick": {
+     "kind": "station",
+     "provider": "pandora"
+    }
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 5,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 20,
+     "ms": 2040,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1497,
+     "cached_tokens": 1488,
+     "output_tokens": 287,
+     "timings": {
+      "prompt_n": 9,
+      "prompt_ms": 27,
+      "cache_n": 1488,
+      "predicted_n": 287,
+      "predicted_ms": 1974,
+      "draft_n": 294,
+      "draft_n_accepted": 188
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2079,
+     "ms": 104
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 2092,
+     "ms": 89,
+     "outcome": "picks"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2104,
+     "ms": 75,
+     "n": 2,
+     "longest_ms": 75
+    }
+   ],
+   "verdict": {
+    "media_type": "genre",
+    "pick": {
+     "kind": "station",
+     "provider": "pandora"
+    },
+    "pick_expected": {
+     "kind": "station",
+     "provider": "pandora"
+    },
+    "pick_ok": true,
+    "verdict": "genre"
+   }
+  },
+  {
+   "id": "inc-1204-sea-monster-album-office",
+   "text_sent": "Play the album Sea Monster by Joey Pecoraro. in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 0.71,
+   "reply": "Dry run: would play the album Sea Monster by Joey Pecoraro on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "2aef6229361696ff089a6ce40982566d",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named",
+    "name": "Sea Monster"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 4,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 18,
+     "ms": 636,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1504,
+     "cached_tokens": 0,
+     "output_tokens": 33,
+     "timings": {
+      "prompt_n": 1504,
+      "prompt_ms": 433,
+      "cache_n": 0,
+      "predicted_n": 33,
+      "predicted_ms": 167,
+      "draft_n": 24,
+      "draft_n_accepted": 24
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 666,
+     "ms": 31
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 679,
+     "ms": 17,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 679,
+     "ms": 14,
+     "n": 2,
+     "longest_ms": 14
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "Sea Monster",
+    "resolved_artist": "Joey Pecoraro",
+    "verdict": "title_or_album"
+   }
+  },
+  {
+   "id": "inc-1207-day-before-on-sonos-move-dirt",
+   "text_sent": "Play the album The Day Before by DJ Day on Sonos Move Dirt. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.71,
+   "reply": "Dry run: would play the album The Day Before by DJ Day on the Sonos Move Derp speaker. Nothing was sent to the speaker.",
+   "trace_id": "a9271a2cb71fa2c4d770d6fa67003656",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named",
+    "name": "The Day Before"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 23,
+     "ms": 1606,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1507,
+     "cached_tokens": 709,
+     "output_tokens": 194,
+     "timings": {
+      "prompt_n": 798,
+      "prompt_ms": 250,
+      "cache_n": 709,
+      "predicted_n": 194,
+      "predicted_ms": 1320,
+      "draft_n": 192,
+      "draft_n_accepted": 130
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1654,
+     "ms": 33
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1666,
+     "ms": 19,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1666,
+     "ms": 15,
+     "n": 2,
+     "longest_ms": 15
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "The Day Before",
+    "resolved_artist": "DJ Day",
+    "verdict": "title_or_album"
+   }
+  },
+  {
+   "id": "m56f1-jazz-on-the-sonos-from-kitchen",
+   "text_sent": "play some jazz on the sonos in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.26,
+   "reply": "Dry run: would play Kruder & Dorfmeister Radio, for jazz, on the Sonos Move Derp speaker. Nothing was sent to the speaker.",
+   "trace_id": "15fb65e825163975ffe13481b79ff46d",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "genre",
+    "name": "jazz"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 4,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 18,
+     "ms": 2172,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1500,
+     "cached_tokens": 1488,
+     "output_tokens": 290,
+     "timings": {
+      "prompt_n": 12,
+      "prompt_ms": 29,
+      "cache_n": 1488,
+      "predicted_n": 290,
+      "predicted_ms": 2119,
+      "draft_n": 303,
+      "draft_n_accepted": 188
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2192,
+     "ms": 50
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 2208,
+     "ms": 32,
+     "outcome": "picks"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2230,
+     "ms": 10,
+     "n": 2,
+     "longest_ms": 10
+    }
+   ],
+   "verdict": {
+    "media_type": "genre",
+    "pick": {
+     "kind": "station",
+     "provider": "pandora"
+    },
+    "verdict": "genre"
+   }
+  },
+  {
+   "id": "m56f1-journey-on-the-sonos-from-office",
+   "text_sent": "play journey on the sonos in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 2.46,
+   "reply": "Dry run: would play the artist Journey on the Sonos Move Derp speaker. Nothing was sent to the speaker.",
+   "trace_id": "6cbb60490f5b42d75e2253c40e5de42e",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "artist",
+    "kind": "named",
+    "name": "Journey"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 25,
+     "ms": 2338,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1499,
+     "cached_tokens": 1488,
+     "output_tokens": 290,
+     "timings": {
+      "prompt_n": 11,
+      "prompt_ms": 28,
+      "cache_n": 1488,
+      "predicted_n": 290,
+      "predicted_ms": 2263,
+      "draft_n": 333,
+      "draft_n_accepted": 178
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2388,
+     "ms": 58
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 2404,
+     "ms": 11,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2415,
+     "ms": 29,
+     "outcome": "winner"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2415,
+     "ms": 23,
+     "n": 4,
+     "longest_ms": 23
+    }
+   ],
+   "verdict": {
+    "media_type": "artist",
+    "resolved_name": "Journey",
+    "verdict": "artist_only"
+   }
+  },
+  {
+   "id": "m56f1-jazz-on-the-move-from-kitchen",
+   "text_sent": "play some jazz on the move in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.52,
+   "reply": "Dry run: would play Kruder & Dorfmeister Radio, for jazz, on the Sonos Move Derp speaker. Nothing was sent to the speaker.",
+   "trace_id": "3fa05bdb6019216660c8eb906d21f532",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "genre",
+    "name": "jazz"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 25,
+     "ms": 1416,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1499,
+     "cached_tokens": 1493,
+     "output_tokens": 167,
+     "timings": {
+      "prompt_n": 6,
+      "prompt_ms": 22,
+      "cache_n": 1493,
+      "predicted_n": 167,
+      "predicted_ms": 1344,
+      "draft_n": 201,
+      "draft_n_accepted": 99
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1452,
+     "ms": 48
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 1468,
+     "ms": 31,
+     "outcome": "picks"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1490,
+     "ms": 8,
+     "n": 2,
+     "longest_ms": 8
+    }
+   ],
+   "verdict": {
+    "media_type": "genre",
+    "pick": {
+     "kind": "station",
+     "provider": "pandora"
+    },
+    "verdict": "genre"
+   }
+  },
+  {
+   "id": "m56f1-jazz-on-the-bathroom-boombox-from-kitchen",
+   "text_sent": "play some jazz on the bathroom boombox in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 3.2,
+   "reply": "I couldn't play that. I don't know a speaker or room called 'bathroom boombox'. Speakers: Cameron\u2019s MacBook Pro, Home Assistant Voice 0ab117, Home Assistant Voice 0ac919, Living Room Sony Bravia, Michael\u2019s MacBook Pro, SHIELD, Satellite1 d8d1bc, Sonos Move Derp, Upper Shield. Rooms with a speaker: B",
+   "trace_id": "f565bfd613f398ecb2248ffdb20bf98e",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "genre",
+    "name": "jazz"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 5,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 22,
+     "ms": 2087,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1501,
+     "cached_tokens": 1493,
+     "output_tokens": 288,
+     "timings": {
+      "prompt_n": 8,
+      "prompt_ms": 24,
+      "cache_n": 1493,
+      "predicted_n": 288,
+      "predicted_ms": 2039,
+      "draft_n": 297,
+      "draft_n_accepted": 189
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2123,
+     "ms": 18
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2141,
+     "ms": 1037,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1707,
+     "cached_tokens": 1471,
+     "output_tokens": 122,
+     "timings": {
+      "prompt_n": 236,
+      "prompt_ms": 97,
+      "cache_n": 1471,
+      "predicted_n": 122,
+      "predicted_ms": 907,
+      "draft_n": 129,
+      "draft_n_accepted": 78
+     },
+     "lock_wait_ms": 0
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span (POST /music answered 400)"
+   }
+  }
+ ],
+ "summary": {
+  "rows": 41,
+  "latency_s": {
+   "n": 41,
+   "p50": 2.74,
+   "p90": 5.18
+  },
+  "stages": {
+   "routing": {
+    "n": 41,
+    "p50": 0,
+    "p90": 0
+   },
+   "llm_coordinator_round_1": {
+    "n": 16,
+    "p50": 1876,
+    "p90": 3093
+   },
+   "llm_round_any": {
+    "n": 64,
+    "p50": 1871,
+    "p90": 2744
+   },
+   "tool.ask_music": {
+    "n": 13,
+    "p50": 1581,
+    "p90": 4600
+   },
+   "llm_music_round_1": {
+    "n": 40,
+    "p50": 1687,
+    "p90": 2529
+   },
+   "tool.play_music": {
+    "n": 41,
+    "p50": 43,
+    "p90": 382
+   },
+   "music.pandora_station": {
+    "n": 13,
+    "p50": 97,
+    "p90": 368
+   },
+   "ma_searches": {
+    "n": 32,
+    "p50": 18,
+    "p90": 368
+   },
+   "music.resolve": {
+    "n": 13,
+    "p50": 23,
+    "p90": 369
+   },
+   "llm_music_round_2": {
+    "n": 7,
+    "p50": 2434,
+    "p90": 2853
+   },
+   "music.genre_plan": {
+    "n": 12,
+    "p50": 31,
+    "p90": 117
+   },
+   "tool.ask_home": {
+    "n": 1,
+    "p50": 2323,
+    "p90": 2323
+   },
+   "llm_home_round_1": {
+    "n": 1,
+    "p50": 2293,
+    "p90": 2293
+   }
+  },
+  "llm_timings": {
+   "prompt_ms": {
+    "n": 64,
+    "p50": 31,
+    "p90": 506
+   },
+   "predicted_ms": {
+    "n": 64,
+    "p50": 1502,
+    "p90": 2341
+   },
+   "prompt_n": {
+    "n": 64,
+    "p50": 22,
+    "p90": 1708
+   },
+   "cache_n": {
+    "n": 64,
+    "p50": 1471,
+    "p90": 2379
+   }
+  },
+  "verdicts": {
+   "radio": 12,
+   "none: no music.dry_run span (POST /music answered 400)": 7,
+   "none: no music.dry_run span (no play_music call)": 2,
+   "genre": 8,
+   "artist_only": 8,
+   "none: no music.dry_run span (POST /music answered 502)": 1,
+   "title_or_album": 3
+  },
+  "expect_pick": {
+   "ok": 3
+  },
+  "by_origin_area": {
+   "Basement Theater": {
+    "rows": 1,
+    "http": {
+     "200": 1
+    },
+    "verdicts": {
+     "artist_only": 1
+    },
+    "latency_s": {
+     "n": 1,
+     "p50": 1.43,
+     "p90": 1.43
+    }
+   },
+   "Kitchen": {
+    "rows": 24,
+    "http": {
+     "200": 24
+    },
+    "verdicts": {
+     "radio": 8,
+     "none: no music.dry_run span (POST /music answered 400)": 7,
+     "none: no music.dry_run span (no play_music call)": 2,
+     "title_or_album": 2,
+     "genre": 5
+    },
+    "latency_s": {
+     "n": 24,
+     "p50": 3.2,
+     "p90": 5.91
+    }
+   },
+   "Office": {
+    "rows": 16,
+    "http": {
+     "200": 16
+    },
+    "verdicts": {
+     "genre": 3,
+     "radio": 4,
+     "artist_only": 7,
+     "none: no music.dry_run span (POST /music answered 502)": 1,
+     "title_or_album": 1
+    },
+    "latency_s": {
+     "n": 16,
+     "p50": 1.82,
+     "p90": 5.18
+    }
+   }
+  },
+  "overlapped_production": 0
+ }
+}

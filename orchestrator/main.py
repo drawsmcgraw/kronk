@@ -360,10 +360,16 @@ async def _run_pipeline(
 ):
     rid = new_request_id()
     t_request = time.monotonic()
-    emit("request", text_preview=telemetry.text(text, 80), model=COORDINATOR_MODEL)
-    if (o := origin.current.get()):
+    # The text as it arrived: a hand-off's appended clause came off `text`
+    # for routing and the model (main._handoff_origin, M56 fix round 1); the
+    # request event and the trace keep it, as they keep a lead-in (M19).
+    o = origin.current.get()
+    received = text + o.clause if (o and o.clause) else text
+    emit("request", text_preview=telemetry.text(received, 80), model=COORDINATOR_MODEL)
+    if o:
         # Findable in one step when music lands in the wrong room (tenet 7).
-        emit("origin", device=o.device_id, area=o.area)
+        # handoff: read from the blueprint's appended clause (M56 fix round 1).
+        emit("origin", device=o.device_id, area=o.area, player=o.player, handoff=o.handoff)
 
     assistant_reply: list[str] = []
     stages: list[dict] = []
@@ -402,7 +408,7 @@ async def _run_pipeline(
     # exit stack releases it after the finally block, as before.
     async with AsyncExitStack() as held:
         trace = telemetry.start_pipeline(
-            pipeline_name, text, rid=rid, transport=transport,
+            pipeline_name, received, rid=rid, transport=transport,
             origin=origin.current.get(), voice=voice,
         )
         # origin.said is the user's own words for this turn, which may be
@@ -1331,6 +1337,29 @@ async def _ollama_speech_stream(text: str, model: str, context: list[dict] | Non
     span.end(level="ERROR" if error else None, status_message=error)
 
 
+async def _handoff_origin(text: str) -> tuple[str, str, origin.Origin | None]:
+    """(text, said, origin) for an unstamped request on the speech mount
+    (work item M56, fix round 1). The music blueprint's hand-off carries no
+    device id, so it appends where the request was heard to the words
+    (origin.handoff_clause); that clause comes off the user's sentence and
+    becomes this request's origin, so the model reads what the user said
+    and tool_service's origin rungs play in the heard room when the model
+    names no speaker. Anything else, or a failed list read, is untouched.
+    A request with a stamp never comes here: the stamp is where it was
+    heard, and a hand-off cannot carry one."""
+    if not origin.may_hold_clause(text):
+        return text, text, None
+    listing = await agents.speaker_listing("a hand-off's appended room stays in its text")
+    if listing is None:
+        return text, text, None
+    hit = origin.handoff_clause(text, listing.get("rooms") or [],
+                                [p.get("name") for p in listing["players"]])
+    if hit is None:
+        return text, text, None
+    sentence, heard = hit
+    return sentence, sentence, heard
+
+
 async def _ollama_chat_impl(req: _OllamaChatRequest, voice: bool):
     """Shared /api/chat implementation. voice=False (/api/chat, the display
     profile) streams tokens untouched; voice=True (/voice/api/chat, the
@@ -1350,6 +1379,8 @@ async def _ollama_chat_impl(req: _OllamaChatRequest, voice: bool):
     # The voice satellite that heard the request, stamped by HA onto its
     # system prompt (origin.py). None for clients that don't stamp.
     req_origin = origin.from_messages(req.messages)
+    if voice and req_origin is None and said == text:
+        text, said, req_origin = await _handoff_origin(text)
 
     if voice:
         if req.stream and _voice_stream_on():
