@@ -246,3 +246,42 @@ A6 deferred to this item's numbers.
 
 None named. A bench run and the voice replay take about 5 minutes each;
 the suite about 4.
+
+## Test rulings (coordinator, 2026-12-13, on `docs/sprint/M56-test.md`)
+
+- **F1, blocker, upheld.** "on the sonos" / "on the move" said to a puck
+  is ordinary use (the corpus's casual-name rows come from household
+  requests), and it is the incident's class: a named speaker losing to
+  the hand-off's room. Fix, within tenet 5 (facts, not instructions): on
+  the voice shim only, the orchestrator recognises the blueprint's own
+  appended clause, the exact shapes `kronk_text` renders
+  (`ha/blueprints/mass_assist_kronk.yaml:444-452`: ` in the <room>` with
+  `<room>` an HA area holding a player, or ` on the <the satellite's own
+  player's name>`, at the very end of the text), takes it off the user's
+  sentence, and makes it the request's heard room: the origin area for
+  this request, so tool_service's origin rungs play there when the model
+  names no speaker. The model sees the user's sentence alone plus one
+  fact line in the speaker block ("This request was heard in the
+  <room>."); that line comes after the lists so the stable part of the
+  block keeps its bytes. Chat and every other transport are untouched. A
+  text with no such clause is untouched. The prompt's trailing-clause line
+  goes. `tests/test_blueprint_handoff.py`'s rendered texts are the cases.
+- **F2, should-fix, partly in this round.** The block's header ("plays
+  only on one name from these two lists") and the `player` description
+  ("Omit when the user named none") pull the model toward omitting an
+  unlisted name rather than sending it. Make them agree with the prompt:
+  a speaker or room the user named that is on neither list is passed as
+  said, and Kronk will say it does not know it. No code check for an
+  omitted `player` (A6 stays deferred: it would need sentence parsing).
+- **F3, should-fix, in this round.** A pick by a player's name, where the
+  player has a room, is spoken as the room ("the Basement Theater
+  speaker"), as before the build. Presentation only; which player plays
+  is unchanged.
+- **F4, should-fix, in this round.** `music_no_tool_call`'s
+  `after_candidates` is true only after a candidate round; a refusal
+  ending says so in its own field.
+- **F5-F8, notes.** No action in M56. F7 (the music agent's `escalate`
+  answering an unknown speaker in model words) is a leftover.
+- **Measurement.** Measure once still holds: the fix re-runs the bench on
+  the rows it adds and the rows whose shape it touches (`--id`), not the
+  whole corpus, plus the suite and one voice replay.
