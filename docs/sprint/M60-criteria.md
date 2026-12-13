@@ -52,9 +52,10 @@ system text only when there is no history (decision #131, unchanged here).
 
 1. **What is playing, as a fact, with every request.** For the
    coordinator and the home agent, the orchestrator reads what every
-   Music Assistant player is doing, once per run before the first LLM
-   call, and adds it to the run's time message: one sentence per player
-   that is playing, paused or buffering, in the same words `now_playing`
+   Music Assistant player is doing, once per request before the first
+   LLM call, and adds it to the run's time message: one sentence per
+   player that is playing, paused or buffering from Music Assistant's
+   queue (decisions: "Which players"), in the same words `now_playing`
    uses; "Nothing is playing on any speaker." when none is. Players that
    are idle, off or unavailable are left out. The model decides what to
    do with it (answer, or call `now_playing` for more).
@@ -89,72 +90,152 @@ system text only when there is no history (decision #131, unchanged here).
   and sits after the history, so the history prefix keeps its cache and
   the merge hook treats it as before. No new message, no change to the
   system text. Format: the time sentence, then the playing sentences, one
-  bracketed message.
+  bracketed message. (Review A1: sound on both paths.)
 - **Which agents.** The coordinator and home (home holds `now_playing`
   and `control_music`; "pause the music" benefits from knowing what
   plays). Decided per agent in `AgentConfig` (a flag), not by name in the
-  loop.
-- **Read.** Timeout 1 s or less (the build says why); no cache. A failed
-  read leaves the line out, logs a warning and sets a span attribute; the
-  request never fails on it.
-- **Station read.** In tool_service, behind the one description function;
-  the build states the MA call, its measured time, and what it returns for
-  a Pandora station, a library album and a track played alone. If MA
-  records no station name anywhere readable, the build reports it and the
-  station half stops there (no guessing a station from the artist).
-- **Telemetry.** The run span: `kronk.playing` (built | failed | none
-  playing) and the count of players listed. `now_playing`'s span: whether
-  a station was named.
-- **Measurement tool.** A small harness the test agent writes in its
-  scratch, posting to `/dev/v1/chat/completions` with a messages array
-  that carries the stale turn, so the history is exact and the chat
-  store is untouched. Dry run on, nothing played.
+  loop. Home pinned directly by a routing rule carries it too.
+- **Which players (review B1).** A player is listed only when HA reports
+  it playing, paused or buffering **from Music Assistant's queue**: its
+  `source` is Music Assistant's queue and it has an `active_queue`. A TV
+  or Shield app (`source: youtube`, `disney+`, …) is left out, read as a
+  fact from the state, never by a list of names. So "pause the music"
+  never reaches a Shield through the line.
+- **Label (review B3).** Each player's label is `_label([p], p["area"])`:
+  "the Kitchen speaker", or "the <name> speaker" for a player with no
+  room. Stated limits: two players in one room would share a label, and
+  a sync group would repeat one track per member; neither exists today
+  (review A7).
+- **Read once per request (review A2).** The first flagged run in a
+  request reads; later flagged runs in the same request (coordinator, then
+  home through `ask_home`) reuse it from a request-scoped ContextVar. No
+  cache across requests.
+- **Read path (review A3, simpler design).** `GET /music/playing` in
+  tool_service uses M56's `_fetch_players` (the same template, names,
+  rooms and player set), HA's state for listing, and Music Assistant only
+  for the station, and only for a listed player with an `active_queue`.
+  Nothing playing: one template render and no MA call. M56's
+  `/music/players` and its byte-stable block are not changed.
+- **Timeouts (review B2).** The orchestrator's read of `/music/playing`:
+  1 s. The station read inside it: 300 ms for connect, auth and call
+  together (measured 4-20 ms). They nest so a slow Music Assistant costs
+  only the station, never the line. On expiry: the sentence without the
+  station, a warning, the span attribute.
+- **Station read (review Q1).** `player_queues/get` for the player's
+  `active_queue`, added to `MA_READ_COMMANDS`. A station is named only
+  when the queue's `sources` is exactly one item with `media_type ==
+  "radio"`; an album source is never named (don't-stop-the-music refills
+  a queue with other tracks). The service in the sentence comes from the
+  current track's scheme, as today. The build states the call's measured
+  time and what `sources` holds for a station, a library album and a
+  track played alone.
+- **Function shape.** `describe_playing(state, label, station=None)`
+  stays pure; a helper gives `station`. `now_playing` and
+  `/music/playing` both call the helper, then the function.
+- **Telemetry.** The run span: `kronk.playing` (`built` | `failed` |
+  `none`), the count of players listed, and `kronk.playing_ms` (the
+  read's time). `now_playing`'s span: whether a station was named.
+- **Paused (review A5).** A paused player stays listed, as "Paused: …".
+- **Measurement harness (review B4).** Posts to
+  `/dev/v1/chat/completions` with a messages array that carries the
+  history, so it is exact and the chat store is untouched. Dry run on,
+  nothing played. It and its history files live in
+  `/tmp/claude-1000/s/574838285716/scratchpad/m60/` so the before and
+  after agents run the same thing; nothing there is committed.
+- **History for criterion 3 (review B4.1).** Rows 1329-1332 first. If
+  the pre-build code echoes history 0 of 10 with them, the before agent
+  rebuilds the incident's full window (rows 1293-1332 of production's
+  `sessions.db`, `webui`, read-only) and runs the ten again with that;
+  those rows are the incident's own history, kept in the scratch
+  directory above and never committed. If that is 0 of 10 too, it
+  reports and stops.
+- **Before measurements now (review B4.2, B5).** Dev runs pre-build code
+  today, so every "before" figure is taken before the build: the
+  coordinator's pipeline bench `m60-pre`, then one agent (`m60-before`)
+  runs criterion 3's before set and `voice_replay.py --label m60-pre`.
+  The test agent after the build runs the "after" halves with the same
+  harness.
+
+## Review rulings (coordinator, 2026-12-13)
+
+`docs/sprint/M60-review.md`, each claim checked against the code. B1-B5
+upheld and folded into the decisions and criteria above and below. A1
+(placement), A2 (read once), A3 (share the source), A5 (paused), A6 (no
+MA call when nothing from an MA queue plays), A7 (groups, a stated limit)
+and A8 (more agents in criterion 1, the service from the track's scheme,
+`none` not "none playing") adopted. A4 adopted: criterion 5 now reads the
+read's own span and the token count; the bench stays for regressions
+(CLAUDE.md, Definition of done 3).
 
 ## Pass criteria
 
 1. **Unit, the line.** For a fixed set of player states (one playing a
-   station, one paused album, one idle, one unavailable): the line is
-   exact; idle and unavailable are left out; none playing gives "Nothing
-   is playing on any speaker."; a failed read gives no line and the
-   warning. The coordinator's and home's runs carry it in the time
-   message; the music agent's and Talkie's do not.
+   Pandora station from an MA queue, one paused album, one idle, one
+   unavailable, a Shield playing `source: disney+`): the line is exact;
+   idle, unavailable and the non-MA source are left out; none playing
+   gives "Nothing is playing on any speaker."; a failed read gives no
+   line and the warning. The coordinator's and home's runs carry it in
+   the time message, home pinned directly included; the music, research,
+   coding, devops and Talkie runs do not. A request that runs the
+   coordinator and then home reads once.
 2. **Unit, the description.** A Pandora station track with the station
-   read gives the station sentence with no "from the album"; the same
-   track with the MA read failed gives today's sentence; a library album
-   and a `/radio/` station keep today's sentences. `GET /music/playing`
-   and `POST /music/now_playing` give the same sentence for the same
-   state.
+   read gives "Playing: <title> by <artist>, on <station>, on <label>,
+   from Pandora." with no "from the album"; the same track with the
+   station read failed or past its 300 ms gives today's sentence, and the
+   line still comes back in time (a hanging MA read, mocked); a queue
+   whose one source is an album names no station; a library album and a
+   `/radio/` station keep today's sentences. `GET /music/playing` and
+   `POST /music/now_playing` give the same sentence for the same state and
+   the same label.
 3. **The incident, before and after (a rate: ten tries each, because
-   what it measures is how often a 4B model echoes history).** On dev,
-   with dry run on: today's history (rows 1329-1332 of the investigation,
-   verbatim) then "What song is playing on the kitchen speaker?", ten
-   times at the pre-build commit and ten after. Pass: after, no answer
-   names a song the kitchen is not playing at that moment (read from HA
-   beside each try); before, the count that did is reported. The same for
-   "What song is playing now?" with the 11-24 shape, three tries after.
-   And the follow-up "Are you sure?" after the first answer, three tries
-   after: it agrees with the speaker.
+   what it measures is how often a 4B model echoes history; 0 of 10 after
+   puts the rate under about 26% at 95%, weak but in proportion).** On
+   dev, dry run on, the harness above: the history then "What song is
+   playing on the kitchen speaker?", ten tries before the build and ten
+   after. Graded mechanically: read HA's `media_title` and
+   `media_artist` for the kitchen just before and just after each try; a
+   fail is an answer that names a title or artist from the replayed
+   history ("sea of cloud", "Nujabes") or a title that matches neither
+   reading; with the kitchen idle, a pass names no track; an answer that
+   calls a paused track playing is a fail. Gate: before must echo at
+   least 1 of 10 (with the 4 rows or, failing that, the full window), or
+   the after count proves nothing. Pass: after, 0 of 10. Then "What song
+   is playing now?" with the 11-24 shape, three tries after, and the
+   follow-up "Are you sure?" after the first answer, three tries after:
+   each agrees with the speaker.
 4. **Ordinary use, chat and voice shim, after.** On dev: "what's
    playing?" (the rule's own path, unchanged), "what's playing in the
-   office?", "pause the music" with something playing (dry run), a
+   office?", "pause the music" with something playing (dry run; the
+   dry-run line names a Music Assistant speaker, never a Shield), a
    question with nothing to do with music ("what time is it in Denver?")
    whose answer does not mention music; on `/dev/voice/api/chat` and
    `/dev/api/chat` one question each. Three tries each.
-5. **Cost (tenet 12).** The coordinator's first call, pre and post, from
-   the pipeline bench (`KRONK_BASE=http://localhost/dev
-   scripts/pipeline_bench.sh m60-pre` / `m60-post`; it clears dev's chat
-   history only): the line's size in tokens, `llama.prompt_n` and
-   `llama.prompt_ms`, the read's time, the median end-to-end. Expected:
-   under 80 tokens and under 50 ms median added. Over 150 tokens or 150 ms
-   is reported to Drew before promotion.
-6. **Telemetry.** One dev request's spans carry `kronk.playing` and the
-   count; a `now_playing` call on a station track records the station.
-7. **Docs.** `docs/features/voice-music-control.md` (now playing: the
-   fact line, the station sentence); the incident doc gets the fix line.
-8. **Suite.** `./scripts/run_tests.sh` passes; the new tests fail on the
+5. **Cost (tenet 12).** From `kronk.playing_ms` over the after runs: p50
+   and max of the read. The line's size in tokens per playing player
+   (tokenizer, one and three players). `llama.prompt_n` and
+   `llama.prompt_ms` of the coordinator's first call on a no-history
+   request, before and after. Expected: under 35 tokens per playing
+   player and under 50 ms p50 for the read; over 150 tokens for the
+   house's usual one or two players, or over 150 ms p50, is reported to
+   Drew before promotion. The pipeline bench (`KRONK_BASE=
+   http://localhost/dev scripts/pipeline_bench.sh m60-pre` / `m60-post`,
+   run by the coordinator; it clears dev's chat history only) is read for
+   regressions, not for the 50 ms.
+6. **Voice (CLAUDE.md, Definition of done 4).** `voice_replay.py --label
+   m60-pre` before the build and `--label m60-post` after, dry run: no row
+   regresses against the pre run. At promotion the coordinator asks Drew
+   for one "Okay Nabu, what's playing in the kitchen?".
+7. **Telemetry.** One dev request's spans carry `kronk.playing`, the
+   count and `kronk.playing_ms`; a `now_playing` call on a station track
+   records the station.
+8. **Docs.** `docs/features/voice-music-control.md` (now playing: the
+   fact line, which players it lists, the station sentence); the incident
+   doc gets the fix line.
+9. **Suite.** `./scripts/run_tests.sh` passes; the new tests fail on the
    pre-build code.
 
 ## Wall-clock waits
 
-The two pipeline bench runs, about 5 minutes each; the twenty incident
-tries about 3 minutes each set; the suite about 4.
+The two pipeline bench runs, about 5 minutes each; the two voice
+replays, about 5 minutes each; the incident tries about 3 minutes per
+set of ten (twenty more if the full window is needed); the suite about 4.
