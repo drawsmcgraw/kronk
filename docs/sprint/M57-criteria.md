@@ -68,3 +68,27 @@ nothing lists them all.
 
 After promotion, on production: `/pages` answers, and every link on it
 opens.
+
+## Build ruling (coordinator, 2026-12-13)
+
+- `/services`' own page and app lists moved onto the registry (build
+  report, "Beyond the order"): in scope. Scope 1 says the registry is the
+  only place a page is named (tenet 8).
+
+## Test rulings (coordinator, 2026-12-13, on `docs/sprint/M57-test.md`)
+
+- **Blocker 1, upheld.** `/solar` at 360 to 390 px scrolls to 414 px once
+  the hub link is in its header; production does not scroll today. A
+  phone in portrait is ordinary use. Fix round 1: the header link must
+  not widen any page's header past the viewport at 360 px.
+- **Note, `/performance` header 384 at 375 px: in the same round.** Same
+  cause, same fix; the page's table overflow is pre-existing and out of
+  scope.
+- **Note, six pages link `/static/kronk.css` absolute: in the same
+  round.** Under `/dev/` they load production's stylesheet, so the fix
+  cannot be seen on dev before it ships. Make them relative, as the other
+  pages are.
+- `/resources`' table overflow, card order on `/services`: no action.
+- After the fix (tier 2): the coordinator reads the diff against this
+  ruling and the suite's result; the fix agent measures the headers at
+  360 and 375 px on dev itself, since this is the fix's own check.
