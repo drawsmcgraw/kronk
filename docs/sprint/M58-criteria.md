@@ -1,4 +1,4 @@
-# M58 pass criteria: Kronk reviews each night's artists for AI-generated music, lists the suspects for Drew to block, and an opt-in guard skips blocked artists on stations
+# M58 pass criteria: Kronk reviews each night's artists for AI-generated music and lists the suspects for Drew to block
 
 Source: Drew, 2026-12-13: "We should have a nightly batch job that reviews
 all of them and for each of the artists looks for indications that that
@@ -22,15 +22,28 @@ Then, same day, Drew's decisions on the coordinator's plan:
 - "Make certain that the testing phase never sends any actual thumbs down
   messages to music assistant."
 
+**Split (coordinator, 2026-12-13, after the design review).** The item was
+written as one build. It is two steps, each with its own build and test:
+
+- **M58 (this file):** the nightly review, the store, the `artist_check`
+  agent, `/ai-artists` with For review, Blocked and Last run, Block /
+  Dismiss / Unblock, and a block keeping the artist out of Kronk's picks.
+  Sends nothing to Music Assistant or any player.
+- **M58-step2** (`docs/sprint/M58-step2-criteria.md`): the guard, its
+  toggle and its log on the page. Starts after M58 is promoted.
+
+The guard needs blocked artists to act on; this step produces them, and
+the guard is the only part that sends anything to Pandora. One build
+session, one goal (WORKFLOW.md step 4).
+
 Handoff line: each night Kronk reviews the artists the house played for
 signs of AI-generated music and lists the suspects with reasons on
-`/ai-artists` for Drew to block or dismiss; a guard, off until Drew turns
-it on, thumbs down and skips a blocked artist's track when a station or
-radio picked it.
+`/ai-artists`, where Drew blocks or dismisses each; a blocked artist is
+kept out of Kronk's own picks.
 
 Plan doc: this file. **Tier 3**: a new host timer, a new agent, a new
-watcher that acts on players. Design review first. Queued after M57, so
-the page lands in the `/pages` registry.
+lock class on the model server. Design review done
+(`docs/sprint/M58-review.md`, e3c95d5); rulings below.
 
 ## What exists (coordinator, 2026-12-13)
 
@@ -39,125 +52,207 @@ the page lands in the `/pages` registry.
   2026-12-13: 7 MA players, 568 state rows and 57 distinct artists in 24
   hours). Retention is HA's default, 10 days. Music Assistant's own play
   history has no timestamps (`tool_service/taste.py:19`), so HA's history
-  is the source.
+  is the source. The review (B4) found HA's default history call drops
+  track changes: 14 artists against 79 in the same 24 h; 351 distinct
+  artist strings in the 10 days held; new artists a day 6 to 77, median 28.
 - **Thumbs.** `POST /music/rate` (`tool_service/main.py`, `rate_music`)
-  thumbs the track playing on a Pandora station through MA's
-  `music/favorites/set_item`, which MA's Pandora provider forwards to
-  Pandora's `station/addFeedback`. Feedback needs a `trackToken` that
-  exists only for a track the station is serving
-  (`docs/plans/PANDORA_STATIONS_AND_THUMBS_PLAN.md`): a thumb after the
-  fact, or for an artist, is not possible, and a thumb is per station.
-  Under `MUSIC_DRY_RUN` it returns before any MA call.
+  thumbs the track playing on a Pandora station. Not used by this step.
 - **Never play.** `music_taste.yaml` `never` keeps an artist out of
   Kronk's own picks; asking by name still plays it.
-- **Models.** Every agent runs gemma-4-e4b; one general model server.
-- **Pandora bot block.** Automated traffic to Pandora has tripped its bot
-  block before (`docs/plans/MA_UPSTREAM_LESSONS.md`).
+- **Models.** Every agent runs gemma-4-e4b; one general model server, its
+  generations p50 2.3 s, p90 3.7 s, max 5.6 s at more than 1 500 prompt
+  tokens (review B5, Tempo, 7 days).
+- **HA_TOKEN** is tool_service's alone (CLAUDE.md tenet 10).
+
+## Rulings on the design review (coordinator, 2026-12-13)
+
+Each finding of `M58-review.md`, checked against the code it cites.
+
+- **B1, B2, B3, the cap, A5, A8:** the guard. Ruled in
+  `M58-step2-criteria.md`.
+- **B4 accepted.** The nightly read names the call:
+  `GET /api/history/period/<start>?filter_entity_id=<the MA media
+  players>&end_time=<now>&significant_changes_only=0`, and keeps a row
+  only when `attributes.app_id == "music_assistant"` (drops the Shields'
+  Crunchyroll rows). The run endpoint is reached by `docker exec` into the
+  orchestrator, as `scripts/config_reload.sh` does, and nginx answers 404
+  for it.
+- **B5 accepted.** A run deadline, a per-run artist cap, a `batch` lock
+  class every household request overtakes, SearXNG paced, per-artist
+  commits so a restart loses at most one artist.
+- **B6 accepted** as the checkable form of the verdict check (criterion 3).
+- **B7 accepted.** `artist_check` goes in `AGENTS` and in
+  `_AGENT_TOOL_EXCLUDE`; no routing rule; `MaxRounds` gains the field.
+- **The simpler design accepted.** Code gathers the facts for every
+  artist; the agent runs only on an artist whose fact sheet shows a
+  signal. Kronk still does all the research (the facts are Kronk's), and
+  the dedicated agent decides every case with a signal. An artist with no
+  signal is recorded `no_signal` by code and looked at again in 90 days;
+  it is never on the page. Tenet 5. The thresholds are in `tuning.yaml`
+  and calibration sets them.
+- **A1 accepted** (whole string first, split only when MusicBrainz has no
+  exact artist). **A2 accepted** (`music_resolve.fold` keys everywhere).
+  **A3 accepted** (the fact sheet names the match count and MBID used, and
+  the candidates' disambiguation when several). **A4 accepted:** block
+  wins over love in picks; the page marks a blocked artist that is also
+  loved. **A6:** Unblock moves the artist to dismissed. **A7 accepted:** a
+  block also keeps out a station named "<artist> Radio". **A9:** the build
+  records what MusicBrainz answers to a generic client name; if it
+  refuses or throttles, the build stops and reports, and the coordinator
+  puts it to Drew. **A10 accepted** (criterion 1).
+
+## Plumbing (coordinator's decisions)
+
+- **Store: tool_service owns it.** One SQLite file, `ai_artists.db`, in
+  tool_service's `/data` (production `data/`, dev `data/dev/`), so dev and
+  production never share it. Tables for verdicts (artist key, display
+  name, verdict, reasons, sources, the fact sheet, reviewed at, review
+  after), decisions (blocked / dismissed, when), and runs. tool_service
+  already holds HA (history), taste (picks) and will hold the guard
+  (step 2). It serves the store to the orchestrator over its internal
+  routes; the orchestrator never opens the file.
+- **MusicBrainz: in tool_service**, one client, one 1-per-second limiter
+  shared by the fact gatherer and the agent's lookup tool. A generic client
+  name (`kronk-music-check/1.0` or similar), no contact details, no
+  personal details in any request (Drew).
+- **The run: in the orchestrator.** `POST /internal/ai_artists/run`
+  starts the run as a background task and answers 202 at once; a second
+  start while one runs answers 409. nginx: `location ^~ /internal/` and
+  `^~ /dev/internal/` return 404. The run asks tool_service for the night's
+  candidates, then per artist: facts from tool_service, the signal test,
+  the agent when there is a signal, the verdict check, the verdict written
+  to tool_service.
+- **The page: orchestrator-served**, `/ai-artists`, registered in
+  `orchestrator/pages_api.py` `PAGES`. Its data `GET /api/ai_artists`;
+  actions `POST /api/ai_artists/block|dismiss|unblock` with the artist key.
+  The orchestrator forwards to tool_service, as `/api/shopping_list` does.
+  Data calls are relative (leftover #175: an absolute path on a `/dev/`
+  page reads production).
+- **Timer:** `kronk-ai-artist-review.timer`, 04:20 local (after the STT
+  prompt timer at 04:00; before the music canary at 07:00). The service
+  runs `docker exec kronk-orchestrator-1` to the orchestrator's own
+  localhost. Reference copies in `systemd/`. The coordinator installs and
+  enables it at promotion; no agent does.
+- **Tuning:** `tuning.yaml` gains an `ai_artist_review` section: run
+  deadline (06:30 local), artists per run (cap), review intervals (90 days,
+  30 for unsure), SearXNG spacing, signal thresholds. `MaxRounds` gains
+  `artist_check: 4`. Every new key has a default in code and in the repo's
+  `config/`, so neither live config directory needs an edit to start.
+- **The prompt:** `config/prompts/artist_check.md` as the shipped default.
+  The coordinator copies it into `kronk-config/dev` before the test and
+  `kronk-config/prod` at promotion.
+- **Lock class:** `batch`, in `orchestrator/model_lock.py`, below
+  `DISPLAY`: a waiting household request (voice or display) is always
+  served before a waiting batch generation. One batch generation already
+  running still delays a request by up to its own length; the feature doc
+  says so with the p90 figure.
 
 ## Scope
 
-1. **Nightly review, 04:00**, a host timer (`kronk-ai-artist-review`)
-   calling an orchestrator endpoint; Kronk does the work.
-   - Artists from HA's history for every MA player over the last 24 hours;
-     the first run reads all the recorder holds (10 days).
+1. **Nightly review, 04:20.**
+   - Artists from HA's history (B4's call and row filter) over the last
+     24 hours; the first run reads all the recorder holds (10 days).
    - Skipped: artists on `love`, already blocked or dismissed, or reviewed
-     in the last 90 days (an *unsure* verdict is reviewed again after 30).
-   - Read-only: the job writes only its own store. It never thumbs,
-     skips, or edits `music_taste.yaml`.
+     within their review interval (90 days; *unsure* 30).
+   - Stops starting new artists at the deadline or the cap; the rest wait
+     for the next night, and the last-run line says how many.
+   - Read-only to the world: the job writes only its own store. It never
+     thumbs, skips, or edits `music_taste.yaml`.
 2. **Facts, gathered by code.** Per artist: MusicBrainz release groups
    (albums and EPs with first release dates; singles, compilations and
    live albums left out): releases in the last 90 days, the most in any
-   60-day window, first appearance, total; web search through SearXNG for
-   AI-generation reports (snippets and links); absences (no MusicBrainz
-   entry, no label, no Wikipedia). Only the artist name leaves the house;
-   MusicBrainz gets a generic client name and no contact details.
-   MusicBrainz's rate limit (1 request a second) is kept.
-3. **A dedicated agent decides.** A new batch-only agent (`artist_check`),
-   not reachable from chat routing, its prompt in the live config. Its
-   first round carries the fact sheet; tools: a MusicBrainz lookup,
-   `web_search`, `fetch_url`, and terminal `record_verdict` (likely AI /
-   unsure / human, reasons, sources); every round calls a tool; a small
-   round budget (about 4) in `tuning.yaml`. Code checks every figure in
-   the reasons against the fact sheet and the agent's own tool results,
-   and discards a verdict that cites one it did not see.
-4. **`/ai-artists`**, registered in M57's `/pages`:
+   60-day window, first appearance, total; the match count and MBID (A3);
+   web search through SearXNG for AI-generation reports (snippets and
+   links); absences (no MusicBrainz entry, no label, no Wikipedia). Only
+   the artist name leaves the house. MusicBrainz's 1-per-second limit is
+   kept. Dates appear on the sheet both as ISO and as "Month YYYY".
+3. **Signal, by code.** A burst (at least N album or EP release groups in
+   any 60 days), a first appearance under M months ago, no MusicBrainz
+   entry, or a search snippet naming AI generation. No signal:
+   `no_signal`, no model call.
+4. **The agent decides the rest.** `artist_check`, batch-only, its prompt
+   in the live config. First round carries the fact sheet; tools: a
+   MusicBrainz lookup, `web_search`, `fetch_url`, and terminal
+   `record_verdict(verdict: likely_ai | unsure | human, reasons: list,
+   sources: list)`; every round calls a tool (`tools_required`); 4 rounds.
+   A run that ends without `record_verdict` is discarded and retried the
+   next night.
+5. **The verdict check** (review B6): every URL in `sources` and in
+   `reasons` appeared exactly in the fact sheet or a tool result of this
+   artist's run; number words one to twenty become digits, and every digit
+   run in `reasons` (a date split into its parts) appears as a number in
+   the fact sheet or a tool result; a `likely_ai` verdict cites at least one
+   source or one fact-sheet figure. A failing verdict is discarded, logged
+   with the offending token, counted on the last-run line, and the artist
+   retried the next night. Stated limit: a small number can pass by
+   coincidence; the check stops invented figures, not misread ones.
+6. **`/ai-artists`**, in `/pages`:
    - **For review:** likely AI and unsure, each with reasons, release
      dates and source links; **Block** and **Dismiss** per artist.
-   - **Blocked:** with **Unblock**.
-   - **Guard:** the on/off toggle, and the log of every guard action (time,
-     speaker, track, artist, what it did, or what it would have done).
-   - **Last run:** artists read, reviewed, flagged, errors, in plain words.
-5. **Block** keeps the artist out of Kronk's own picks and puts it under
-   the guard. Dismiss keeps it off future lists. Neither sends anything
-   anywhere.
-6. **The guard.** Off by default; its state is stored, and no restart,
-   deploy or migration turns it on. When on, it watches the MA players and,
-   when a track by a blocked artist starts:
-   - **Only on a track a station or radio chose:** a Pandora station
-     track, or a track MA's radio mode added. Never on anything queued
-     directly (an album, artist, track or playlist asked for through
-     Kronk, the blueprint, the MA app or a phone), and never on a station
-     named for a blocked artist (asked for by name). A specific ask always
-     plays (Drew). The build determines the source from MA's queue, not
-     from guessing the request.
-   - **Pandora:** thumbs down and skip, through `rate_music`'s path.
-     **Other radio:** skip only.
-   - **Players:** the pucks and the Sonos. Never a Shield or the TV.
-   - **Limits:** the same track is thumbed at most once; a cap on thumbs
-     an hour (the build proposes the number against Pandora's bot block);
-     every action is logged and on a span.
+   - **Blocked:** with **Unblock** (to dismissed); a blocked artist also
+     on `love` is marked.
+   - **Last run:** when, artists read, reviewed by the agent, no signal,
+     flagged, discarded, left for tomorrow, errors, in plain words.
+   - No guard section in this step.
+7. **Block** keeps the artist out of Kronk's own picks: local and provider
+   genre picks, an artist's own tracks and a station named "<artist>
+   Radio" (A7), whether or not the artist is loved (A4). Asking by name
+   still plays. Dismiss keeps it off future lists. Neither sends anything
+   anywhere, and neither edits `music_taste.yaml`: taste reads the block
+   list from the store.
 
-## Testing never sends a thumbs down (Drew)
+## Never sends anything (Drew)
 
 Every one of these is a pass criterion and a guard rail in every brief:
 
-- The guard acts through `rate_music`'s path, which under
-  `MUSIC_DRY_RUN=1` returns before any MA call.
-- The dev instance's guard can never send, whatever `MUSIC_DRY_RUN` says:
-  it checks its instance (`SETTINGS_INSTANCE`) and on dev only logs what
-  it would do. Dev and production share one MA and one Pandora account.
-- No test plays a blocked artist on a speaker. The guard is exercised by
-  feeding it recorded HA state changes; unit tests mock MA and HA and
-  open no sockets; a test asserts a firing guard on dev calls neither
-  `music/favorites/set_item` nor `media_next_track`.
+- This step has no code path to `music/favorites/set_item`, `rate_music`,
+  `media_next_track` or any player command. A test asserts the nightly
+  run and every page action make zero `ma_command` and zero
+  `ha_call_service` calls (both patched).
 - No agent sends any command to MA or to any player, for any reason.
-- After the production deploy the coordinator checks the guard reads off
-  and its log is empty, and records both in the promotion.
 
 ## Out of scope
 
-- Asking Kronk "is this an AI artist?" in chat (the dedicated agent makes
-  it cheap later).
+- The guard (M58-step2).
+- Asking Kronk "is this an AI artist?" in chat.
 - A bigger model: only if calibration fails, and then Drew's call.
 - Any MA code change (MA changes go upstream only).
-- Thumbs for a track not playing, or an artist-wide Pandora ban (Pandora
-  has none).
 
 ## Pass criteria
 
-1. **Calibration.** A labelled set of at least 10 artists: widely reported
-   AI acts and prolific human producers from the house's own history (the
-   lo-fi and beat producers). No human is returned *likely AI*; the AI
-   acts come back *likely AI* or *unsure*. Reported per artist with the
-   reasons.
-2. **A night on dev.** One run over the recorder's 10 days on the dev
-   instance: artists read, reviewed, flagged, time taken, errors; the
-   flagged list read by the coordinator for sense.
-3. **The verdict check.** Unit: a verdict citing a figure that is on no
-   fact sheet or tool result is discarded and logged.
-4. **The page.** Block, Dismiss, Unblock and the toggle work on dev; the
-   page is in `/pages`; phone width readable.
-5. **The guard, by recorded states** (no playback): a Pandora station
-   track by a blocked artist → would thumb down and skip; a radio-mode
-   track → would skip; a directly queued album or track by the same artist
-   → nothing; a station named for the artist → nothing; a Shield or the TV
-   → nothing; the same track twice → once; the cap holds; guard off →
-   nothing. Each logged on the page and on a span. On dev, no MA call
-   (criterion in "Testing never sends").
-6. **Picks.** A blocked artist is never chosen by Kronk's genre picks;
-   asking for it by name still plays (dry run).
-7. **Telemetry and failure.** The nightly run is one trace; a MusicBrainz
-   or search failure is named on the page's last-run line, not silent.
-8. **Docs.** `docs/features/ai-artist-review.md` with Blog hooks; the
-   timer's reference copy in `systemd/`; README's timer list.
-9. **Suite.** `./scripts/run_tests.sh` passes.
+1. **Calibration.** A labelled set of at least 10 artists, each label with
+   its source: widely reported AI acts (each with the report's link; at
+   least two absent from MusicBrainz), and prolific human producers from
+   the house's own history (the lo-fi and beat producers), among them at
+   least two whose fact sheet trips the burst signal, so the agent, not the
+   gate, decides them. No human comes back *likely AI*; the AI acts come
+   back *likely AI* or *unsure*. One verdict per artist, a sanity check,
+   not a rate. Reported per artist with the signal, the verdict and the
+   reasons. The thresholds are set from it and recorded.
+2. **A night on dev.** One run on the dev instance over the recorder's 10
+   days, capped at 60 artists (estimate 15 to 25 minutes of wall clock:
+   about 8 s of MusicBrainz and search per artist, about 25 s of model per
+   artist with a signal, on the model server the household shares; the
+   test agent names the time it ran): artists read, no signal, reviewed by the agent, flagged,
+   discarded, time taken, errors; the flagged list read by the coordinator
+   for sense. A second start during the run answers 409.
+3. **The verdict check.** Unit: a passing verdict; an invented number; an
+   invented URL; a number word. Each failing one discarded and logged.
+4. **The page.** Block, Dismiss and Unblock work on dev; the page is in
+   `/pages`; readable at phone width; its data calls are relative.
+5. **Picks.** A blocked artist, and a station named "<artist> Radio", is
+   never chosen by Kronk's genre picks, loved or not; asking for it by
+   name still plays (dry run).
+6. **Off chat.** The coordinator's tool list has no `ask_artist_check`; no
+   rule in `rules_table()` routes to it; `POST /internal/ai_artists/run`
+   through nginx answers 404 on both instances.
+7. **The batch lock.** Unit: with a batch generation waiting, a display or
+   voice request that arrives later is served first.
+8. **Telemetry and failure.** The nightly run is one trace with a span per
+   artist; a MusicBrainz or SearXNG failure is named on the last-run line,
+   not silent. A restart mid-run loses at most the artist in hand.
+9. **Never sends** (section above): the zero-call test passes.
+10. **Docs.** `docs/features/ai-artist-review.md` with Blog hooks; the
+    timer's reference copy in `systemd/`; README's timer list and agent
+    table.
+11. **Suite.** `./scripts/run_tests.sh` passes.
