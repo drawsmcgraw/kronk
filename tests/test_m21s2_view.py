@@ -228,7 +228,7 @@ def test_page_is_phone_width_ready():
     page = (REPO / "orchestrator" / "static" / "settings.html").read_text()
     assert '<meta name="viewport" content="width=device-width, initial-scale=1.0">' in page
     assert "@media (max-width: 640px)" in page
-    assert "/static/kronk.css" in page
+    assert 'href="static/kronk.css"' in page  # relative: /dev/settings loads the dev copy (M57 fix 1)
     assert "fetch('api/settings" not in page and "api('api/settings" in page   # relative: works under /dev/
 
 

@@ -228,3 +228,32 @@ def test_services_renders_pages_and_apps_from_the_registry():
         assert path in {p.path for p in orch.pages_api.PAGES}, path
     ports = re.search(r"const APP_PROBES = (\{.*?\});", html).group(1)
     assert {int(x) for x in re.findall(r"(\d+):", ports)} == {s.port for s in orch.pages_api.SERVICES}
+
+
+# ── fix round 1: dev loads its own assets; headers wrap on a phone ────────────
+
+@pytest.mark.parametrize("f", [p.name for p in sorted(STATIC.glob("*.html"))])
+def test_each_page_links_the_shared_stylesheet_and_static_assets_relative(f):
+    # Relative, so /dev/<page> loads /dev/static/... (the dev pair's copy) and
+    # a stylesheet change can be seen on dev before it ships.
+    html = (STATIC / f).read_text()
+    assert '<link rel="stylesheet" href="static/kronk.css">' in html, f"{f}: kronk.css not linked relative"
+    absolute = re.findall(r'(?:href|src)="/static/[^"]*"', html)
+    assert not absolute, f"{f}: absolute /static/ links: {absolute}"
+
+
+def _rules(css: str, selector: str) -> list[str]:
+    """Bodies of the rules whose selector list is exactly `selector`."""
+    return [m.group(1) for m in re.finditer(r"(?:^|[}\s])" + re.escape(selector) + r"\s*\{([^}]*)\}", css)]
+
+
+def test_the_shared_header_wraps_rather_than_widening_the_page():
+    # The hub link put /solar's header at 438 px on a 360 px phone (M57 test
+    # blocker 1): the header must wrap, and no page may switch that off.
+    shared = _rules((STATIC / "kronk.css").read_text(), "header")
+    assert len(shared) == 1 and re.search(r"flex-wrap:\s*wrap\s*;", shared[0]), shared
+    for f in sorted(STATIC.glob("*.html")):
+        style = "".join(re.findall(r"<style>(.*?)</style>", f.read_text(), re.S))
+        for body in _rules(style, "header"):
+            assert not re.search(r"flex-wrap:\s*nowrap|white-space:\s*nowrap|flex-flow:[^;]*nowrap", body), \
+                f"{f.name}: its header rule stops the shared wrap: {body.strip()}"
