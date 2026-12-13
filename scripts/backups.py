@@ -667,6 +667,10 @@ def file_sources(s: Settings) -> list[tuple[str, Path, str, bool]]:
         ("repo/data/music_taste.yaml", r / "data" / "music_taste.yaml", "file", False),
         ("repo/data/music_taste.db", r / "data" / "music_taste.db", "sqlite", False),
         ("repo/data/solar.db", r / "data" / "solar.db", "sqlite", False),
+        # The AI-artist review's store (M58): Drew's block and dismiss
+        # decisions live only here. Not required: absent until the first
+        # nightly run or page visit writes it.
+        ("repo/data/ai_artists.db", r / "data" / "ai_artists.db", "sqlite", False),
         ("repo/data/kronk_state.md", r / "data" / "kronk_state.md", "file", False),
         ("repo/data/mm_known_hosts", r / "data" / "mm_known_hosts", "file", False),
         ("repo/data/yt-music-cookie", r / "data" / "yt-music-cookie", "file", True),

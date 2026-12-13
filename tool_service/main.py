@@ -3675,10 +3675,10 @@ class AiAttempt(BaseModel):
 async def ai_artists_attempt(req: AiAttempt):
     con = _ai_con()
     try:
-        ai_artists.note_attempt(con, req.name, req.outcome, time.time())
+        attempts = ai_artists.note_attempt(con, req.name, req.outcome, time.time())
     finally:
         con.close()
-    return {"ok": True}
+    return {"ok": True, "attempts": attempts}
 
 
 @app.post("/config/reload")

@@ -226,7 +226,7 @@ def house(tmp_path, monkeypatch):
     (repo / "data" / "mm_known_hosts").write_text("host key\n")
     (repo / "data" / "yt-music-cookie").write_text("cookie\n")
     import sqlite3
-    for db in ("solar.db", "music_taste.db"):
+    for db in ("solar.db", "music_taste.db", "ai_artists.db"):
         c = sqlite3.connect(repo / "data" / db)
         c.execute("create table t (x)")
         c.execute("insert into t values (42)")
@@ -336,7 +336,8 @@ def test_one_dated_tar_mode_0600_with_every_item_and_a_manifest(house):
     top = "kronk-config-2026-12-10/"
     for want in ("repo/.env", "repo/.env.dev", "repo/.env.telemetry", "repo/searxng/settings.yml",
                  "repo/secrets/mm/kronk-mm-update", "repo/data/music_taste.yaml", "repo/data/solar.db",
-                 "repo/data/music_taste.db", "live-config/prod/tuning.yaml", "live-config/dev/.git/HEAD",
+                 "repo/data/music_taste.db", "repo/data/ai_artists.db",
+                 "live-config/prod/tuning.yaml", "live-config/dev/.git/HEAD",
                  "systemd-user/llama-x.service", "systemd-user/timers.target.wants/x.timer",
                  "config-kronk/upgrade.env", "etc/default/grub", "etc/kronk/nas-backup.cred",
                  "ha/config/.storage/core.entity_registry", "ha/config/configuration.yaml",
@@ -357,6 +358,7 @@ def test_one_dated_tar_mode_0600_with_every_item_and_a_manifest(house):
     env_sha = __import__("hashlib").sha256((house.repo / ".env").read_bytes()).hexdigest()
     assert f"{env_sha}\t{len(SECRET) + 1}\tfile\trepo/.env\t<- {house.repo / '.env'}" in man
     assert "sqlite backup\trepo/data/solar.db" in man
+    assert "sqlite backup\trepo/data/ai_artists.db" in man        # M58: the block list
     assert "docker exec homeassistant tar\tha/config/.storage/core.entity_registry" in man
     assert "ABSENT\t" + str(house.repo / "ops" / "hosts.json") in man
     assert "directory\t0\tdirectory\trepo/secrets/empty\t" in man

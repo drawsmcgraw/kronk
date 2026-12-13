@@ -198,6 +198,21 @@ def test_signals():
         "no MusicBrainz entry", "web: 1 search result name the artist and AI generation"]
 
 
+def test_a_musicbrainz_ai_tag_is_a_signal():
+    """Coordinator's ruling after the build: the tag "ai" or "ai-generated"
+    (exact names, case-folded) on the matched artist sends it to the agent,
+    even when it is not among the sheet's top tags."""
+    fake = FakeMB({"Tagged Act": ("m-9", ["2001-05-01"], ["Warp"])})
+    many = [{"name": f"genre {i}", "count": 50 - i} for i in range(10)]
+    fake.tags = {"m-9": many + [{"name": "AI-Generated", "count": 1}, {"name": "ai music", "count": 1}]}
+    f = asyncio.run(store.gather_facts("Tagged Act", _mb(fake), None, date(2026, 12, 13), search=False))
+    mb = f["musicbrainz"]
+    assert mb["ai_tags"] == ["AI-Generated"] and "AI-Generated" in mb["tags"]     # "ai music" is not an exact name
+    assert "AI-Generated" in f["sheet"]
+    assert rv.signals(f, CFG) == ["MusicBrainz tag: AI-Generated"]
+    assert rv.signals(_mbfacts(), CFG) == []
+
+
 def test_release_stats_window_recent_and_first():
     groups = [{"first-release-date": d} for d in
               ("2026-10-01", "2026-10-20", "2026-11-15", "2026-11-29", "2026-12-05", "2019", "")]
@@ -351,7 +366,8 @@ class FakeMB:
         if "/artist/" in path:
             mbid = path.rsplit("/", 1)[1]
             return httpx.Response(200, json={"id": mbid, "type": "Group", "relations": [
-                {"type": "wikidata", "url": {"resource": "https://www.wikidata.org/wiki/Q1"}}], "tags": []})
+                {"type": "wikidata", "url": {"resource": "https://www.wikidata.org/wiki/Q1"}}],
+                "tags": getattr(self, "tags", {}).get(mbid, [])})
         mbid = q["artist"]
         dates, labels = next((v[1], v[2]) for v in self.artists.values() if v[0] == mbid)
         if path.endswith("/release-group"):
@@ -564,6 +580,31 @@ def test_a_discarded_verdict_is_logged_counted_and_retried(house, caplog):
     house.history = [[]]
     st = _night(Model(_verdict_call(GOOD)))
     assert st["likely_ai"] == 1 and store.queue_list(store.db(), time.time(), []) == []
+
+
+def test_after_max_attempts_a_discarded_artist_is_written_unsure(house):
+    """Coordinator's ruling after the build: an artist whose verdict keeps
+    being discarded is written unsure after max_attempts tries, so it
+    reaches the page instead of a model call every night."""
+    bad = {**GOOD, "reasons": ["37 albums in 60 days."]}
+    for night in range(1, CFG.max_attempts + 1):
+        if night > 1:
+            house.history = [[]]                     # the queue brings it back
+        st = _night(Model(_verdict_call(bad)))
+        assert st["discarded"] == 1
+        con = store.db()
+        row = con.execute("SELECT verdict, reasons FROM verdicts WHERE key = 'velvet fake'").fetchone()
+        if night < CFG.max_attempts:
+            assert row is None and st["gave_up"] == 0
+    assert row[0] == "unsure" and json.loads(row[1]) == [f"no checked verdict after {CFG.max_attempts} tries"]
+    assert st["gave_up"] == 1 and st["unsure"] == 1
+    assert f"(1 unsure after {CFG.max_attempts} tries with no checked verdict)" in st["line"]
+    assert store.queue_list(store.db(), time.time(), []) == []
+    house.history = [[]]
+    model = Model()
+    _night(model)
+    assert model.calls == 0                          # no model call the next night
+    assert [a["name"] for a in store.page_data(store.db(), [])["review"]] == ["Velvet Fake"]
 
 
 def test_no_verdict_is_a_discard(house):

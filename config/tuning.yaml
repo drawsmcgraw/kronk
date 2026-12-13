@@ -127,6 +127,10 @@ ai_artist_review:
   # This many artists in a row with a failed MusicBrainz or SearXNG read
   # stops the run (named on the page's last-run line). 1 to 100.
   max_failures_in_a_row: 3
+  # Attempts after which a verdict still discarded or never recorded writes
+  # the artist "unsure" (no checked verdict after N tries), for Drew to
+  # decide on the page. 1 to 100.
+  max_attempts: 5
 
 # The model locks (sprint M9; docs/features/model-locks.md). Each llama.cpp
 # server has one lock, held for one generation; requests waiting for it are

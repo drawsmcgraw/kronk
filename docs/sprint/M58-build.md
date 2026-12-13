@@ -405,3 +405,51 @@ The first full run, before the last fixes, gave
    needs copying into `kronk-config/dev` before the test and
    `kronk-config/prod` at promotion, per the criteria. Until then the
    built-in default runs, with a startup warning.
+
+## Follow-up: coordinator rulings on Unsettled 2, 3 and 6
+
+Rulings 1, 4, 5, 7 and 8 asked for no change.
+
+- **A fifth signal: MusicBrainz AI tags (2).**
+  - `mb_artist_facts` sets `ai_tags`: the matched artist's tags whose
+    case-folded name is exactly `ai` or `ai-generated` (`AI_TAGS` in
+    `tool_service/ai_artists.py`), taken from all its tags.
+  - A matching tag outside the sheet's top eight is appended to the tag
+    list, so the sheet always shows what tripped the signal.
+  - `signals()` adds `MusicBrainz tag: <tags>`.
+  - Test: `test_a_musicbrainz_ai_tag_is_a_signal`. An "AI-Generated" tag
+    ranked eleventh trips the signal and is on the sheet; "ai music" does
+    not trip it.
+- **Give-up limit (3).**
+  - New key `ai_artist_review.max_attempts`, default 5, in code and in
+    `config/tuning.yaml`.
+  - `POST /ai_artists/attempt` now returns the artist's attempts.
+  - When a discarded or never-recorded verdict brings the attempts to
+    `max_attempts`, the run writes `unsure` with the reason "no checked
+    verdict after 5 tries". The re-review interval is `unsure_review_days`.
+  - The last-run line says "(N unsure after 5 tries with no checked
+    verdict)". The run's stats gain `gave_up` and `max_attempts`.
+  - The count is the queue's `attempts`, which also counts nights the
+    artist's facts failed. The give-up only fires on a discard, so a
+    failed source alone never writes a verdict.
+  - Test: `test_after_max_attempts_a_discarded_artist_is_written_unsure`.
+    It checks five nights of discards, the unsure verdict and its reason,
+    the page listing, and no model call the next night.
+- **Backups (6).**
+  - `scripts/backups.py` `file_sources` copies `repo/data/ai_artists.db`
+    as kind `sqlite`, through SQLite's online backup like `solar.db` and
+    `music_taste.db`.
+  - It is not on the required list. Until the first production run or
+    page visit creates the file, each backup reports it as "missing: no
+    such file", a reported gap that does not make the run INCOMPLETE.
+  - `tests/test_m16_backups.py` checks the file is in the tar and in the
+    MANIFEST as a `sqlite backup`.
+  - `docs/features/backups.md` lists the file.
+- `docs/features/ai-artist-review.md` describes the fifth signal and the
+  give-up limit.
+
+`./scripts/run_tests.sh` on the final tree:
+
+```
+9596 passed, 3 skipped, 65 xfailed, 6 warnings in 241.14s (0:04:01)
+```

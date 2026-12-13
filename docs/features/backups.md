@@ -35,7 +35,9 @@ What is needed to rebuild Kronk, no binaries, no models:
   users, every login token including `MA_TOKEN`, and the key that signs
   them: anyone with this file can sign in to MA; since M16b);
 - household data: `data/solar.db`, `data/music_taste.yaml`,
-  `data/music_taste.db`, `data/kronk_state.md`, `data/mm_known_hosts`,
+  `data/music_taste.db`, `data/ai_artists.db` (the AI-artist review's
+  verdicts and Drew's block and dismiss decisions, M58; not required,
+  absent until the first run), `data/kronk_state.md`, `data/mm_known_hosts`,
   `data/yt-music-cookie`, `data/upgrades/status.json`, the labelled voice
   clips `~/kronk-voice-labels/` (absent until the first sheet), and the
   voice-run record `~/.local/state/kronk-voice/voice_runs.db` as

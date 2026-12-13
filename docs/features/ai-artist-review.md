@@ -95,8 +95,10 @@ requests per artist plus waits: 5 to 15 s of facts per artist.
 
 **The signal test** (`orchestrator/ai_artist_review.py`, `signals`): a burst
 (at least `burst_releases` albums or EPs in any 60 days), a first album or
-EP under `new_artist_months` ago, no MusicBrainz entry, or a search result
-naming the artist as AI. Thresholds in `tuning.yaml` `ai_artist_review`;
+EP under `new_artist_months` ago, no MusicBrainz entry, a MusicBrainz tag
+`ai` or `ai-generated` on the matched artist (exact names, case-folded;
+kept on the sheet's tag list even when outside the top eight), or a
+search result naming the artist as AI. Thresholds in `tuning.yaml` `ai_artist_review`;
 the build's calibration set them (`docs/sprint/M58-build.md`).
 
 **The agent.** `artist_check` in `AGENTS` (prompt
@@ -115,7 +117,11 @@ the reasons (a date split into its parts) must appear as a number there too;
 a `likely_ai` verdict needs a source or a fact-sheet figure. A failing
 verdict is discarded, logged with the offending token
 (`ai_artist_verdict_discarded`), counted on the last-run line, and the
-artist retried the next night. Stated limit: a small number can pass by
+artist retried the next night. When a discard (or a run with no verdict)
+brings the artist's attempts to `max_attempts` (5; the count includes
+nights its facts failed), it is written `unsure` with the reason "no
+checked verdict after 5 tries", so it reaches the page for Drew instead of
+a model call every night. A failed source alone never writes a verdict. Stated limit: a small number can pass by
 coincidence; the check stops invented figures and links, not misread ones.
 
 **Limits on a night.** No new artist after `run_deadline` (06:30 local) or

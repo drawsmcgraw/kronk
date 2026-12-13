@@ -266,6 +266,12 @@ class AiArtistReview(_Strict):
     # After this many artists in a row whose facts failed (MusicBrainz or
     # SearXNG), the run stops starting new ones; named on the last-run line.
     max_failures_in_a_row: int = Field(3, ge=1, le=100)
+    # Attempts (queue.attempts: any night the artist was not decided) after
+    # which a discarded or never-recorded verdict writes the artist `unsure`
+    # ("no checked verdict after N tries") for Drew to decide, instead of a
+    # model call every night. Only a discard triggers it; a failed source
+    # never writes a verdict.
+    max_attempts: int = Field(5, ge=1, le=100)
 
 
 class Tuning(_Strict):

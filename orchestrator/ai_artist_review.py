@@ -44,8 +44,9 @@ logger = logging.getLogger(__name__)
 def signals(facts: dict, cfg) -> list[str]:
     """What in a fact sheet sends the artist to the agent: a burst of album
     or EP release groups, a first appearance under new_artist_months ago,
-    no MusicBrainz entry, or a search result naming the artist and AI
-    generation. Empty: no signal, recorded by code with no model call."""
+    no MusicBrainz entry, a MusicBrainz tag "ai" or "ai-generated", or a
+    search result naming the artist and AI generation. Empty: no signal,
+    recorded by code with no model call."""
     out = []
     mb = facts.get("musicbrainz")
     if mb is None:
@@ -56,6 +57,8 @@ def signals(facts: dict, cfg) -> list[str]:
             out.append(f"burst: {s['burst']} albums or EPs in {s.get('window_days', 60)} days")
         if s.get("first_months") is not None and s["first_months"] < cfg.new_artist_months:
             out.append(f"new: first album or EP {s['first_months']} months ago")
+        if mb.get("ai_tags"):
+            out.append("MusicBrainz tag: " + ", ".join(mb["ai_tags"]))
     named = sum(1 for r in (facts.get("web") or {}).get("results") or [] if r.get("ai"))
     if named:
         out.append(f"web: {named} search result{'s' if named != 1 else ''} name the artist and AI generation")
@@ -194,6 +197,26 @@ class Outcome:
     parts: list | None = None
     tool_calls: int = 0
     summary: str | None = None    # the figures, for calibration and the log
+    gave_up: bool = False         # discarded max_attempts times: written unsure
+
+
+async def _discarded(name: str, cfg, detail: str, sig: list, stored: dict, write: bool) -> bool:
+    """Note a discarded (or never recorded) verdict as an attempt. When the
+    artist's attempts reach max_attempts (queue.attempts, which also counts
+    nights its facts failed), it is written `unsure` so it reaches Drew's
+    page instead of costing a model call every night (coordinator's
+    ruling). Only a discard gets here: a failed source never writes a
+    verdict. True when it gave up."""
+    if not write:
+        return False
+    r = await ts("POST", "/ai_artists/attempt", json={"name": name, "outcome": f"discarded: {detail}"[:300]})
+    if (r.get("attempts") or 0) < cfg.max_attempts:
+        return False
+    await ts("POST", "/ai_artists/verdict", json={
+        "name": name, "verdict": "unsure", "reasons": [f"no checked verdict after {cfg.max_attempts} tries"],
+        "sources": [], "facts": stored, "signal": sig, "review_days": cfg.unsure_review_days})
+    logger.warning("ai_artists: %s written unsure after %s tries with no checked verdict", name, cfg.max_attempts)
+    return True
 
 
 async def review_one(name: str, cfg, pacer: Pacer | None = None, write: bool = True,
@@ -249,10 +272,9 @@ async def _review_one(name, cfg, pacer, write, force_agent) -> Outcome:
     if verdict is None:
         detail = "the agent ended without record_verdict"
         logger.warning("ai_artists: %s discarded: %s", name, detail)
-        if write:
-            await ts("POST", "/ai_artists/attempt", json={"name": name, "outcome": f"discarded: {detail}"})
+        gave_up = await _discarded(name, cfg, detail, sig, stored, write)
         return Outcome(name, "discarded", sig, detail=detail, facts_ms=facts_ms, model_ms=model_ms, tool_calls=tool_calls,
-                       summary=summary)
+                       summary=summary, gave_up=gave_up)
     results = [e["result"] for e in log if e["tool"] != "record_verdict" and isinstance(e["result"], str)]
     ok, bad = check_verdict(verdict, TASK_TEXT.format(sheet=facts["sheet"], signals="; ".join(sig)), results)
     reasons, sources = list(verdict.get("reasons") or []), list(verdict.get("sources") or [])
@@ -260,10 +282,9 @@ async def _review_one(name, cfg, pacer, write, force_agent) -> Outcome:
         logger.warning("ai_artists: %s verdict %s discarded by the verdict check: %s",
                        name, verdict.get("verdict"), bad)
         emit("ai_artist_verdict_discarded", artist=name, verdict=verdict.get("verdict"), token=bad)
-        if write:
-            await ts("POST", "/ai_artists/attempt", json={"name": name, "outcome": f"discarded: {bad}"[:300]})
+        gave_up = await _discarded(name, cfg, bad, sig, stored, write)
         return Outcome(name, "discarded", sig, reasons, sources, detail=bad, facts_ms=facts_ms,
-                       model_ms=model_ms, tool_calls=tool_calls, summary=summary)
+                       model_ms=model_ms, tool_calls=tool_calls, summary=summary, gave_up=gave_up)
     v = verdict["verdict"]
     if write:
         await ts("POST", "/ai_artists/verdict", json={
@@ -321,7 +342,9 @@ def last_run_line(st: dict) -> str:
                  f"{st.get('unsure', 0)} unsure, {st.get('human', 0)} human), "
                  f"{st.get('discarded', 0)} discarded, {st.get('split', 0)} split into names, "
                  f"{st.get('errors', 0)} errors.")
-    parts.append(f"Flagged {st.get('likely_ai', 0) + st.get('unsure', 0)}.")
+    parts.append(f"Flagged {st.get('likely_ai', 0) + st.get('unsure', 0)}"
+                 + (f" ({st['gave_up']} unsure after {st['max_attempts']} tries with no checked verdict)"
+                    if st.get("gave_up") else "") + ".")
     parts.append(f"{st.get('left', 0)} left for tomorrow"
                  + ({"deadline": " (deadline reached)", "cap": " (artist cap reached)",
                      "failures": " (stopped after failures in a row)"}.get(st.get("stopped"), "")) + ".")
@@ -360,7 +383,8 @@ async def run_night(cap: int | None = None, now=None) -> dict:
     deadline = next_deadline(started_at, cfg.run_deadline)
     t0 = time.monotonic()
     st: dict = {"read": None, "started": 0, "no_signal": 0, "agent": 0, "likely_ai": 0, "unsure": 0,
-                "human": 0, "discarded": 0, "split": 0, "errors": 0, "left": 0, "failures": [],
+                "human": 0, "discarded": 0, "gave_up": 0, "max_attempts": cfg.max_attempts,
+                "split": 0, "errors": 0, "left": 0, "failures": [],
                 "facts_ms": 0, "model_ms": 0, "cap": cap, "deadline": deadline.isoformat(),
                 "stopped": None, "first_run": False}
     run_id = (await ts("POST", "/ai_artists/run/start"))["id"]
@@ -422,6 +446,9 @@ async def run_night(cap: int | None = None, now=None) -> dict:
             elif o.outcome == "discarded":
                 st["agent"] += 1
                 st["discarded"] += 1
+                if o.gave_up:
+                    st["unsure"] += 1
+                    st["gave_up"] += 1
             elif o.outcome == "split":
                 st["split"] += 1
                 try:

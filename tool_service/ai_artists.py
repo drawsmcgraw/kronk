@@ -223,13 +223,15 @@ def write_verdict(con: sqlite3.Connection, name: str, verdict: str, reasons: lis
     return k
 
 
-def note_attempt(con: sqlite3.Connection, name: str, outcome: str, now: float) -> None:
+def note_attempt(con: sqlite3.Connection, name: str, outcome: str, now: float) -> int:
     """An artist the run could not decide (discarded verdict, no verdict, a
-    failed source): it stays queued for the next night."""
+    failed source): it stays queued for the next night. Returns its
+    attempts so far (the run's give-up limit reads it)."""
     k = key_of(name)
     con.execute("INSERT OR IGNORE INTO queue (key, name, first_seen) VALUES (?, ?, ?)", (k, name, now))
     con.execute("UPDATE queue SET attempts = attempts + 1, last_outcome = ? WHERE key = ?", (outcome, k))
     con.commit()
+    return con.execute("SELECT attempts FROM queue WHERE key = ?", (k,)).fetchone()[0]
 
 
 def queue_parts(con: sqlite3.Connection, parts: list[str], now: float, loved: list[str]) -> list[dict]:
@@ -344,6 +346,9 @@ MB_RETRY_CAP_S = 5.0
 MB_TIMEOUT_S = 15.0
 MB_RG_PAGES = 5            # 500 album and EP release groups at most
 NO_LABEL_MBID = "157afde4-4bf5-4039-8ad2-5a15acc85176"   # MusicBrainz's "[no label]"
+# MusicBrainz tags that mark an artist as AI (coordinator's ruling after the
+# build: a fifth signal). Exact names, case-folded.
+AI_TAGS = {"ai", "ai-generated"}
 
 
 class MBError(RuntimeError):
@@ -508,11 +513,14 @@ async def mb_artist_facts(mb: MusicBrainz, mbid: str, today: date) -> dict:
     links = [{"type": r.get("type"), "url": (r.get("url") or {}).get("resource")}
              for r in art.get("relations") or [] if (r.get("url") or {}).get("resource")]
     groups.sort(key=lambda g: g.get("first-release-date") or "", reverse=True)
+    tags = [t["name"] for t in sorted(art.get("tags") or [], key=lambda t: -int(t.get("count") or 0))]
+    ai_tags = [t for t in tags if t.casefold() in AI_TAGS]
+    shown = tags[:8] + [t for t in ai_tags if t not in tags[:8]]
     return {
         "mbid": mbid, "type": art.get("type"), "country": art.get("country"),
         "disambiguation": art.get("disambiguation") or "",
         "begin": (art.get("life-span") or {}).get("begin"),
-        "tags": [t["name"] for t in sorted(art.get("tags") or [], key=lambda t: -int(t.get("count") or 0))][:8],
+        "tags": shown, "ai_tags": ai_tags,
         "links": links, "labels": labels,
         "release_groups": [{"date": g.get("first-release-date") or "", "title": g.get("title") or "",
                             "type": g.get("primary-type") or ""} for g in groups],
