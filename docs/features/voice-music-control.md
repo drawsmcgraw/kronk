@@ -452,6 +452,19 @@ The model had never been told which speakers exist. Now:
   ended. A refusal round shows as a second `tool.play_music` span. The
   event `music_no_tool_call` says `after_candidates` only after a candidate
   round and `after_refusal` after a refusal (fix round 1, F4).
+- **Known limit: an omitted `player` on a short name.** The model can
+  leave `player` out when the user named a speaker by a short name, and
+  the play then lands in the heard room (voice) or on the default (chat).
+  On dev after M56, "Play journey on the sonos. in the Kitchen" and its
+  like reached the Sonos 4 of 7 and the heard room 3 of 7, each miss with
+  no `player` sent; the same text with no clause omitted too, so it is the
+  model's sampling, not the hand-off (`../sprint/M56-test2.md`, finding A).
+  Production voice, 2026-11-08 to 2026-12-13: 3 of 120 plays name a
+  speaker at all. Accepted as is (Drew, 2026-12-13, on M59). Fixes
+  offered and not taken: `player` made required with a `here` value for
+  "named none", or an enum of the listed names. A play that fell to the
+  default while the sentence names a listed speaker still logs
+  `music.default_but_said_names`; that is where a recurrence shows.
 
 `tests/test_m56_speaker_list.py`, `tests/test_m56_fix1.py`; the corpus rows
 `inc-1207-day-before-on-sonos-move-dirt` and `m56f1-*` (casual names and an
