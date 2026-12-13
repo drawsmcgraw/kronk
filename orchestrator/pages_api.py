@@ -56,6 +56,7 @@ PAGES = [
     Page("/solar", "☀️", "Solar", "Production, daily energy, per-panel health."),
     Page("/work", "🗂️", "Work", "The backlog, each work item under way with its stage, and what is done."),
     Page("/shopping_list", "🛒", "Shopping List", "Mobile-friendly shopping list."),
+    Page("/ai-artists", "🕵️", "AI Artists", "Artists the nightly review suspects of AI-generated music: block or dismiss each."),
     Page("/settings", "🎛️", "Settings", "Every prompt and tuning value in effect; editing behind a passphrase."),
 ]
 

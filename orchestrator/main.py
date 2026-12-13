@@ -15,6 +15,7 @@ from pydantic import BaseModel
 from pypdf import PdfReader
 
 import agents
+import ai_artists_api
 import client_watch
 import config_api
 import config_loader
@@ -279,6 +280,9 @@ app.include_router(voice_runs_api.router)
 # The pages hub (work item M57): /pages and /api/pages, from the registry
 # that names every page (pages_api.PAGES).
 app.include_router(pages_api.router)
+# The AI-artist review (work item M58): /ai-artists, its data and actions,
+# and the nightly run's /internal/ route (404 through nginx).
+app.include_router(ai_artists_api.router)
 
 
 # ── /message: the main chat endpoint ─────────────────────────────────────────

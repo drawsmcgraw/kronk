@@ -179,6 +179,15 @@ class PlayingScope:
 playing_request: ContextVar[PlayingScope | None] = ContextVar("kronk_playing", default=None)
 
 
+# Every tool call of the runs under it, for a caller that checks what the
+# model was shown (work item M58: the AI-artist review's verdict check reads
+# the tool results of one artist's run and record_verdict's arguments). A
+# list the caller sets; run_stream appends one dict per tool it ran:
+# tool, args, result (the text the model read), failed. None (the default):
+# nothing is kept.
+tool_log: ContextVar[list | None] = ContextVar("kronk_tool_log", default=None)
+
+
 async def read_playing() -> PlayingRead:
     """GET /music/playing, within PLAYING_TIMEOUT_S. Never raises."""
     t0 = time.monotonic()
@@ -343,6 +352,8 @@ def _terminal_speech(result: str, style: str = errors.DEBUG,
     if line.startswith("Could not read the player: "):
         return errors.failure_text(
             f"I couldn't tell. {line[len('Could not read the player: '):]}", style, None)
+    if line.startswith(tools.VERDICT_RECORDED):
+        return line            # the nightly review's agent (M58); read by code, never spoken
     if line.startswith("Magic mirror update started: "):
         return f"The magic mirror is {line[len('Magic mirror update started: '):]}."
     if line.startswith("Magic mirror update refused: "):
@@ -561,6 +572,26 @@ AGENTS: dict[str, AgentConfig] = {
         tool_names=["remote_exec", "http_check"],
         model=DEVOPS_AGENT_MODEL,
     ),
+    # The nightly AI-artist review (work item M58,
+    # docs/features/ai-artist-review.md): batch-only. Never offered to the
+    # coordinator (_AGENT_TOOL_EXCLUDE) and named by no routing rule, so no
+    # chat request reaches it; orchestrator/ai_artist_review.py runs it on an
+    # artist whose fact sheet shows a signal. Every round calls a tool, its
+    # text is never used, and it ends on record_verdict, whose arguments the
+    # run checks (the verdict check) before anything is written.
+    "artist_check": AgentConfig(
+        name="artist_check",
+        description="Nightly batch only: decides from a fact sheet whether an artist the house played makes AI-generated music",
+        routing_hint="(not routable: run only by the nightly AI-artist review)",
+        icon="🕵️",
+        probe="tools",
+        # system prompt: config/prompts/artist_check.md
+        # round budget: config/tuning.yaml agent_loop.max_rounds.artist_check (4)
+        tool_names=["musicbrainz_lookup", "web_search", "fetch_url", "record_verdict"],
+        terminal_tools=frozenset({"record_verdict"}),
+        tools_required=True,
+        no_answer="No verdict recorded.",
+    ),
 }
 
 
@@ -574,9 +605,10 @@ AGENTS: dict[str, AgentConfig] = {
 # Depth is structurally capped at 2: ONLY the coordinator carries ask_*
 # tools; specialists keep their own tool lists, so a sub-agent can never
 # delegate further. talkie is excluded (explicit-invocation persona; the
-# router shortcut owns it).
+# router shortcut owns it), and artist_check (the nightly AI-artist review's
+# agent, never a chat request: M58 ruling B7).
 
-_AGENT_TOOL_EXCLUDE = {"talkie"}
+_AGENT_TOOL_EXCLUDE = {"talkie", "artist_check"}   # artist_check: batch-only (M58)
 
 
 def agent_tool_defs() -> list[dict]:
@@ -1271,6 +1303,9 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                         duration_s=round(time.monotonic() - t_tool, 2),
                     )
                     seen_calls.add(key)
+                    if (log := tool_log.get()) is not None:
+                        log.append({"tool": fn_name, "args": fn_args, "result": result,
+                                    "failed": failed})
 
                     # A specialist that ended on a TERMINAL tool has already
                     # spoken the answer ("Now playing …", "I couldn't play

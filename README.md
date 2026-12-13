@@ -101,6 +101,7 @@ systemd units, not containers. The live view is the `/services` page.
 | `wyoming-whisper` (host unit) | 10300 | faster-whisper STT on the GPU, no prompt (production pipelines) |
 | `wyoming-whisper-dev` (host unit) | 10301 (loopback) | The same model with the household vocabulary prompt; HA's `kronk-dev` pipeline only (sprint M13) |
 | `kronk-stt-prompt` (host timer) | — | Nightly 04:00: rebuilds the dev Whisper prompt (`scripts/build_stt_prompt.py`), restarts `wyoming-whisper-dev` only when the text changed |
+| `kronk-ai-artist-review` (host timer) | — | Nightly 04:20: starts the AI-artist review (`scripts/ai_artist_review.sh prod`, `docker exec` into the orchestrator), which lists suspected AI artists on `/ai-artists` for Drew to block; sends nothing to Music Assistant or a player (work item M58, [`docs/features/ai-artist-review.md`](docs/features/ai-artist-review.md)) |
 | `kronk-work-export` (host timer) | — | Every 60 s: writes `data/work.json` and `data/dev/work.json` from the work-state database's dump, `ROADMAP.md`, git and `herdr agent list` (`scripts/work_export.py`), which `/work` shows (work items M27, M34; [`docs/features/work-page.md`](docs/features/work-page.md)) |
 | `kronk-hottub-monitor` (host unit) | — | Polls the spa pack (`geckolib`) every 5 min and writes `data/hottub/status.json`, which `tool_service` serves at `/hottub` |
 | `homeassistant` (`kronk-ha`) | 8123 (host net) | Voice pipeline broker, satellites, automations |
@@ -243,7 +244,7 @@ unit in `systemd/` serves):
 
 | Model | systemd unit | Port | Model file | Context (slots) | Role |
 |---|---|---|---|---|---|
-| `gemma-4-e4b` | `llama-gemma4-e4b` | 11438 | `gemma-4-E4B-it-qat-UD-Q4_K_XL-202607.gguf` + MTP drafter | 32768 (4) | Coordinator + research/home/music/assistant/coding/devops agents |
+| `gemma-4-e4b` | `llama-gemma4-e4b` | 11438 | `gemma-4-E4B-it-qat-UD-Q4_K_XL-202607.gguf` + MTP drafter | 32768 (4) | Coordinator + research/home/music/assistant/coding/devops/artist_check agents |
 | `talkie` | `llama-talkie` | 11441 | `talkie-1930-13b-it-Q8_0.gguf` (CPU only) | 2048 (1) | talkie agent, when asked for by name |
 
 Talkie runs on the CPU (`--device none -ngl 0`): about 7.5 tokens a second
@@ -275,6 +276,7 @@ their tools. Each agent's system prompt is `config/prompts/<name>.md`.
 | `coding` | `gemma-4-e4b` | `web_search`, `fetch_url` | Writing/debugging code |
 | `devops` | `gemma-4-e4b` | `remote_exec`, `http_check` | Server admin; read-only audited exec on managed hosts that writes nothing on them ([`docs/features/remote-exec.md`](docs/features/remote-exec.md)); reachability checks (`http_check`: one GET to any address the host can reach). No web tools (sprint M4): the coordinator gets documentation from `research` first |
 | `talkie` | `talkie` | — | Vintage-1930 persona; only when asked for by name ("ask talkie …", rule `talkie_explicit`). Replies capped on the speech mount; if its server fails, the failure is the reply (the coordinator does not answer in its place) |
+| `artist_check` | `gemma-4-e4b` | `musicbrainz_lookup`, `web_search`, `fetch_url`, `record_verdict` | Batch only, never a chat request (no `ask_artist_check`, no routing rule): the nightly AI-artist review runs it on an artist whose fact sheet shows a signal; it ends on `record_verdict`, which code checks against what it was shown before anything is written (work item M58, [`docs/features/ai-artist-review.md`](docs/features/ai-artist-review.md)) |
 
 No agent holds both a web tool and `remote_exec` or `http_check`, so fetched
 text and LAN access never share a loop; `run_stream` rejects any tool call the

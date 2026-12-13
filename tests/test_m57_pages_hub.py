@@ -75,11 +75,12 @@ def test_the_registry_names_no_path_the_orchestrator_does_not_serve():
     assert not dead, f"pages_api.PAGES names paths no HTML route serves: {sorted(dead)}"
 
 
-def test_the_route_test_finds_ten_pages_today():
-    # The nine pages of M57's criteria plus /pages itself.
+def test_the_route_test_finds_eleven_pages_today():
+    # The nine pages of M57's criteria plus /pages itself, and M58's /ai-artists.
     orch = _orch()
     assert html_routes(orch.app) == {"/", "/pages", "/services", "/agents", "/resources", "/performance",
-                                     "/solar", "/work", "/shopping_list", "/settings"}
+                                     "/solar", "/work", "/shopping_list", "/settings",
+                                     "/ai-artists"}          # M58
 
 
 def test_the_route_test_fails_when_a_page_is_added_and_not_registered():
@@ -87,9 +88,9 @@ def test_the_route_test_fails_when_a_page_is_added_and_not_registered():
     app = FastAPI()
     app.router.routes.extend(orch.app.routes)
 
-    @app.get("/ai-artists", response_class=HTMLResponse)
-    async def ai_artists():
-        return orch._serve("ai_artists.html")
+    @app.get("/new-page", response_class=HTMLResponse)
+    async def new_page():
+        return orch._serve("new_page.html")
 
     # A page added without response_class= is still a page.
     @app.get("/no-class")
@@ -100,8 +101,8 @@ def test_the_route_test_fails_when_a_page_is_added_and_not_registered():
     async def reads_a_file():
         return orch._serve("reads_a_file.html")
 
-    assert unregistered(app, orch.pages_api.PAGES) == {"/ai-artists", "/no-class", "/reads-a-file"}
-    with pytest.raises(AssertionError, match="ai-artists"):
+    assert unregistered(app, orch.pages_api.PAGES) == {"/new-page", "/no-class", "/reads-a-file"}
+    with pytest.raises(AssertionError, match="new-page"):
         missing = unregistered(app, orch.pages_api.PAGES)
         assert not missing, f"HTML routes not in pages_api.PAGES (add them there): {sorted(missing)}"
 

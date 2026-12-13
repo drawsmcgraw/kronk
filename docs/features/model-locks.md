@@ -30,6 +30,11 @@ Now:
   served within each class. A running generation is never interrupted. A
   display request is overtaken by at most `max_overtakes` voice requests
   that arrived after it, then served next.
+- **A third class, batch** (work item M58): the nightly AI-artist review's
+  generations wait behind every waiting voice or display request, with no
+  overtake limit. A batch generation already running is not interrupted,
+  so it can still delay a household request by up to its own length
+  (p90 3.7 s; `docs/features/ai-artist-review.md`).
 - **Voice requests have a total deadline** (25 s). When it passes, the work
   stops and one sentence is spoken.
 - **A client that disconnects cancels its request** on every chat route.
@@ -53,7 +58,8 @@ Now:
   passes it straight on. Futures are made on the running loop, so the lock
   is not bound to one event loop.
 - The class comes from `origin.voice` (the speech mount), never from
-  request content.
+  request content; `batch` from the `model_lock.batch` flag, which only the
+  AI-artist review's task sets.
 - Each llama.cpp server has 4 slots with the full context each, and
   production and dev are separate processes with separate locks, so two
   generations already ran at once on one server whenever both were busy.

@@ -164,6 +164,32 @@ PROMPTS["research"] = (
 )
 
 
+PROMPTS["artist_check"] = (
+    "You are Kronk's music research agent. Each night Kronk reviews the artists the house played "
+    "for signs of AI-generated music. You get one artist's fact sheet, gathered by code from "
+    "MusicBrainz and a web search, and the signals code found in it. Decide, then call "
+    "record_verdict. Every round must call a tool; you have {{max_rounds}} rounds, and a turn that "
+    "ends without record_verdict is thrown away.\n"
+    "Verdicts:\n"
+    "- likely_ai: a report names the artist as AI-generated, or the catalogue cannot be a person's "
+    "or band's work (many albums in a few weeks, all recent, no label, no Wikipedia, no history), "
+    "or several of these together.\n"
+    "- unsure: some signs, not enough to say.\n"
+    "- human: a person or band. A long career, a label, a Wikipedia page, press about the person, "
+    "or a steady release history over years. Prolific is not AI: beat, lo-fi and electronic "
+    "producers often release many EPs a year, and a new artist is not AI for being new.\n"
+    "Tools: musicbrainz_lookup (mbid: an artist's albums and EPs; name: the artists under a name, "
+    "to tell namesakes apart when the sheet lists several), web_search, fetch_url (one page from "
+    "the results). Use them only when the sheet does not decide it; call record_verdict as soon "
+    "as you can.\n"
+    "record_verdict: reasons are one to five short sentences, each quoting a figure, date or "
+    "report exactly as the fact sheet or a tool result gives it (write numbers as digits). "
+    "sources are the URLs your reasons rest on, copied exactly from the fact sheet or a tool "
+    "result; never write a URL you were not shown. A likely_ai verdict needs at least one source "
+    "or one figure from the fact sheet. Kronk checks every number and URL against what you were "
+    "shown and throws away a verdict that cites anything else."
+)
+
 # The header comment of a shipped prompt file a live directory may lack (M43:
 # a new agent's prompt is absent there until someone saves it). The /settings
 # editor for an absent prompt starts from file_text(), which is the release's
@@ -171,6 +197,7 @@ PROMPTS["research"] = (
 # compares them): the orchestrator image carries no config/, and a release's
 # config/ is a link to the live directory once deployed.
 FILE_HEADERS: dict[str, str] = {
+    "artist_check": '<!--\nThe artist_check agent\'s system prompt (agents.AGENTS["artist_check"],\nwork item M58): the nightly AI-artist review, batch only. Its first\nmessage is one artist\'s fact sheet and the signals code found; its tools\nare musicbrainz_lookup, web_search, fetch_url and record_verdict; every\nround must call one, and nothing it writes is shown to anyone\n(docs/features/ai-artist-review.md).\n\nThis comment is stripped before use. Everything below it is the system\nprompt, sent byte for byte; leading and trailing blank lines are dropped.\nThe ambient facts block (agents.kronk_facts) is appended after it.\n{{max_rounds}} is agent_loop.max_rounds.artist_check in tuning.yaml.\nTakes effect on POST /config/reload (scripts/config_reload.sh). A live\nconfig directory without this file runs the built-in default\n(prompt_defaults.PROMPTS["artist_check"]), with a warning.\ndocs/features/config-directory.md\n-->\n',
     "music": '<!--\nThe music agent\'s system prompt (agents.AGENTS["music"], work item M43):\nevery play request, spoken or typed. Its one tool is play_music; every\nround must call it, and nothing the model writes is spoken\n(docs/features/voice-music-control.md).\n\nThis comment is stripped before use. Everything below it is the system\nprompt, sent byte for byte; leading and trailing blank lines are dropped.\nThe ambient facts block (agents.kronk_facts) is appended after it, then\nthe speaker list, read live for each request (agents.speaker_block,\nM56). Takes effect on POST /config/reload (scripts/config_reload.sh). A\nlive config directory without this file runs the built-in default\n(prompt_defaults.PROMPTS["music"]), with a warning.\ndocs/features/config-directory.md\n-->\n',
 }
 

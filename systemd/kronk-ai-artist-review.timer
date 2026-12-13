@@ -1,0 +1,14 @@
+# Fires kronk-ai-artist-review.service daily at 04:20 local: after
+# tool_service's nightly taste rebuild (03:30) and the STT prompt timer
+# (04:00), before the music canary (07:00). The run stops starting new
+# artists at tuning.yaml ai_artist_review.run_deadline (06:30). Not
+# persistent: a missed night is caught up the next night (the queue keeps
+# what was not reviewed, and the history read covers the gap).
+[Unit]
+Description=Kronk — nightly AI-artist review (M58)
+
+[Timer]
+OnCalendar=*-*-* 04:20
+
+[Install]
+WantedBy=timers.target

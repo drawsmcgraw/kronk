@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 # tests (from . import x). The relative form also avoids the repo-root ops/
 # registry dir shadowing the ops module on the test sys.path.
 try:
+    from . import ai_artists
     from . import config_loader
     from . import music_decide
     from . import music_resolve
@@ -41,6 +42,7 @@ try:
     from . import taste
     from . import telemetry
 except ImportError:
+    import ai_artists
     import config_loader
     import music_decide
     import music_resolve
@@ -2345,7 +2347,10 @@ async def _genre_plan(nq: "music_resolve.Query", forced: bool, area: str | None,
 
 
 async def _genre_plan_inner(nq, forced, area, readonly=False, said=None):
-    taste_doc = taste.TASTE.load(create=not readonly)
+    # The AI-artist review's blocked artists (M58) ride on a copy of the
+    # doc: Kronk's picks leave them out, loved or not; a play by name never
+    # comes here, so asking for one still plays it.
+    taste_doc = {**taste.TASTE.load(create=not readonly), "blocked": ai_artists.blocked_keys()}
     phrase = taste.genre_phrase(nq.text)
     con = _taste_con(readonly)
     try:
@@ -3497,6 +3502,184 @@ async def music_playing():
 # ── config/ (sprint M21 step 1) ──────────────────────────────────────────────
 # Host and compose network only: the port is bound to 127.0.0.1 and nginx
 # proxies nothing but /api/solar/ to this service.
+
+# ── AI-artist review (work item M58; docs/features/ai-artist-review.md) ────────
+# The store and the facts behind the orchestrator's nightly review and the
+# /ai-artists page. Every route here reads HA's history, MusicBrainz or
+# SearXNG, or writes ai_artists.db; none sends anything to Music Assistant
+# or a player. Reached from the orchestrator over the compose network; nginx
+# proxies none of them.
+
+def _loved() -> list[str]:
+    return list(taste.TASTE.load(create=False).get("love") or [])
+
+
+def _ai_con():
+    try:
+        return ai_artists.db()
+    except (OSError, sqlite3.Error) as e:
+        raise HTTPException(status_code=500, detail=f"The AI-artist store is unavailable: {e}")
+
+
+@app.get("/ai_artists")
+async def ai_artists_page_data():
+    con = _ai_con()
+    try:
+        return ai_artists.page_data(con, _loved())
+    finally:
+        con.close()
+
+
+class AiArtistDecision(BaseModel):
+    key: str = Field(..., min_length=1, max_length=300)
+
+
+@app.post("/ai_artists/decide/{action}")
+async def ai_artists_decide(action: str, req: AiArtistDecision):
+    """Block, Dismiss or Unblock on the page: writes the store, nothing else."""
+    if action not in ("block", "dismiss", "unblock"):
+        raise HTTPException(status_code=404, detail=f"No action {action!r}: block, dismiss or unblock.")
+    con = _ai_con()
+    try:
+        return ai_artists.decide(con, req.key, action, time.time())
+    except LookupError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    finally:
+        con.close()
+
+
+@app.post("/ai_artists/run/start")
+async def ai_artists_run_start():
+    con = _ai_con()
+    try:
+        return {"id": ai_artists.run_start(con, time.time())}
+    finally:
+        con.close()
+
+
+class AiRunUpdate(BaseModel):
+    stats: dict
+    status: str | None = None
+    finished: bool = False
+
+
+@app.post("/ai_artists/run/{run_id}")
+async def ai_artists_run_update(run_id: int, req: AiRunUpdate):
+    con = _ai_con()
+    try:
+        ai_artists.run_update(con, run_id, req.stats, req.status,
+                              time.time() if req.finished else None)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    finally:
+        con.close()
+    return {"ok": True}
+
+
+class AiCandidates(BaseModel):
+    run_id: int
+
+
+@app.post("/ai_artists/candidates")
+async def ai_artists_candidates(req: AiCandidates):
+    """The night's artists from HA's history (review B4's call and row
+    filter), queued unless skipped (scope 1), and the queue to review."""
+    if not HA_TOKEN:
+        raise HTTPException(status_code=500, detail="HA_TOKEN not configured")
+    now = time.time()
+    con = _ai_con()
+    try:
+        start, end, first = ai_artists.history_window(con, now)
+        headers = {"Authorization": f"Bearer {HA_TOKEN}", "Content-Type": "application/json"}
+        async with httpx.AsyncClient(timeout=30) as client:
+            players, _, _ = await _fetch_players(client, headers)
+            try:
+                history = await ai_artists.read_history(client, HA_URL, headers,
+                                                        [p["entity_id"] for p in players], start, end)
+            except RuntimeError as e:
+                raise HTTPException(status_code=502, detail=str(e))
+        names = ai_artists.played_artists(history)
+        loved = _loved()
+        counts = ai_artists.enqueue(con, names, now, loved)
+        ai_artists.run_update(con, req.run_id, {}, history=(start, end))
+        queue = ai_artists.queue_list(con, now, loved)
+    finally:
+        con.close()
+    return {"read": len(names), "first_run": first, "history_start": start, "history_end": end,
+            **counts, "queue": queue}
+
+
+class AiParts(BaseModel):
+    parts: list[str]
+
+
+@app.post("/ai_artists/parts")
+async def ai_artists_parts(req: AiParts):
+    con = _ai_con()
+    try:
+        return {"queue": ai_artists.queue_parts(con, req.parts, time.time(), _loved())}
+    finally:
+        con.close()
+
+
+@app.get("/ai_artists/facts")
+async def ai_artists_facts(name: str = Query(..., min_length=1, max_length=300), search: bool = True):
+    """One artist's fact sheet (scope 2): MusicBrainz and one SearXNG query.
+    A failed source is named in the answer (mb_error, web_error)."""
+    return await ai_artists.gather_facts(name, search=search)
+
+
+@app.get("/ai_artists/musicbrainz")
+async def ai_artists_musicbrainz(name: str | None = Query(None, max_length=300),
+                                 mbid: str | None = Query(None, max_length=40)):
+    """The artist_check agent's MusicBrainz lookup, on the shared limiter."""
+    try:
+        return {"text": await ai_artists.lookup_text(ai_artists.MB, name=name, mbid=mbid)}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except ai_artists.MBError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+
+class AiVerdict(BaseModel):
+    name: str = Field(..., min_length=1, max_length=300)
+    verdict: str
+    reasons: list[str] = []
+    sources: list[str] = []
+    facts: dict = {}
+    signal: list[str] = []
+    review_days: float = Field(..., gt=0, le=3650)
+
+
+@app.post("/ai_artists/verdict")
+async def ai_artists_verdict(req: AiVerdict):
+    con = _ai_con()
+    try:
+        key = ai_artists.write_verdict(con, req.name, req.verdict, req.reasons, req.sources, req.facts,
+                                       req.signal, req.review_days, time.time())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    finally:
+        con.close()
+    return {"key": key}
+
+
+class AiAttempt(BaseModel):
+    name: str = Field(..., min_length=1, max_length=300)
+    outcome: str = Field(..., min_length=1, max_length=300)
+
+
+@app.post("/ai_artists/attempt")
+async def ai_artists_attempt(req: AiAttempt):
+    con = _ai_con()
+    try:
+        ai_artists.note_attempt(con, req.name, req.outcome, time.time())
+    finally:
+        con.close()
+    return {"ok": True}
+
 
 @app.post("/config/reload")
 async def config_reload():

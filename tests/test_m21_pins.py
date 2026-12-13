@@ -253,16 +253,29 @@ def _pinned_tools(menu):
     return _pre_m48_tools(_pre_m43_tools(menu))
 
 
+# ── work item M58's delta ────────────────────────────────────────────────────
+# The artist_check agent (the nightly AI-artist review) is new and batch-only:
+# not in the pinned set, never on the coordinator's menu (checked in
+# tests/test_m58_ai_artists.py). Its two tools, musicbrainz_lookup and
+# record_verdict, are new in TOOL_DEFINITIONS and gain a timeout each.
+
+M58_NEW_AGENTS = {"artist_check"}
+M58_NEW_TOOLS = {"musicbrainz_lookup", "record_verdict"}
+
+
 def _pre_m43_values(v: dict) -> dict:
     v = dict(v)
     assert "ask_music" in v["agent.coordinator.tool_names"]
     v["agent.coordinator.tool_names"] = [n for n in v["agent.coordinator.tool_names"] if n != "ask_music"]
+    assert M58_NEW_TOOLS <= set(v["tools.timeout_s"])
+    v["tools.timeout_s"] = {k: t for k, t in v["tools.timeout_s"].items() if k not in M58_NEW_TOOLS}
     return v
 
 
 def _all_agents():
-    """The pinned agents: every registry agent but M43's new one, and the coordinator."""
-    return [a for a in agents.AGENTS.values() if a.name not in M43_NEW_AGENTS] + [agents.COORDINATOR]
+    """The pinned agents: every registry agent but M43's and M58's new ones, and the coordinator."""
+    return ([a for a in agents.AGENTS.values() if a.name not in M43_NEW_AGENTS | M58_NEW_AGENTS]
+            + [agents.COORDINATOR])
 
 
 # The frozen instant as M37 states it, and as the text said it before M37.

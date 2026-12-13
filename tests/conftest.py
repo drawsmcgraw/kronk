@@ -23,6 +23,9 @@ _TASTE_TMP = tempfile.mkdtemp(prefix="kronk-taste-")
 atexit.register(shutil.rmtree, _TASTE_TMP, ignore_errors=True)
 os.environ.setdefault("MUSIC_TASTE_DB", os.path.join(_TASTE_TMP, "music_taste.db"))
 os.environ.setdefault("MUSIC_TASTE_FILE", os.path.join(_TASTE_TMP, "music_taste.yaml"))
+# The AI-artist review's store (tool_service/ai_artists.py, work item M58):
+# a scratch path that does not exist until a test makes it.
+os.environ.setdefault("AI_ARTISTS_DB", os.path.join(_TASTE_TMP, "ai_artists.db"))
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

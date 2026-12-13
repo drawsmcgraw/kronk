@@ -24,6 +24,11 @@ agent_loop:
     # was not on the house's speaker list (M56). A refusal comes first (the
     # player is checked before any search), then a candidate round.
     music: 3
+    # The nightly AI-artist review's agent (work item M58): a MusicBrainz
+    # lookup, a web search, one page, then record_verdict. Every round must
+    # call a tool; a run that spends them all without record_verdict is
+    # discarded and the artist tried again the next night.
+    artist_check: 4
   # A tool called this many times in one turn gets a stop order appended to
   # its result (2026-07-05: five near-identical web_search calls). 2 to 20.
   repeat_tool_nudge_at: 3
@@ -66,6 +71,9 @@ tool_timeouts:
     # A cache read is under 2 s; refresh=true regenerates the brief (feeds
     # and one LLM call, about 20 to 35 s).
     news_brief: 90
+    # The artist_check agent's MusicBrainz lookup (M58): one request a
+    # second, several per lookup, and a wait on each "busy" answer.
+    musicbrainz_lookup: 45
 
 # The messy-transcript gate (sprint M14; docs/features/messy-transcript-gate.md).
 # A request with more sentences, or more words, than these skips the
@@ -89,6 +97,36 @@ transcript_gate:
   # 20 words a clean request takes the model path: slower, not wrong.
   # 1 to 500, or null.
   max_words: 20
+
+# The nightly AI-artist review (work item M58; docs/features/ai-artist-review.md).
+# kronk-ai-artist-review.timer starts it at 04:20 local. Code gathers the
+# facts on every artist the house played (MusicBrainz, one SearXNG query);
+# the artist_check agent decides only the artists whose facts show a
+# signal. The signal thresholds were set by the build's calibration
+# (docs/sprint/M58-build.md). Read when a run starts.
+ai_artist_review:
+  # Local time (KRONK_TZ) after which no new artist is started; the rest
+  # wait for the next night. HH:MM.
+  run_deadline: "06:30"
+  # Artists started per run, at most; the rest wait. 1 to 2000.
+  max_artists: 100
+  # Days before an artist is looked at again (every verdict but unsure).
+  review_days: 90
+  # Days before an unsure artist is looked at again.
+  unsure_review_days: 30
+  # Seconds between the run's SearXNG queries (one per artist). 0 to 60.
+  searxng_spacing_s: 3
+  # Signal: at least this many albums or EPs in any 60 days. The house's
+  # beat producers peak at 2 or 3 (calibration, docs/sprint/M58-build.md).
+  # 2 to 100.
+  burst_releases: 4
+  # Signal: a first album or EP less than this many months ago. The
+  # reported AI acts on MusicBrainz began 14 to 18 months before the
+  # calibration. 1 to 240.
+  new_artist_months: 24
+  # This many artists in a row with a failed MusicBrainz or SearXNG read
+  # stops the run (named on the page's last-run line). 1 to 100.
+  max_failures_in_a_row: 3
 
 # The model locks (sprint M9; docs/features/model-locks.md). Each llama.cpp
 # server has one lock, held for one generation; requests waiting for it are

@@ -24,7 +24,11 @@ span (attributes `kronk.lock`, `kronk.priority`, `kronk.wait_ms`) and a
 inside the block, so a trace shows the two apart.
 
 Priority class: "voice" for a request on the speech mount (origin.voice),
-"display" for every other.
+"display" for every other, and "batch" for the nightly AI-artist review
+(work item M58; `batch` below, set by orchestrator/ai_artist_review.py): a
+waiting batch generation is served only when no voice or display request
+waits. One batch generation already running still delays a household
+request by up to its own length (docs/features/ai-artist-review.md).
 
 docs/features/model-locks.md.
 """
@@ -34,6 +38,7 @@ import logging
 import os
 import time
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
@@ -47,6 +52,14 @@ logger = logging.getLogger(__name__)
 
 VOICE = "voice"
 DISPLAY = "display"
+BATCH = "batch"
+
+# Set for the nightly AI-artist review's task (M58): its generations wait
+# behind every household request.
+batch: ContextVar[bool] = ContextVar("kronk_batch", default=False)
+
+# The order waiters are served in, class by class.
+_RANK = {VOICE: 0, DISPLAY: 1, BATCH: 2}
 
 
 def _max_overtakes() -> int:
@@ -63,7 +76,8 @@ class _Waiter:
 
 class PriorityLock:
     """One holder at a time (sprint M9 step 3). Waiters are served voice
-    before display, first come first served within a class. No preemption:
+    before display before batch (M58), first come first served within a
+    class. No preemption:
     the holder keeps the lock until it releases it. A display waiter is
     overtaken by at most `max_overtakes()` voice requests that arrived after
     it; then it is served next (no starvation).
@@ -106,7 +120,7 @@ class PriorityLock:
         starving = [w for w in self._waiters if w.cls == DISPLAY and w.overtaken >= limit]
         if starving:
             return min(starving, key=lambda w: w.seq)
-        return min(self._waiters, key=lambda w: (w.cls != VOICE, w.seq))
+        return min(self._waiters, key=lambda w: (_RANK.get(w.cls, 1), w.seq))
 
     def release(self) -> None:
         if not self._held:
@@ -175,7 +189,10 @@ def for_model(model: str) -> tuple[str, "PriorityLock"]:
 
 
 def priority() -> str:
-    """The running request's class: voice (speech mount) or display."""
+    """The running request's class: batch (the nightly review, M58), voice
+    (speech mount) or display."""
+    if batch.get():
+        return BATCH
     return VOICE if origin.voice.get() else DISPLAY
 
 

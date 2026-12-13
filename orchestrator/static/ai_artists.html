@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Artists</title>
+<link rel="stylesheet" href="static/kronk.css">
+<style>
+  body { max-width: 720px; margin: 0 auto; padding: 1.5rem 1.25rem; overflow-wrap: anywhere; }
+  header { background: transparent; border-bottom: 1px solid var(--border); padding: 0 0 1rem; margin-bottom: 1.25rem; }
+  h2 { font-size: 15px; margin: 1.5rem 0 0.5rem; color: var(--text2); text-transform: uppercase; letter-spacing: 0.04em; }
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 0.6rem; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .name { font-size: 16px; font-weight: 600; flex: 1 1 auto; }
+  .badge { font-size: 12px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--border); color: var(--text2); }
+  .badge.likely_ai { border-color: #c0504d; color: #c0504d; }
+  .badge.unsure { border-color: #c9a227; color: #c9a227; }
+  .badge.loved { border-color: #4a90d9; color: #4a90d9; }
+  ul.reasons { margin: 0.5rem 0 0.25rem 1.1rem; font-size: 14px; }
+  .meta { font-size: 13px; color: var(--text3); margin-top: 0.35rem; }
+  .meta a { color: var(--text2); }
+  button { font-size: 14px; padding: 0.35rem 0.9rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; }
+  button.block { border-color: #c0504d; }
+  .empty { padding: 0.75rem 1rem; color: var(--text3); font-size: 14px; }
+  .line { font-size: 14px; line-height: 1.45; }
+  .err { color: #c0504d; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="header-dot"></div>
+  <h1>AI Artists</h1>
+  <a class="hub-link" href="pages">pages</a>
+  <span class="subtitle" id="updated">loading…</span>
+</header>
+
+<p class="meta">Each night Kronk reviews the artists the house played for signs of AI-generated music.
+Blocking keeps an artist out of Kronk's own picks; asking for it by name still plays it.
+Nothing here sends anything to Music Assistant or a speaker.</p>
+
+<h2>For review</h2>
+<div id="review"><div class="empty">loading…</div></div>
+
+<h2>Blocked</h2>
+<div id="blocked"><div class="empty">loading…</div></div>
+
+<h2>Last run</h2>
+<div id="lastrun" class="card line">loading…</div>
+<div id="msg" class="err"></div>
+
+<script>
+  const esc = s => String(s ?? '').replace(/[<&>"']/g, c => ({'<':'&lt;','&':'&amp;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+  const VERDICT = { likely_ai: 'likely AI', unsure: 'unsure' };
+
+  function when(ts) {
+    if (!ts) return 'never';
+    return new Date(ts * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  }
+
+  function link(url) {
+    return /^https?:\/\//.test(url)
+      ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a>` : esc(url);
+  }
+
+  function details(a) {
+    let h = '';
+    if (a.reasons && a.reasons.length) h += '<ul class="reasons">' + a.reasons.map(r => `<li>${esc(r)}</li>`).join('') + '</ul>';
+    if (a.releases && a.releases.length) {
+      h += '<div class="meta">Releases: ' + a.releases.slice(0, 8)
+        .map(r => `${esc(r.date || 'undated')} ${esc(r.type)} “${esc(r.title)}”`).join(' · ') + '</div>';
+    } else if (a.facts_summary) {
+      h += `<div class="meta">${esc(a.facts_summary)}</div>`;
+    }
+    const src = (a.sources || []).slice();
+    if (a.musicbrainz) src.push('https://musicbrainz.org/artist/' + a.musicbrainz);
+    if (src.length) h += '<div class="meta">Sources: ' + src.map(link).join(' · ') + '</div>';
+    return h;
+  }
+
+  function reviewCard(a) {
+    return `<div class="card"><div class="row"><span class="name">${esc(a.name)}</span>
+      <span class="badge ${esc(a.verdict)}">${esc(VERDICT[a.verdict] || a.verdict)}</span>
+      <button class="block" data-act="block" data-key="${esc(a.key)}">Block</button>
+      <button data-act="dismiss" data-key="${esc(a.key)}">Dismiss</button></div>
+      ${details(a)}<div class="meta">reviewed ${esc(when(a.reviewed_at))}</div></div>`;
+  }
+
+  function blockedCard(a) {
+    return `<div class="card"><div class="row"><span class="name">${esc(a.name)}</span>
+      ${a.loved ? '<span class="badge loved">also on love: block wins</span>' : ''}
+      <button data-act="unblock" data-key="${esc(a.key)}">Unblock</button></div>
+      ${details(a)}<div class="meta">blocked ${esc(when(a.blocked_at))}</div></div>`;
+  }
+
+  function lastRun(d) {
+    const r = d.last_run;
+    if (!r) return 'No run yet.' + (d.running ? ' A review is running now.' : '');
+    const st = r.stats || {};
+    const head = `${r.status === 'running' ? (d.running ? 'Running since' : 'Started') : 'Ran'} ${when(r.started_at)}`
+      + (r.finished_at ? `, finished ${when(r.finished_at)}` : '')
+      + (r.status === 'interrupted' ? ' (interrupted: the orchestrator restarted)' : '')
+      + (r.status === 'failed' ? ' (failed)' : '') + '.';
+    return `${esc(head)} ${esc(st.line || '')}<div class="meta">${d.queued} waiting in the queue · ${d.dismissed} dismissed</div>`;
+  }
+
+  async function refresh() {
+    const updated = document.getElementById('updated');
+    try {
+      const resp = await fetch('api/ai_artists', { cache: 'no-store' });
+      if (!resp.ok) throw new Error(resp.status + ' ' + resp.statusText);
+      const d = await resp.json();
+      document.getElementById('review').innerHTML = d.review.length
+        ? d.review.map(reviewCard).join('') : '<div class="empty">Nothing to review.</div>';
+      document.getElementById('blocked').innerHTML = d.blocked.length
+        ? d.blocked.map(blockedCard).join('') : '<div class="empty">No artist blocked.</div>';
+      document.getElementById('lastrun').innerHTML = lastRun(d);
+      updated.textContent = 'updated ' + when(Date.now() / 1000);
+    } catch (e) {
+      updated.textContent = 'offline';
+      document.getElementById('msg').textContent = 'Could not load: ' + e.message;
+    }
+  }
+
+  document.addEventListener('click', async ev => {
+    const b = ev.target.closest('button[data-act]');
+    if (!b) return;
+    b.disabled = true;
+    const msg = document.getElementById('msg');
+    msg.textContent = '';
+    try {
+      const resp = await fetch('api/ai_artists/' + b.dataset.act, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: b.dataset.key }) });
+      if (!resp.ok) {
+        let detail = resp.statusText;
+        try { detail = (await resp.json()).detail || detail; } catch (_) {}
+        throw new Error(detail);
+      }
+    } catch (e) {
+      msg.textContent = 'That did not work: ' + e.message;
+    }
+    await refresh();
+  });
+
+  refresh();
+  setInterval(refresh, 60_000);
+</script>
+</body>
+</html>

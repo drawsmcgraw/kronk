@@ -156,7 +156,9 @@ def test_music_agent_shape():
     # Fix round 1, F3: home plays again (terminal), with no candidate round.
     assert "play_music" in home.tool_names and "play_music" in home.terminal_tools
     assert "playing music" in home.description
-    assert all(not a.tools_required and not a.no_answer for n, a in agents.AGENTS.items() if n != "music")
+    # artist_check (M58) is the other agent that never speaks model text.
+    assert all(not a.tools_required and not a.no_answer for n, a in agents.AGENTS.items()
+               if n not in ("music", "artist_check"))
     assert "ask_music" in agents.COORDINATOR.tool_names
 
 

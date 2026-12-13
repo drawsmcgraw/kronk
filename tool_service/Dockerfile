@@ -11,7 +11,7 @@ RUN pip install uv
 COPY requirements.txt requirements.lock ./
 RUN uv pip install --system --require-hashes -r requirements.lock
 
-COPY config_files.py config_loader.py corpus_check.py main.py music_decide.py music_resolve.py music_shadow.py netguard.py news.py ops.py settings_info.py solar.py taste.py telemetry.py ./
+COPY ai_artists.py config_files.py config_loader.py corpus_check.py main.py music_decide.py music_resolve.py music_shadow.py netguard.py news.py ops.py settings_info.py solar.py taste.py telemetry.py ./
 # The voice corpus and the Music Assistant snapshot, from the repo's tests/
 # at the same commit (compose additional context `corpus`): the /settings
 # page's corpus check (corpus_check.py) runs them offline before a

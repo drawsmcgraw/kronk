@@ -257,6 +257,17 @@ def matches_any(name: str | None, names: list[str]) -> bool:
     return bool(k) and any(music_resolve.fold(n) == k for n in names)
 
 
+def is_blocked(name: str | None, blocked: set[str] | frozenset[str]) -> bool:
+    """A name blocked by the AI-artist review (work item M58): its fold key,
+    or the key of the name with a trailing " Radio" removed (a station named
+    for the artist, ruling A7), is in `blocked` (ai_artists.blocked_keys()).
+    Checked before love: block wins in picks (ruling A4)."""
+    if not blocked:
+        return False
+    keys = {music_resolve.fold(name), music_resolve.fold(re.sub(r"(?i)\s+radio$", "", name or ""))}
+    return bool(keys & set(blocked) - {""})
+
+
 def rule_for(taste: dict, now, room: str | None) -> str | None:
     """The first standing rule matching this moment and room, or None."""
     day = _DAYS[now.weekday()]
@@ -1069,6 +1080,9 @@ def local_genre_picks(terms: list[str], con: sqlite3.Connection, taste_doc: dict
     the household teaches it stay with the artist."""
     fb = feedback_totals(con)
     love, never = taste_doc.get("love") or [], taste_doc.get("never") or []
+    # The AI-artist review's block list (M58), put on the doc by the caller
+    # from ai_artists.blocked_keys(); taste never writes it to the file.
+    blocked = taste_doc.get("blocked") or set()
     stations = list(con.execute("SELECT * FROM stations"))
     seeded = {music_resolve.fold(re.sub(r"(?i)\s+radio$", "", s["name"] or "")): s for s in stations}
     picks: list[Pick] = []
@@ -1078,11 +1092,13 @@ def local_genre_picks(terms: list[str], con: sqlite3.Connection, taste_doc: dict
             continue
         if not r["uri"] or matches_any(r["name"], never) or any(matches_any(g, never) for g in genres):
             continue
+        if is_blocked(r["name"], blocked):
+            continue
         sc = r["score"] + fb.get("artist:" + r["key"], 0.0)
         if matches_any(r["name"], love):
             sc += LOVE_BONUS
         st = seeded.get(r["key"]) if r["station"] else None
-        if st is not None and st["uri"] and not matches_any(st["name"], never):
+        if st is not None and st["uri"] and not matches_any(st["name"], never) and not is_blocked(st["name"], blocked):
             picks.append(Pick("station", st["uri"], st["name"], "artist:" + r["key"], sc, "radio",
                               provider=HOUSEHOLD_STATION_PROVIDER, name=r["name"]))
             continue
@@ -1092,7 +1108,8 @@ def local_genre_picks(terms: list[str], con: sqlite3.Connection, taste_doc: dict
                           name=r["name"]))
     if terms:
         for r in stations:
-            if not any(station_matches(t, r["name"]) for t in terms) or matches_any(r["name"], never):
+            if (not any(station_matches(t, r["name"]) for t in terms) or matches_any(r["name"], never)
+                    or is_blocked(r["name"], blocked)):
                 continue
             picks.append(Pick("station", r["uri"], r["name"], "uri:" + r["uri"],
                               1.0 + 2.0 * r["plays"] + fb.get("uri:" + r["uri"], 0.0), "radio",
@@ -1138,12 +1155,13 @@ def provider_genre_picks(terms: list[str], results: list[dict | None], con: sqli
     image); the code stays for an MA that offers them again."""
     fb = feedback_totals(con) if con else {}
     never = taste_doc.get("never") or []
+    blocked = taste_doc.get("blocked") or set()     # M58, as in local_genre_picks
     out: dict[str, Pick] = {}
     for res in results:
         for key, mt in (("playlists", "playlist"), ("radio", "radio")):
             for it in (res or {}).get(key) or []:
                 uri, name = it.get("uri"), it.get("name") or ""
-                if not uri or uri in out or matches_any(name, never):
+                if not uri or uri in out or matches_any(name, never) or is_blocked(name, blocked):
                     continue
                 if not any(term_matches(t, name) for t in terms):
                     continue

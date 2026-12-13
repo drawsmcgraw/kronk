@@ -1,0 +1,29 @@
+# Starts the nightly AI-artist review (work item M58;
+# docs/features/ai-artist-review.md): scripts/ai_artist_review.sh prod, which
+# sends POST /internal/ai_artists/run to the production orchestrator through
+# `docker exec` to its own localhost
+# (nginx answers 404 for /internal/; the orchestrator publishes no host
+# port). The orchestrator answers 202 and runs the review as a background
+# task; this unit ends at once. 409 (a review already running, exit 3)
+# also ends cleanly. The run reads HA's history, MusicBrainz and SearXNG, uses the
+# shared model server in the batch lock class, and writes only
+# data/ai_artists.db; it sends nothing to Music Assistant or any player.
+# Fired by kronk-ai-artist-review.timer.
+#
+# Operations:
+#   install:  cp systemd/kronk-ai-artist-review.{service,timer} ~/.config/systemd/user/
+#             systemctl --user daemon-reload
+#             systemctl --user enable --now kronk-ai-artist-review.timer
+#   run now:  systemctl --user start kronk-ai-artist-review.service
+#   log:      journalctl --user -u kronk-ai-artist-review.service -n 20
+#             (the run itself: docker logs kronk-orchestrator-1 | grep ai_artists)
+#   remove:   systemctl --user disable --now kronk-ai-artist-review.timer
+#             rm ~/.config/systemd/user/kronk-ai-artist-review.{service,timer}
+#             systemctl --user daemon-reload
+[Unit]
+Description=Kronk — nightly AI-artist review (M58)
+
+[Service]
+Type=oneshot
+SuccessExitStatus=3
+ExecStart=%h/git-repos/drawsmcgraw/kronk/scripts/ai_artist_review.sh prod

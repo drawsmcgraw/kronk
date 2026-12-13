@@ -498,6 +498,53 @@ TOOL_DEFINITIONS = [
             },
         },
     },
+    # The nightly AI-artist review's agent only (work item M58; artist_check).
+    {
+        "type": "function",
+        "function": {
+            "name": "musicbrainz_lookup",
+            "description": (
+                "Look an artist up on MusicBrainz. With mbid: that artist's albums and EPs with "
+                "their first release dates, labels, links and tags. With name: every MusicBrainz "
+                "artist under that name with its MBID and disambiguation, to tell namesakes apart."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "mbid": {"type": "string", "description": "A MusicBrainz artist id from the fact sheet"},
+                    "name": {"type": "string", "description": "An artist name"},
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "record_verdict",
+            "description": (
+                "Record your verdict on the artist and end your turn. likely_ai: the facts point to "
+                "AI-generated music. unsure: some signs, not enough. human: a person or band making "
+                "their own music."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "verdict": {"type": "string", "enum": ["likely_ai", "unsure", "human"]},
+                    "reasons": {
+                        "type": "array", "items": {"type": "string"},
+                        "description": "One to five short reasons, each quoting a figure, date or report "
+                                       "from the fact sheet or a tool result",
+                    },
+                    "sources": {
+                        "type": "array", "items": {"type": "string"},
+                        "description": "The URLs, copied exactly from the fact sheet or a tool result, "
+                                       "that the reasons rest on",
+                    },
+                },
+                "required": ["verdict", "reasons", "sources"],
+            },
+        },
+    },
 ]
 
 
@@ -1229,6 +1276,47 @@ async def _tool_news_brief(client: httpx.AsyncClient, args: dict) -> str | ToolR
             f"generated {d['generated_at_local']}:\n\n{d['brief']}")
 
 
+# ── The AI-artist review's tools (work item M58) ──────────────────────────────
+
+async def _tool_musicbrainz_lookup(client: httpx.AsyncClient, args: dict) -> str | ToolResult:
+    params = {k: str(args[k]).strip() for k in ("mbid", "name") if str(args.get(k) or "").strip()}
+    if not params:
+        return failure("[musicbrainz_lookup needs an mbid or a name]")
+    resp = await client.get(f"{TOOL_SERVICE_URL}/ai_artists/musicbrainz", params=params)
+    if resp.status_code == 200:
+        return resp.json()["text"]
+    return _fail("MusicBrainz lookup", resp)
+
+
+VERDICT_CHOICES = ("likely_ai", "unsure", "human")
+VERDICT_RECORDED = "Verdict recorded: "
+
+
+def _str_list(v) -> list[str] | None:
+    if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
+        return None
+    return [x.strip() for x in v if x.strip()]
+
+
+async def _tool_record_verdict(client: httpx.AsyncClient, args: dict) -> str | ToolResult:
+    """Checks the verdict's shape in code (review B6 point 1) and records
+    nothing itself: the nightly run reads the call's arguments from
+    agents.tool_log and runs the verdict check on them. A malformed call
+    goes back to the model for another round."""
+    verdict, reasons, sources = args.get("verdict"), _str_list(args.get("reasons")), _str_list(args.get("sources"))
+    problems = []
+    if verdict not in VERDICT_CHOICES:
+        problems.append(f"verdict must be one of {', '.join(VERDICT_CHOICES)}")
+    if reasons is None or not 1 <= len(reasons) <= 5:
+        problems.append("reasons must be a list of one to five strings")
+    if sources is None:
+        problems.append("sources must be a list of URL strings (empty when none)")
+    if problems:
+        return ToolResult(f"[record_verdict refused: {'; '.join(problems)}. Call it again.]",
+                          failed=True, continue_turn=True)
+    return f"{VERDICT_RECORDED}{verdict}"
+
+
 _HANDLERS = {
     "get_weather":          _tool_get_weather,
     "web_search":           _tool_web_search,
@@ -1252,6 +1340,8 @@ _HANDLERS = {
     "remote_exec":          _tool_remote_exec,
     "http_check":           _tool_http_check,
     "news_brief":           _tool_news_brief,
+    "musicbrainz_lookup":   _tool_musicbrainz_lookup,
+    "record_verdict":       _tool_record_verdict,
 }
 
 
@@ -1265,6 +1355,8 @@ READ_ONLY_TOOLS = frozenset({
     "get_weather", "web_search", "fetch_url", "shopping_list_view",
     "get_kronk_context", "query_hottub", "solar_status", "solar_detail",
     "solar_energy", "now_playing", "http_check",
+    # M58: a MusicBrainz read; a verdict the run, not the tool, writes.
+    "musicbrainz_lookup", "record_verdict",
 })
 
 

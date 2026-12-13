@@ -159,6 +159,9 @@ class MaxRounds(_Strict):
     # candidates (M43), and one more when the player was not on the
     # speaker list (M56).
     music: int | None = Field(3, **_ROUNDS)
+    # The nightly AI-artist review's agent (M58): a MusicBrainz lookup, a
+    # search, a page, then record_verdict.
+    artist_check: int | None = Field(4, **_ROUNDS)
 
     def for_agent(self, name: str) -> int:
         value = getattr(self, name, None) if name in type(self).model_fields else None
@@ -204,6 +207,10 @@ class PerToolTimeouts(_Strict):
     remote_exec: float | None = Field(35, **_SECONDS)
     http_check: float | None = Field(10, **_SECONDS)
     news_brief: float | None = Field(90, **_SECONDS)
+    # M58: MusicBrainz at one request a second, several requests per lookup,
+    # and up to three waits on its "busy" answer.
+    musicbrainz_lookup: float | None = Field(45, **_SECONDS)
+    record_verdict: float | None = Field(None, **_SECONDS)
 
 
 class ToolTimeouts(_Strict):
@@ -231,12 +238,43 @@ class ModelLock(_Strict):
     max_overtakes: int = Field(3, ge=0, le=100)
 
 
+_CLOCK = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
+
+
+class AiArtistReview(_Strict):
+    """The nightly AI-artist review (work item M58; orchestrator/ai_artist_review.py,
+    docs/features/ai-artist-review.md). Read when a run starts."""
+    # Local house time (KRONK_TZ) after which no new artist is started; the
+    # rest wait for the next night. The next such time after the run starts.
+    run_deadline: str = Field("06:30", pattern=_CLOCK)
+    # Artists started per run, at most (the cap); the rest wait.
+    max_artists: int = Field(100, ge=1, le=2000)
+    # Days before an artist is looked at again: every verdict but unsure,
+    # and unsure.
+    review_days: int = Field(90, ge=1, le=3650)
+    unsure_review_days: int = Field(30, ge=1, le=3650)
+    # Seconds between the run's SearXNG queries (one per artist's facts).
+    searxng_spacing_s: float = Field(3.0, ge=0, le=60)
+    # The signal test (scope 3), set by the build's calibration
+    # (docs/sprint/M58-build.md): at least this many album or EP release
+    # groups in any 60 days (the house's beat producers peak at 2 or 3; two
+    # humans reach 4, and the agent decided both human) ...
+    burst_releases: int = Field(4, ge=2, le=100)
+    # ... or a first album or EP less than this many months ago (the
+    # reported AI acts found on MusicBrainz began 14 to 18 months ago).
+    new_artist_months: int = Field(24, ge=1, le=240)
+    # After this many artists in a row whose facts failed (MusicBrainz or
+    # SearXNG), the run stops starting new ones; named on the last-run line.
+    max_failures_in_a_row: int = Field(3, ge=1, le=100)
+
+
 class Tuning(_Strict):
     agent_loop: AgentLoop = Field(default_factory=AgentLoop)
     weather_context: WeatherContext = Field(default_factory=WeatherContext)
     tool_timeouts: ToolTimeouts = Field(default_factory=ToolTimeouts)
     transcript_gate: TranscriptGate = Field(default_factory=TranscriptGate)   # sprint M14
     model_lock: ModelLock = Field(default_factory=ModelLock)                  # sprint M9
+    ai_artist_review: AiArtistReview = Field(default_factory=AiArtistReview)  # M58
 
 
 # The spoken lead-in (sprint M19): [filler ...] <verb> <name> [to] <request>.

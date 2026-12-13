@@ -224,7 +224,9 @@ def _raise_open(*a, **kw):
 
 
 # (tool, args, client, opener): one row per failure branch in tools.py.
-_HTTP_TOOLS = [t for t in HANDLERS if t != "get_kronk_context"]
+# record_verdict (M58) calls nothing: it checks its arguments in code; its
+# refusal is tested in tests/test_m58_ai_artists.py.
+_HTTP_TOOLS = [t for t in HANDLERS if t not in ("get_kronk_context", "record_verdict")]
 FAILURES = (
     # tool_service down: tools.execute's exception line
     [(f"{t}-down", t, None, Stub(raise_=httpx.ConnectError("All connection attempts failed")), None)
