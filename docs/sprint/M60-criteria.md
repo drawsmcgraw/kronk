@@ -239,3 +239,31 @@ read's own span and the token count; the bench stays for regressions
 The two pipeline bench runs, about 5 minutes each; the two voice
 replays, about 5 minutes each; the incident tries about 3 minutes per
 set of ten (twenty more if the full window is needed); the suite about 4.
+
+## Test rulings (coordinator, 2026-12-13, on `M60-e2e.md`)
+
+- **Finding 1, title spelling ("Sadness" for "Sadeness"): not a blocker;
+  criterion 3 met.** Its pass sentence is "no answer names a song the
+  kitchen is not playing". All ten after-answers name the song that was
+  playing, with the right artist; none names the history's song (before: 5
+  echoes, 1 invention). The grader's `nomatch` on a one-letter respelling
+  of the playing title is the grader being stricter than the criterion.
+  Recorded as a leftover: when the model answers from the line it can
+  respell a title (5 of 11 on that title; tool reads 10 of 10 exact).
+- **Finding 2, corpus row `m19-hey-ask-kronk-whats-playing`: fix round 1.**
+  The answer was true, but the row now passes or fails on whether the model
+  read the tool or the line (2 of 3 voice answers came from the line), and
+  the monthly patch run rolls back on a row that passed in its baseline and
+  fails twice after (`scripts/upgrades.py` `replay_regressions`). That
+  happens in ordinary use of the replay, so it is fixed now: the replay
+  must grade a coordinator answer that came from the line as the row's
+  intent (what is playing), not by which path it took. The case of the
+  asking room and another room both playing (the line does not say which
+  room asked) was not reached and is a leftover.
+- **Finding 3, no-room "what's playing?" and "pause the music" act on the
+  default speaker (Office) while the kitchen plays: older than M60, out of
+  scope.** Leftover, with the M60 part: home held the line naming the
+  kitchen and still called `control_music` with no player, 3 of 3.
+- Notes 4-7 accepted as written. Note 6 (cold no-history prompt grew 8
+  tokens, the line measures 23) does not change the cost reading.
+- Criteria 4, 5, 7, 8 met. Criterion 6 waits on the fix round.
