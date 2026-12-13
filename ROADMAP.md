@@ -155,6 +155,12 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **One page lists every Kronk page** *(2026-12-13, work item M57)* —
+  `/pages` lists every Kronk page from one registry with what it is for,
+  plus Home Assistant, Music Assistant, Grafana and the dev copies, and
+  every page links back to it. `docs/features/pages-hub.md`,
+  `docs/sprint/M57-promote.md`.
+
 - **The music agent picks the speaker from the house's live speaker list**
   *(2026-12-13, work item M56)* — every music request carries the house's
   speakers and rooms; the model picks, and tool_service plays only a
