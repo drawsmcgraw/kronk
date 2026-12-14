@@ -17,6 +17,17 @@ and the coordinator picks again.
 `play_music` from home, which makes a play the coordinator sends to
 `ask_home` fail without this.
 
+**Since these criteria were written** (coordinator, 2026-12-14, before
+the review): M61's ruling 1.4 (`M61-criteria.md`) replaced its scope C3.
+Home keeps `play_music`, exact matches only, and a non-exact play in
+home is handed back through M62 to the coordinator, which sends it to
+`ask_music`. So M62's hand-back must be offered on every round of a
+delegated run, including the round after a tool result that continues
+the turn (`ToolResult.continue_turn`), not only on the first. Which
+result home's `play_music` returns on a non-exact match is M61-step2's,
+not M62's. Criterion 1's dev test switch (home without `play_music`)
+stands as the test of the hand-back itself.
+
 ## What was checked (coordinator, 2026-12-14)
 
 - **`escalate` exists only on pinned runs** (`orchestrator/agents.py`,
