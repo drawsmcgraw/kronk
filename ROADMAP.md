@@ -155,6 +155,14 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **A delegated agent can hand an ask back** *(2026-12-14, work item M62)* —
+  an agent the coordinator delegated to can end its turn with a note that
+  its tools cannot do the ask; the coordinator picks again (another agent,
+  its own answer, or an honest decline). Once per request, the agent that
+  handed back is not asked again, and the note is never spoken. Music is
+  not offered it. `docs/features/agents-as-tools-routing.md`,
+  `docs/sprint/M62-promote.md`.
+
 - **The M11 music decision path is retired** *(2026-12-14, work item M61,
   step 1 of 4)* — the shadow, `POST /music/say`, `POST /music/voice`,
   `MUSIC_SHADOW` and the `decision:` config block are gone; the
