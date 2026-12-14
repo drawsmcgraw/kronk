@@ -229,3 +229,20 @@ friendly phrasing on `failed`, `1467-1484` `run_delegated` ignores
   The pass is no false success and no note spoken in any try; a hand-back
   seen live at least once is required, from (a) or (b), and if none is
   seen the test agent says which request reached home and what home did.
+
+## Rulings on the test (coordinator, 2026-12-14)
+
+`M62-e2e.md`: every criterion passes (8 is the coordinator's suite before
+the tag). No blocker, no fix round.
+
+- **N1** (the coordinator's reasoning spoken on voice, 2 of 59 dev
+  requests, neither with a hand-back): not M62's; M62 touches neither the
+  coordinator's prompt nor the retract path. Same shape as leftover #109,
+  now with a rate; recorded as a leftover with both rids.
+- **N2** (devops hands back after a tool error): accepted. The reply is
+  the same kind (an honest decline) at about +1 s; reaching it on
+  production needs the mirror unreachable.
+- **N3** (the events log holds the note, cut at 120): accepted, as the
+  log already holds each request's text preview.
+- **N4** (stray `**` in a voice reply; "umbrella in Baltimore" answered
+  for Laurel by home's `get_weather`): not M62's; recorded as leftovers.
