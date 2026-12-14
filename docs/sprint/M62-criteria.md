@@ -109,3 +109,106 @@ stands as the test of the hand-back itself.
 
 Dev only, `MUSIC_DRY_RUN=1`; no command to a player; nothing sent to MA
 but reads.
+
+## Rulings on the design review (coordinator, 2026-12-14)
+
+`M62-review.md`. Each claim below was checked against the code at 379a255
+(`agents.py:1211-1214` retract, `1316-1321` passthrough, `1354-1355`
+friendly phrasing on `failed`, `1467-1484` `run_delegated` ignores
+`escalated`, `487-499` music's `no_answer`; `main.py:514-581`).
+
+- **R1 (review 1.1).** Accepted. The live case is the mirror's calendar
+  widget config sentence (`86b3012e`), sent through the coordinator to
+  home: handed back and answered by devops. Solar becomes a
+  no-regression row.
+- **R2 (review 1.2, 2.5).** Keep the ban: after a hand-back from a
+  delegated run, the coordinator's call to that same `ask_*` is refused
+  with code-written text naming the agent and why. The `escalate` tool's
+  `note` description asks for what the agent found, figures its tools
+  returned included, and the part it cannot do, on both paths (one tool
+  definition; production has 0 pinned escalations to compare against).
+  The ban does **not** follow a pinned run's escalation: there the
+  coordinator is told the pinned agent still answers its own half
+  (`main.py:577-581`), and no delegated run in that request is offered a
+  hand-back.
+- **R3 (review 1.3).** Accepted: no-hand-back latency within +0.3 s p50
+  on criterion 2's rows, before and after, from the replay already run
+  (no separate bench). Expected prompt growth on a delegated run about
+  250 tokens. The hand-back's cost is stated from criterion 1's tries.
+- **R4 (review 1.4).** Accepted: the set is the corpus's `route: direct`,
+  `tier: kronk` rows (33 at 379a255).
+- **R5 (review 1.5).** The dev test switch is dropped: home's tool list is
+  code, and either form of a switch leaves something the tree does not
+  show or ships test code in the loop. The every-round offer is a unit
+  test: a fake tool returns `continue_turn=True`, round 2 calls
+  `escalate`, the coordinator receives the hand-back. The live play
+  hand-back is tested in M61-step2 with its real trigger (recorded on
+  M61-step2's next step).
+- **R6 (review 1.6).** Accepted: code guarantees the note is never spoken
+  and that code-written endings after a hand-back name the ask; the
+  coordinator's own reply after a hand-back is read in criterion 1's
+  tries.
+- **R7 (review 2.1).** State lives in the coordinator's run: one
+  `run_stream` parameter (`handback`), passed by `main.py` as
+  `agent_escalation is None`; a coordinator-local `handed_back_by`. A
+  pinned run that errored does not use up the request's one. No
+  contextvar. A model that calls `escalate` when not offered is rejected
+  by the existing `offered` check.
+- **R8 (review 2.2, 2.7).** `run_delegated` returns a hand-back distinctly
+  on `escalated`. The coordinator's tool result for it has
+  `terminal=False`, `failed=False`, and code-marked text quoting the note
+  and saying `ask_<agent>` is not available again in this request. The
+  delegated run's collected text is dropped.
+- **R9 (review 2.3, 2.4).** Stated rules, no code: calls in one round run
+  in order (a terminal tool before `escalate` ends the run; a call after
+  it does not run); a hand-back on the coordinator's last round leaves
+  only the forced synthesis round.
+- **R10 (review 2.6).** No hand-back offered to delegated runs of an agent
+  with `no_answer` set (music, artist_check). Pinned music's `escalate`
+  is unchanged and out of scope.
+- **R11 (review 2.8).** Telemetry: on the `tool.ask_*` span,
+  `kronk.handback = true` and `kronk.handback.from`; the note through
+  `telemetry.text()`; on the coordinator's span at its end,
+  `kronk.handback.next` = `ask_<name>` | `answered` | `refused` |
+  `forced`. Query `{ span.kronk.handback = true }`, which must not depend
+  on recorded text. `settings_view.py`'s `escalate` description covers the
+  delegated case.
+- **R12 (review 3, 4).** One tool: `escalate`, reused. The comment above
+  `ESCALATE_TOOL` is rewritten. `ESCALATION_GUIDANCE`, appended by code
+  when the tool is offered, is the shared prompt guidance (scope 5); no
+  per-agent prompt edit. The review's section 4 is the design.
+
+## Pass criteria as ruled (these replace the list above)
+
+1. **Ordinary use, on dev**: "Check the configuration of the calendar
+   widget on the magic mirror", through the coordinator: handed back by
+   home and answered by devops in at least two of three tries (the
+   coordinator may send it to devops directly; a try that never reaches
+   home is counted and stated, not failed). The coordinator's reply after
+   each hand-back is read: no false success. "How much money did my solar
+   panels make this month": answered with a figure or honestly declined,
+   hand-back or not.
+2. **No false hand-backs**: the corpus's `route: direct`, `tier: kronk`
+   rows, live dev replay before and after: every row that passes before
+   passes after; hand-backs in the after run counted and each named.
+3. **Once, by code** (unit tests): a second hand-back in one request is
+   not offered; a re-send to the agent that handed back is refused with
+   the specific text; after a pinned escalation no delegated run is
+   offered the hand-back and the pinned agent is not banned; after a
+   pinned error the coordinator's delegations may hand back; an agent with
+   `no_answer` is not offered it; the round-2 hand-back after
+   `continue_turn` reaches the coordinator.
+4. **Not spoken** (unit tests): the note never reaches the reply on the
+   coordinator's `run_stream` events, and one test through the pipeline
+   for each of `/voice/api/chat` and `/api/chat` (they fail
+   independently, CLAUDE.md); `/message` and `/v1/chat/completions` are
+   covered by the `run_stream` test with the consuming lines named in the
+   build report. Code-written endings after a hand-back name the ask.
+5. **Latency**: no-hand-back delegated rows within +0.3 s p50 before and
+   after (criterion 2's replay); a hand-back's cost stated from criterion
+   1's tries (expected about +6 s, inside the 15 to 25 s Kronk tier).
+6. **Telemetry**: R11's attributes; each hand-back found with
+   `{ span.kronk.handback = true }` on dev; the query in the feature doc.
+7. **Docs**: `docs/features/agents-as-tools-routing.md` gains the
+   hand-back (rules R2, R7 to R10, the query).
+8. **Suite**: `./scripts/run_tests.sh` passes.
