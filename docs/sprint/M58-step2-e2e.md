@@ -21,6 +21,8 @@ before; nothing on dev is blocked. The dev store keeps the test's 15 log rows
 and 6 counted actions, so dev's page reads "cap reached" until about 21:32
 tonight.
 
+**Verdict: ITEM PASSES.** (No blockers; the coordinator's rulings are in `M58-step2-criteria.md`, "Rulings on the test".)
+
 ## How it was run
 
 - **The page.** Headless Firefox through geckodriver on 127.0.0.1:4444
