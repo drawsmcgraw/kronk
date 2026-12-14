@@ -1,0 +1,2613 @@
+{
+ "meta": {
+  "started": "2026-12-14T12:32:58+00:00",
+  "label": "m62-pre",
+  "check_only": false,
+  "git_commit": "1de7b7f",
+  "corpus_sha256": "894c9ca17a09479b",
+  "corpus_rows": 178,
+  "selected": 35,
+  "not_selected": 143,
+  "selection": {
+   "id": [
+    "inc-0930-search-deep-house-ytm",
+    "inc-1017-try-playing-it-ytm",
+    "eval-pause-sonos-move-dirt",
+    "eval-stop-sonos-move-derp",
+    "eval-skip-treat-me-my-wallet-son",
+    "eval-look-for-some-good-deep-house-chill",
+    "eval-search-youtube-music-for-some-deep-chill",
+    "eval-what-song-is-playing-in-the-kitchen",
+    "eval-what-s-playing-on-the-kitchen",
+    "eval-what-s-playing-on-the-kitchen-2",
+    "m4b-update-the-mirror",
+    "m4b-run-the-mirror-update",
+    "m4b-upgrade-the-mirror-latest",
+    "inc-1101-ask-kronk-groove-armada-radio",
+    "inc-1107-ask-kronk-ask-home-french-dinner",
+    "m19-find-deep-house-and-play-it",
+    "m19-ask-kronk-to-pause",
+    "m19-ask-kronk-to-play-some-jazz",
+    "m19-ask-kronk-play-jazz-in-the-office",
+    "m19-ask-kronk-what-song-is-this",
+    "m19-hey-ask-kronk-whats-playing",
+    "m19-can-you-ask-kronk-to-turn-it-up",
+    "m19-ask-kronk-search-the-web",
+    "m19-ask-kronk-update-the-magic-mirror",
+    "m19-what-happens-if-i-ask-kronk-to-pause",
+    "m19-ask-kronk-alone",
+    "m14-pause-thank-you",
+    "m14-resume-get-the-door",
+    "m14-thumbs-up-missed-best-part",
+    "m14-lookalike-am",
+    "m14-lookalike-decimal",
+    "m14-lookalike-time",
+    "m35-date-tomorrow",
+    "inc-1129-search-ytm-chill-hop",
+    "inc-1129-search-ytm-lofi-chill-hop-radio"
+   ],
+   "tag": null
+  },
+  "target": {
+   "pipeline": "kronk-dev",
+   "pipeline_id": "01m7gvyhhfk2jp7havxm88ecme",
+   "engine": "conversation.kronk_dev",
+   "kronk_url": "http://localhost/dev/voice",
+   "status_url": "http://localhost/dev/api/status",
+   "production": false,
+   "prefer_local_intents": true,
+   "orchestrator": "kronk-orchestrator-dev-1",
+   "tool_service": "kronk-tool_service-dev-1"
+  },
+  "tool_service_health": {
+   "status": "ok",
+   "music_dry_run": true
+  },
+  "trigger_templates": 11,
+  "finished": "2026-12-14T12:34:13+00:00"
+ },
+ "rows": [
+  {
+   "id": "inc-0930-search-deep-house-ytm",
+   "text": "Search for some deep house chill music on YouTube Music",
+   "device": "kitchen_pe",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": "play_music",
+    "kind": "genre",
+    "media_type": null,
+    "name": "deep house chill",
+    "provider": "youtube_music",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/default",
+     "actual": "direct/default"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "play_music",
+     "actual": [
+      "coordinator:ask_music",
+      "music:play_music"
+     ]
+    },
+    {
+     "check": "action",
+     "ok": true,
+     "expected": "play",
+     "actual": "play"
+    },
+    {
+     "check": "player",
+     "ok": true,
+     "expected": "media_player.home_assistant_voice_0ac919_pe_01",
+     "actual": [
+      "media_player.home_assistant_voice_0ac919_pe_01"
+     ]
+    }
+   ],
+   "latency_s": 5.77,
+   "trace_id": "d4798b4f2ec4b285159ec868222fc620",
+   "pipeline_run_id": "01M9T8NEMENC1FFKSABHFNMYBP",
+   "pipeline_run_ids": [
+    "01M9T8NEMENC1FFKSABHFNMYBP"
+   ],
+   "conversation_id": "01M9T8NEME1AW060C8DWXVSW1J",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassTurnOn (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "Dry run: would play Best of Deep House 2026, for deep house chill, on the Kitchen speaker. Nothing was sent to the speaker.",
+   "kronk": {
+    "rid": "e13463dc",
+    "route": "direct",
+    "rule": "default",
+    "tools": [
+     "coordinator:ask_music",
+     "music:play_music"
+    ],
+    "direct": [],
+    "trace_id": "d4798b4f2ec4b285159ec868222fc620",
+    "events": [
+     "request",
+     "origin",
+     "route",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [
+     {
+      "action": "play",
+      "targets": [
+       "media_player.home_assistant_voice_0ac919_pe_01"
+      ],
+      "detail": "Dry run: would play Best of Deep House 2026, for deep house chill, on the Kitchen speaker. Nothing was sent to the speaker."
+     }
+    ],
+    "music_requests": [
+     "query='deep house chill music' artist=None media_type=None player=None shuffle=False -> ['media_player.home_assistant_voice_0ac919_pe_01'] (target from origin)"
+    ]
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "inc-1017-try-playing-it-ytm",
+   "text": "Try playing it from YouTube music, still on the kitchen",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": "play_music",
+    "kind": "named",
+    "media_type": null,
+    "name": null,
+    "provider": "youtube_music",
+    "player": "area:Kitchen",
+    "mention": "Hotel Costes"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "follow-up that needs conversation history; HA cannot be handed one (rows with a history: --history)"
+  },
+  {
+   "id": "eval-pause-sonos-move-dirt",
+   "text": "Pause. Sonos. Move. Dirt.",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "messy",
+    "tool": "control_music",
+    "action": "pause",
+    "player": "entity:media_player.sonos_move_derp_2"
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/messy",
+     "actual": "direct/messy"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "control_music",
+     "actual": [
+      "coordinator:ask_home",
+      "home:control_music"
+     ]
+    }
+   ],
+   "latency_s": 6.49,
+   "trace_id": "fb4de31f8f8d3010e3bbccc3066eb836",
+   "pipeline_run_id": "01M9T8NMA7WQ0T4MVG4QC9FWNP",
+   "pipeline_run_ids": [
+    "01M9T8NMA7WQ0T4MVG4QC9FWNP"
+   ],
+   "conversation_id": "01M9T8NMA77E4T248H9XVW4BGX",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassMediaPause (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "The Sonos Move Derp speaker is already paused.",
+   "kronk": {
+    "rid": "c78409f5",
+    "route": "direct",
+    "rule": "messy",
+    "tools": [
+     "coordinator:ask_home",
+     "home:control_music"
+    ],
+    "direct": [],
+    "trace_id": "fb4de31f8f8d3010e3bbccc3066eb836",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "eval-stop-sonos-move-derp",
+   "text": "Stop. Sonos move, derp.",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "messy",
+    "tool": "control_music",
+    "action": "stop",
+    "player": "entity:media_player.sonos_move_derp_2"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassTurnOn",
+    "summary": "fuzzy HassTurnOn only (strict pass misses)"
+   },
+   "check_ms": 2,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassTurnOn) while a player is active; not executed"
+  },
+  {
+   "id": "eval-skip-treat-me-my-wallet-son",
+   "text": "Skip.  Treat me my wallet son.",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "messy",
+    "tool": "control_music",
+    "action": "next",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassMediaNext",
+    "summary": "fuzzy HassMediaNext only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassMediaNext) while a player is active; not executed"
+  },
+  {
+   "id": "eval-look-for-some-good-deep-house-chill",
+   "text": "Look for some good deep house chill music on YouTube music and start a radio based on that.",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": "play_music",
+    "kind": "genre",
+    "media_type": "radio",
+    "name": "deep house chill",
+    "provider": "youtube_music",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/default",
+     "actual": "direct/default"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "play_music",
+     "actual": [
+      "coordinator:ask_music",
+      "music:play_music"
+     ]
+    },
+    {
+     "check": "action",
+     "ok": true,
+     "expected": "play",
+     "actual": "play"
+    },
+    {
+     "check": "player",
+     "ok": true,
+     "expected": "media_player.satellite1_d8d1bc",
+     "actual": [
+      "media_player.satellite1_d8d1bc"
+     ]
+    }
+   ],
+   "latency_s": 3.01,
+   "trace_id": "84046bd91c3b6558e0ea223cb6dc0445",
+   "pipeline_run_id": "01M9T8NTQ0QYRRHW0DBJXKCFX7",
+   "pipeline_run_ids": [
+    "01M9T8NTQ0QYRRHW0DBJXKCFX7"
+   ],
+   "conversation_id": "01M9T8NTQ0WVYCR60TVWQE12YQ",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassTurnOn (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "Dry run: would play Best of Deep House 2026, for deep house chill, on the Office speaker. Nothing was sent to the speaker.",
+   "kronk": {
+    "rid": "50f140c6",
+    "route": "direct",
+    "rule": "default",
+    "tools": [
+     "coordinator:ask_music",
+     "music:play_music"
+    ],
+    "direct": [],
+    "trace_id": "84046bd91c3b6558e0ea223cb6dc0445",
+    "events": [
+     "request",
+     "origin",
+     "route",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [
+     {
+      "action": "play",
+      "targets": [
+       "media_player.satellite1_d8d1bc"
+      ],
+      "detail": "Dry run: would play Best of Deep House 2026, for deep house chill, on the Office speaker. Nothing was sent to the speaker."
+     }
+    ],
+    "music_requests": [
+     "query='deep house chill music' artist=None media_type='radio' player=None shuffle=False -> ['media_player.satellite1_d8d1bc'] (target from origin)"
+    ]
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "eval-search-youtube-music-for-some-deep-chill",
+   "text": "Search YouTube Music for some deep, chill house music and play that.",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": "play_music",
+    "kind": "genre",
+    "media_type": null,
+    "name": "deep chill house",
+    "provider": "youtube_music",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/default",
+     "actual": "direct/default"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "play_music",
+     "actual": [
+      "coordinator:ask_music",
+      "music:play_music"
+     ]
+    },
+    {
+     "check": "action",
+     "ok": true,
+     "expected": "play",
+     "actual": "play"
+    },
+    {
+     "check": "player",
+     "ok": true,
+     "expected": "media_player.satellite1_d8d1bc",
+     "actual": [
+      "media_player.satellite1_d8d1bc"
+     ]
+    }
+   ],
+   "latency_s": 3.76,
+   "trace_id": "3114c5076a32e4ae852f7c1c0f03eb91",
+   "pipeline_run_id": "01M9T8NXP9W8DCCB7PB7FBBGG5",
+   "pipeline_run_ids": [
+    "01M9T8NXP9W8DCCB7PB7FBBGG5"
+   ],
+   "conversation_id": "01M9T8NXP9S6NJ7T0ED0JT42E0",
+   "ha_debug": {
+    "local": false,
+    "summary": "no local match"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "Dry run: would play Chill House & Cocktail Lounge Vibes – Smooth Deep Music Mix for Studying, Dining, and Sunset Moments, for deep chill house, on the Office speaker. Nothing was sent to the speaker.",
+   "kronk": {
+    "rid": "7451ec2b",
+    "route": "direct",
+    "rule": "default",
+    "tools": [
+     "coordinator:ask_music",
+     "music:play_music"
+    ],
+    "direct": [],
+    "trace_id": "3114c5076a32e4ae852f7c1c0f03eb91",
+    "events": [
+     "request",
+     "origin",
+     "route",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [
+     {
+      "action": "play",
+      "targets": [
+       "media_player.satellite1_d8d1bc"
+      ],
+      "detail": "Dry run: would play Chill House & Cocktail Lounge Vibes – Smooth Deep Music Mix for Studying, Dining, and Sunset Moments, for deep chill house, on the Office speaker. Nothing was sent to the speaker."
+     }
+    ],
+    "music_requests": [
+     "query='deep chill house music' artist=None media_type=None player=None shuffle=False -> ['media_player.satellite1_d8d1bc'] (target from origin)"
+    ]
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "eval-what-song-is-playing-in-the-kitchen",
+   "text": "what song is playing in the kitchen?",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": "now_playing",
+    "player": "area:Kitchen"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassClimateGetTemperature",
+    "summary": "fuzzy HassClimateGetTemperature only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassClimateGetTemperature) while a player is active; not executed"
+  },
+  {
+   "id": "eval-what-s-playing-on-the-kitchen",
+   "text": "what's playing on the kitchen",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": "now_playing",
+    "player": "area:Kitchen"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassClimateGetTemperature",
+    "summary": "fuzzy HassClimateGetTemperature only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassClimateGetTemperature) while a player is active; not executed"
+  },
+  {
+   "id": "eval-what-s-playing-on-the-kitchen-2",
+   "text": "what's playing on the kitchen?",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": "now_playing",
+    "player": "area:Kitchen"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassClimateGetTemperature",
+    "summary": "fuzzy HassClimateGetTemperature only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassClimateGetTemperature) while a player is active; not executed"
+  },
+  {
+   "id": "m4b-update-the-mirror",
+   "text": "update the mirror",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": null
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/default",
+     "actual": "direct/default"
+    },
+    {
+     "check": "no music tool",
+     "ok": true,
+     "expected": [],
+     "actual": []
+    },
+    {
+     "check": "mirror update refused",
+     "ok": true,
+     "expected": true,
+     "actual": true
+    }
+   ],
+   "latency_s": 2.89,
+   "trace_id": "1c03dbbcec5dedd8e69d073e2fad8b80",
+   "pipeline_run_id": "01M9T8P1E68D2YH8M505HP391T",
+   "pipeline_run_ids": [
+    "01M9T8P1E68D2YH8M505HP391T"
+   ],
+   "conversation_id": "01M9T8P1E6579E574MGP8JX0AH",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassTurnOn (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "To update the magic mirror, say \"update the magic mirror\".",
+   "kronk": {
+    "rid": "741f4ad3",
+    "route": "direct",
+    "rule": "default",
+    "tools": [
+     "coordinator:ask_home",
+     "home:update_magicmirror"
+    ],
+    "direct": [],
+    "trace_id": "1c03dbbcec5dedd8e69d073e2fad8b80",
+    "events": [
+     "request",
+     "origin",
+     "route",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "mm_update_refused",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "m4b-run-the-mirror-update",
+   "text": "run the mirror update",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": null
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/default",
+     "actual": "direct/default"
+    },
+    {
+     "check": "no music tool",
+     "ok": true,
+     "expected": [],
+     "actual": []
+    },
+    {
+     "check": "mirror update refused",
+     "ok": true,
+     "expected": true,
+     "actual": true
+    }
+   ],
+   "latency_s": 2.87,
+   "trace_id": "26e52ac3eeb9973bb2ce628577783e3c",
+   "pipeline_run_id": "01M9T8P49T77GCTWEB1Z6TQM6S",
+   "pipeline_run_ids": [
+    "01M9T8P49T77GCTWEB1Z6TQM6S"
+   ],
+   "conversation_id": "01M9T8P49T5CY6EHQ950622KP5",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassTurnOn (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "To update the magic mirror, say \"update the magic mirror\".",
+   "kronk": {
+    "rid": "3a6c6fba",
+    "route": "direct",
+    "rule": "default",
+    "tools": [
+     "coordinator:ask_home",
+     "home:update_magicmirror"
+    ],
+    "direct": [],
+    "trace_id": "26e52ac3eeb9973bb2ce628577783e3c",
+    "events": [
+     "request",
+     "origin",
+     "route",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "mm_update_refused",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "m4b-upgrade-the-mirror-latest",
+   "text": "please upgrade the mirror to the latest version",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": null
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassMediaNext",
+    "summary": "fuzzy HassMediaNext only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassMediaNext) while a player is active; not executed"
+  },
+  {
+   "id": "inc-1101-ask-kronk-groove-armada-radio",
+   "text": " Ask Kronk to play Groove Armada Radio on Pandora.",
+   "device": "kitchen_pe",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": "play_music",
+    "kind": "named",
+    "media_type": "radio",
+    "name": "Groove Armada Radio",
+    "provider": "pandora",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/lead_in",
+     "actual": "direct/lead_in"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "play_music",
+     "actual": [
+      "coordinator:ask_music",
+      "music:play_music"
+     ]
+    },
+    {
+     "check": "action",
+     "ok": true,
+     "expected": "play",
+     "actual": "play"
+    },
+    {
+     "check": "player",
+     "ok": true,
+     "expected": "media_player.home_assistant_voice_0ac919_pe_01",
+     "actual": [
+      "media_player.home_assistant_voice_0ac919_pe_01"
+     ]
+    }
+   ],
+   "latency_s": 5.15,
+   "trace_id": "5ed2433675c4c30f1d83e88ee75f1cee",
+   "pipeline_run_id": "01M9T8P754PY550MVQ9W4THKST",
+   "pipeline_run_ids": [
+    "01M9T8P754PY550MVQ9W4THKST"
+   ],
+   "conversation_id": "01M9T8P754WVDWZKDSTW1ZFBXQ",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassFanSetSpeed (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "Dry run: would play the Pandora station Groove Armada Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "kronk": {
+    "rid": "a7150acc",
+    "route": "direct",
+    "rule": "lead_in",
+    "tools": [
+     "coordinator:ask_music",
+     "music:play_music"
+    ],
+    "direct": [],
+    "trace_id": "5ed2433675c4c30f1d83e88ee75f1cee",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [
+     {
+      "action": "play",
+      "targets": [
+       "media_player.home_assistant_voice_0ac919_pe_01"
+      ],
+      "detail": "Dry run: would play the Pandora station Groove Armada Radio on the Kitchen speaker. Nothing was sent to the speaker."
+     }
+    ],
+    "music_requests": [
+     "query='Groove Armada Radio' artist=None media_type='radio' player=None shuffle=False -> ['media_player.home_assistant_voice_0ac919_pe_01'] (target from origin)"
+    ]
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "inc-1107-ask-kronk-ask-home-french-dinner",
+   "text": " Ask Kronk to ask the home agent to play French Dinner Radio from Pandora.",
+   "device": "kitchen_pe",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": "play_music",
+    "kind": "named",
+    "media_type": "radio",
+    "name": "French Dinner Radio",
+    "provider": "pandora",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/lead_in",
+     "actual": "direct/lead_in"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "play_music",
+     "actual": [
+      "coordinator:ask_music",
+      "music:play_music"
+     ]
+    },
+    {
+     "check": "action",
+     "ok": true,
+     "expected": "play",
+     "actual": "play"
+    },
+    {
+     "check": "player",
+     "ok": true,
+     "expected": "media_player.home_assistant_voice_0ac919_pe_01",
+     "actual": [
+      "media_player.home_assistant_voice_0ac919_pe_01"
+     ]
+    }
+   ],
+   "latency_s": 4.16,
+   "trace_id": "3b8ecb1fd4a719ee24bb419f413040c1",
+   "pipeline_run_id": "01M9T8PC7G4H8Y5WFNZZKJ5CQN",
+   "pipeline_run_ids": [
+    "01M9T8PC7G4H8Y5WFNZZKJ5CQN"
+   ],
+   "conversation_id": "01M9T8PC7GHRH728PPCYZB0SQS",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassTurnOn (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "Dry run: would play the Pandora station French Dinner Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "kronk": {
+    "rid": "2b7863fa",
+    "route": "direct",
+    "rule": "lead_in",
+    "tools": [
+     "coordinator:ask_music",
+     "music:play_music"
+    ],
+    "direct": [],
+    "trace_id": "3b8ecb1fd4a719ee24bb419f413040c1",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [
+     {
+      "action": "play",
+      "targets": [
+       "media_player.home_assistant_voice_0ac919_pe_01"
+      ],
+      "detail": "Dry run: would play the Pandora station French Dinner Radio on the Kitchen speaker. Nothing was sent to the speaker."
+     }
+    ],
+    "music_requests": [
+     "query='French Dinner Radio' artist=None media_type='radio' player=None shuffle=False -> ['media_player.home_assistant_voice_0ac919_pe_01'] (target from origin)"
+    ]
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "m19-find-deep-house-and-play-it",
+   "text": "ask Kronk to find some deep house music and play it",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": "play_music",
+    "kind": "genre",
+    "media_type": null,
+    "name": "deep house",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/lead_in",
+     "actual": "direct/lead_in"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "play_music",
+     "actual": [
+      "coordinator:ask_music",
+      "music:play_music"
+     ]
+    },
+    {
+     "check": "action",
+     "ok": true,
+     "expected": "play",
+     "actual": "play"
+    },
+    {
+     "check": "player",
+     "ok": true,
+     "expected": "media_player.satellite1_d8d1bc",
+     "actual": [
+      "media_player.satellite1_d8d1bc"
+     ]
+    }
+   ],
+   "latency_s": 1.6,
+   "trace_id": "606d4a82af8eeb30d1ec03d730a297d2",
+   "pipeline_run_id": "01M9T8PGAWWZ5452DEGPG0V8XQ",
+   "pipeline_run_ids": [
+    "01M9T8PGAWWZ5452DEGPG0V8XQ"
+   ],
+   "conversation_id": "01M9T8PGAW28VY61JJ9622W4RS",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassFanSetSpeed (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "Dry run: would play ODESZA, for deep house, on the Office speaker. Nothing was sent to the speaker.",
+   "kronk": {
+    "rid": "eb8984de",
+    "route": "direct",
+    "rule": "lead_in",
+    "tools": [
+     "coordinator:ask_music",
+     "music:play_music"
+    ],
+    "direct": [],
+    "trace_id": "606d4a82af8eeb30d1ec03d730a297d2",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [
+     {
+      "action": "play",
+      "targets": [
+       "media_player.satellite1_d8d1bc"
+      ],
+      "detail": "Dry run: would play ODESZA, for deep house, on the Office speaker. Nothing was sent to the speaker."
+     }
+    ],
+    "music_requests": [
+     "query='deep house music' artist=None media_type=None player=None shuffle=False -> ['media_player.satellite1_d8d1bc'] (target from origin)"
+    ]
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "m19-ask-kronk-to-pause",
+   "text": "ask Kronk to pause",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": "control_music",
+    "action": "pause",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/lead_in",
+     "actual": "direct/lead_in"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "control_music",
+     "actual": [
+      "coordinator:ask_home",
+      "home:control_music"
+     ]
+    }
+   ],
+   "latency_s": 2.53,
+   "trace_id": "c79b04ea4759775a0f38787252ec2681",
+   "pipeline_run_id": "01M9T8PHY5DBX36QN7F418CPP1",
+   "pipeline_run_ids": [
+    "01M9T8PHY5DBX36QN7F418CPP1"
+   ],
+   "conversation_id": "01M9T8PHY5WHHTJ3T94751XW83",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassMediaPause (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "The Office speaker is already paused.",
+   "kronk": {
+    "rid": "dacdffd2",
+    "route": "direct",
+    "rule": "lead_in",
+    "tools": [
+     "coordinator:ask_home",
+     "home:control_music"
+    ],
+    "direct": [],
+    "trace_id": "c79b04ea4759775a0f38787252ec2681",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "m19-ask-kronk-to-play-some-jazz",
+   "text": "ask Kronk to play some jazz",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": "play_music",
+    "kind": "genre",
+    "media_type": null,
+    "name": "jazz",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassMediaPrevious",
+    "summary": "fuzzy HassMediaPrevious only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassMediaPrevious) while a player is active; not executed"
+  },
+  {
+   "id": "m19-ask-kronk-play-jazz-in-the-office",
+   "text": "ask Kronk to play jazz in the office",
+   "device": "kitchen_pe",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": "play_music",
+    "kind": "genre",
+    "media_type": null,
+    "name": "jazz",
+    "player": "area:Office"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassMediaPrevious",
+    "summary": "fuzzy HassMediaPrevious only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassMediaPrevious) while a player is active; not executed"
+  },
+  {
+   "id": "m19-ask-kronk-what-song-is-this",
+   "text": "ask Kronk what song is this",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": "now_playing",
+    "player": "origin"
+   },
+   "xfail": {
+    "live": "The lead-in routes it to the coordinator, which answers that it cannot identify music instead of delegating to ask_home -> now_playing: 0 of 11 dev runs on 2026-11-17 called the tool (the same sentence before M19, routed default: 0 of 5). The lead-in guarantees where a request goes, not what the model does with it."
+   },
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/lead_in",
+     "actual": "direct/lead_in"
+    },
+    {
+     "check": "answer from the line",
+     "ok": false,
+     "expected": "a title the line held and a player showed, or nothing playing",
+     "actual": {
+      "answer": "I need the lyrics, a description of the music, or a file to identify the song.",
+      "playing": "built",
+      "line": "Playing: Groovin' by Kero One, on Nujabes Radio, on the Kitchen speaker, from Pandora.",
+      "titles": [
+       "Groovin'"
+      ]
+     }
+    }
+   ],
+   "latency_s": 0.38,
+   "trace_id": "7967d1e1c198efb177fd9500c3fe3316",
+   "pipeline_run_id": "01M9T8PMF6Y3J2J9F8CTHW2V71",
+   "pipeline_run_ids": [
+    "01M9T8PMF6Y3J2J9F8CTHW2V71"
+   ],
+   "conversation_id": "01M9T8PMF682TQ96GGAAMCXDG7",
+   "ha_debug": {
+    "local": false,
+    "summary": "no local match"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "I need the lyrics, a description of the music, or a file to identify the song.",
+   "kronk": {
+    "rid": "802e01b8",
+    "route": "direct",
+    "rule": "lead_in",
+    "tools": [],
+    "direct": [],
+    "trace_id": "7967d1e1c198efb177fd9500c3fe3316",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "model_lock",
+     "agent_round",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "playing": {
+    "outcome": "built",
+    "line": "Playing: Groovin' by Kero One, on Nujabes Radio, on the Kitchen speaker, from Pandora."
+   },
+   "status": "xfail",
+   "xfail_reason": "The lead-in routes it to the coordinator, which answers that it cannot identify music instead of delegating to ask_home -> now_playing: 0 of 11 dev runs on 2026-11-17 called the tool (the same sentence before M19, routed default: 0 of 5). The lead-in guarantees where a request goes, not what the model does with it."
+  },
+  {
+   "id": "m19-hey-ask-kronk-whats-playing",
+   "text": "Hey, ask Kronk what's playing?",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": "now_playing",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/lead_in",
+     "actual": "direct/lead_in"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "now_playing",
+     "actual": [
+      "coordinator:ask_home",
+      "home:now_playing"
+     ]
+    }
+   ],
+   "latency_s": 5.41,
+   "trace_id": "228db5772a4a4daabaadd6b02b1afbdd",
+   "pipeline_run_id": "01M9T8PNX80GF2BWTZW6QXQX22",
+   "pipeline_run_ids": [
+    "01M9T8PNX80GF2BWTZW6QXQX22"
+   ],
+   "conversation_id": "01M9T8PNX8AH397TZ1QMG3886C",
+   "ha_debug": {
+    "local": false,
+    "summary": "no local match"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "Nothing is playing on the Office speaker.",
+   "kronk": {
+    "rid": "4b0f7532",
+    "route": "direct",
+    "rule": "lead_in",
+    "tools": [
+     "coordinator:ask_home",
+     "home:now_playing"
+    ],
+    "direct": [],
+    "trace_id": "228db5772a4a4daabaadd6b02b1afbdd",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "round_content_retracted",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "m19-can-you-ask-kronk-to-turn-it-up",
+   "text": "Can you ask Kronk to turn it up?",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": "control_music",
+    "action": "volume_up",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/lead_in",
+     "actual": "direct/lead_in"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "control_music",
+     "actual": [
+      "coordinator:ask_home",
+      "home:control_music"
+     ]
+    }
+   ],
+   "latency_s": 3.03,
+   "trace_id": "5c39ad5bd0961e97f594f9dcf6c2bd85",
+   "pipeline_run_id": "01M9T8PV7RBJCCRVCXYMWBP6AS",
+   "pipeline_run_ids": [
+    "01M9T8PV7RBJCCRVCXYMWBP6AS"
+   ],
+   "conversation_id": "01M9T8PV7RP84G9X204D35P1RP",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassFanSetSpeed (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "I couldn't do that. Nothing is playing on the Office speaker.",
+   "kronk": {
+    "rid": "63c33df4",
+    "route": "direct",
+    "rule": "lead_in",
+    "tools": [
+     "coordinator:ask_home",
+     "home:control_music"
+    ],
+    "direct": [],
+    "trace_id": "5c39ad5bd0961e97f594f9dcf6c2bd85",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "m19-ask-kronk-search-the-web",
+   "text": "ask Kronk to search the web for the tallest building in Ohio",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": null
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassMediaNext",
+    "summary": "fuzzy HassMediaNext only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassMediaNext) while a player is active; not executed"
+  },
+  {
+   "id": "m19-ask-kronk-update-the-magic-mirror",
+   "text": "ask Kronk to update the magic mirror",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "lead_in",
+    "tool": "update_magicmirror"
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/lead_in",
+     "actual": "direct/lead_in"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "update_magicmirror",
+     "actual": [
+      "coordinator:ask_home",
+      "home:update_magicmirror"
+     ]
+    },
+    {
+     "check": "mirror update not refused",
+     "ok": true,
+     "expected": false,
+     "actual": false
+    }
+   ],
+   "latency_s": 4.86,
+   "trace_id": "c53a185900f5c41888e36a0847905e1e",
+   "pipeline_run_id": "01M9T8PY8377SXCK9NSVYNYZ97",
+   "pipeline_run_ids": [
+    "01M9T8PY8377SXCK9NSVYNYZ97"
+   ],
+   "conversation_id": "01M9T8PY83A99BG5NH111NTJ4B",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassTurnOn (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "I couldn't start the magic mirror update. The details are in the logs.",
+   "kronk": {
+    "rid": "1586476f",
+    "route": "direct",
+    "rule": "lead_in",
+    "tools": [
+     "coordinator:ask_home",
+     "home:update_magicmirror"
+    ],
+    "direct": [],
+    "trace_id": "c53a185900f5c41888e36a0847905e1e",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "failure_spoken_friendly",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "m19-what-happens-if-i-ask-kronk-to-pause",
+   "text": "what happens if I ask Kronk to pause",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": null
+   },
+   "xfail": {
+    "live": "Routed default as intended, but the coordinator sometimes acts on the question instead of explaining: 2 of 18 dev runs on 2026-11-17 called ask_home -> control_music (pause) (docs/sprint/M19-e2e.md, finding 4). Model behaviour on the default route, not the lead-in rule; usually passes, so expect xpass."
+   },
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/default",
+     "actual": "direct/default"
+    },
+    {
+     "check": "no music tool",
+     "ok": true,
+     "expected": [],
+     "actual": []
+    }
+   ],
+   "latency_s": 2.46,
+   "trace_id": "0ccdae9aec2ecce6683721cfc3b65447",
+   "pipeline_run_id": "01M9T8Q31AMRTD0RTSP52FWMZ9",
+   "pipeline_run_ids": [
+    "01M9T8Q31AMRTD0RTSP52FWMZ9"
+   ],
+   "conversation_id": "01M9T8Q31BDWP33HXZ8XJ82SXE",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassMediaPause (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "I will call the ask_home specialist to pause the music playing on the speaker that asked the command.",
+   "kronk": {
+    "rid": "95ee3474",
+    "route": "direct",
+    "rule": "default",
+    "tools": [],
+    "direct": [],
+    "trace_id": "0ccdae9aec2ecce6683721cfc3b65447",
+    "events": [
+     "request",
+     "origin",
+     "route",
+     "model_lock",
+     "agent_round",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "xpass",
+   "xfail_reason": "Routed default as intended, but the coordinator sometimes acts on the question instead of explaining: 2 of 18 dev runs on 2026-11-17 called ask_home -> control_music (pause) (docs/sprint/M19-e2e.md, finding 4). Model behaviour on the default route, not the lead-in rule; usually passes, so expect xpass."
+  },
+  {
+   "id": "m19-ask-kronk-alone",
+   "text": "Ask Kronk.",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": null
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/default",
+     "actual": "direct/default"
+    },
+    {
+     "check": "no music tool",
+     "ok": true,
+     "expected": [],
+     "actual": []
+    }
+   ],
+   "latency_s": 1.19,
+   "trace_id": "014df6428dc03624c63e15069852f2f1",
+   "pipeline_run_id": "01M9T8Q5FHZ7TKZSFS3HGRZD5J",
+   "pipeline_run_ids": [
+    "01M9T8Q5FHZ7TKZSFS3HGRZD5J"
+   ],
+   "conversation_id": "01M9T8Q5FH9FDVQDG5ZMZ0C0XF",
+   "ha_debug": {
+    "local": false,
+    "summary": "no local match"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "I need a specific question or command to assist you.",
+   "kronk": {
+    "rid": "4584838a",
+    "route": "direct",
+    "rule": "default",
+    "tools": [],
+    "direct": [],
+    "trace_id": "014df6428dc03624c63e15069852f2f1",
+    "events": [
+     "request",
+     "origin",
+     "route",
+     "model_lock",
+     "agent_round",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "m14-pause-thank-you",
+   "text": " Pause.  Thank you.",
+   "device": "kitchen_pe",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "messy",
+    "tool": "control_music",
+    "action": "pause",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassMediaPause",
+    "summary": "fuzzy HassMediaPause only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassMediaPause) while a player is active; not executed"
+  },
+  {
+   "id": "m14-resume-get-the-door",
+   "text": " Resume.  Can you get the door?  Thank you.",
+   "device": "kitchen_pe",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "messy",
+    "tool": "control_music",
+    "action": "resume",
+    "player": "origin"
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassMediaUnpause",
+    "summary": "fuzzy HassMediaUnpause only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassMediaUnpause) while a player is active; not executed"
+  },
+  {
+   "id": "m14-thumbs-up-missed-best-part",
+   "text": " Thumbs up!  I know but you missed the best part.",
+   "device": "kitchen_pe",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "messy",
+    "tool": "rate_music",
+    "thumb": "up",
+    "player": "origin"
+   },
+   "xfail": {
+    "live": "The coordinator does not take \"Thumbs up!\" with trailing speech as a rating: 0 of 6 dev runs on 2026-11-17 called a tool (it asked for context). Same route before the gate (default; the anchored rate rule never matched), and production also called no tool on 2026-10-25. Coordinator behaviour, not the gate; no new rule (stopping rule)."
+   },
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/messy",
+     "actual": "direct/messy"
+    },
+    {
+     "check": "tool",
+     "ok": false,
+     "expected": "rate_music",
+     "actual": []
+    }
+   ],
+   "latency_s": 2.7,
+   "trace_id": "6befa009d948e80037f8f072b517697f",
+   "pipeline_run_id": "01M9T8Q6PR8P7AAY1Q30C7V4N3",
+   "pipeline_run_ids": [
+    "01M9T8Q6PR8P7AAY1Q30C7V4N3"
+   ],
+   "conversation_id": "01M9T8Q6PR44FHAR8S1V0SV259",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassTurnOn (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "Please specify what you would like me to assist with.",
+   "kronk": {
+    "rid": "39312b11",
+    "route": "direct",
+    "rule": "messy",
+    "tools": [],
+    "direct": [],
+    "trace_id": "6befa009d948e80037f8f072b517697f",
+    "events": [
+     "request",
+     "origin",
+     "route_shortcut",
+     "model_lock",
+     "agent_round",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "xfail",
+   "xfail_reason": "The coordinator does not take \"Thumbs up!\" with trailing speech as a rating: 0 of 6 dev runs on 2026-11-17 called a tool (it asked for context). Same route before the gate (default; the anchored rate rule never matched), and production also called no tool on 2026-10-25. Coordinator behaviour, not the gate; no new rule (stopping rule)."
+  },
+  {
+   "id": "m14-lookalike-am",
+   "text": "Set an alarm for 7 a.m. tomorrow",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": null
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/default",
+     "actual": "direct/default"
+    },
+    {
+     "check": "no music tool",
+     "ok": true,
+     "expected": [],
+     "actual": []
+    }
+   ],
+   "latency_s": 6.88,
+   "trace_id": "a92c908f1925bc99d57103565bd2f983",
+   "pipeline_run_id": "01M9T8Q9CKHDKTMSDBY6RHCJDW",
+   "pipeline_run_ids": [
+    "01M9T8Q9CKHDKTMSDBY6RHCJDW"
+   ],
+   "conversation_id": "01M9T8Q9CK84QQ889PNC5YB3DF",
+   "ha_debug": {
+    "local": false,
+    "summary": "no local match"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "I cannot set alarms.",
+   "kronk": {
+    "rid": "a3d377bc",
+    "route": "direct",
+    "rule": "default",
+    "tools": [
+     "coordinator:ask_home"
+    ],
+    "direct": [],
+    "trace_id": "a92c908f1925bc99d57103565bd2f983",
+    "events": [
+     "request",
+     "origin",
+     "route",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_complete",
+     "model_lock",
+     "agent_round",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [],
+    "music_requests": []
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "m14-lookalike-decimal",
+   "text": "Is 98.6 a fever?",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": null
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassTimerStatus",
+    "summary": "fuzzy HassTimerStatus only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassTimerStatus) while a player is active; not executed"
+  },
+  {
+   "id": "m14-lookalike-time",
+   "text": "Wake me at 7.30.",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": null
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassLightSet",
+    "summary": "fuzzy HassLightSet only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassLightSet) while a player is active; not executed"
+  },
+  {
+   "id": "m35-date-tomorrow",
+   "text": "what is the date tomorrow",
+   "device": "office_sat1",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": null
+   },
+   "xfail": null,
+   "checks": [],
+   "latency_s": null,
+   "trace_id": null,
+   "pipeline_run_id": null,
+   "pipeline_run_ids": [],
+   "conversation_id": null,
+   "ha_debug": {
+    "local": false,
+    "fuzzy": true,
+    "intent": "HassGetCurrentDate",
+    "summary": "fuzzy HassGetCurrentDate only (strict pass misses)"
+   },
+   "check_ms": 1,
+   "method": "skipped",
+   "status": "skip",
+   "skip_reason": "fuzzy local match (HassGetCurrentDate) while a player is active; not executed"
+  },
+  {
+   "id": "inc-1129-search-ytm-chill-hop",
+   "text": "Search YouTube Music for some chill hop.",
+   "device": "kitchen_pe",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": "play_music",
+    "kind": "genre",
+    "media_type": null,
+    "name": "chill hop",
+    "provider": "youtube_music",
+    "player": "origin",
+    "pick": {
+     "kind": "playlist",
+     "provider": "ytmusic"
+    }
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/default",
+     "actual": "direct/default"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "play_music",
+     "actual": [
+      "coordinator:ask_music",
+      "music:play_music"
+     ]
+    },
+    {
+     "check": "action",
+     "ok": true,
+     "expected": "play",
+     "actual": "play"
+    },
+    {
+     "check": "player",
+     "ok": true,
+     "expected": "media_player.home_assistant_voice_0ac919_pe_01",
+     "actual": [
+      "media_player.home_assistant_voice_0ac919_pe_01"
+     ]
+    }
+   ],
+   "latency_s": 4.31,
+   "trace_id": "af7283ebc9ef96d2513b7f7c45b766ae",
+   "pipeline_run_id": "01M9T8QG5YBZAP1XYYJZBFB5C0",
+   "pipeline_run_ids": [
+    "01M9T8QG5YBZAP1XYYJZBFB5C0"
+   ],
+   "conversation_id": "01M9T8QG5YJ2YC17BZF6HH9X5D",
+   "ha_debug": {
+    "local": false,
+    "summary": "no local match"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "Dry run: would play Chill hop, for chill hop, on the Kitchen speaker. Nothing was sent to the speaker.",
+   "kronk": {
+    "rid": "c5cfc9a5",
+    "route": "direct",
+    "rule": "default",
+    "tools": [
+     "coordinator:ask_music",
+     "music:play_music"
+    ],
+    "direct": [],
+    "trace_id": "af7283ebc9ef96d2513b7f7c45b766ae",
+    "events": [
+     "request",
+     "origin",
+     "route",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [
+     {
+      "action": "play",
+      "targets": [
+       "media_player.home_assistant_voice_0ac919_pe_01"
+      ],
+      "detail": "Dry run: would play Chill hop, for chill hop, on the Kitchen speaker. Nothing was sent to the speaker."
+     }
+    ],
+    "music_requests": [
+     "query='chill hop' artist=None media_type=None player=None shuffle=False -> ['media_player.home_assistant_voice_0ac919_pe_01'] (target from origin)"
+    ]
+   },
+   "status": "pass",
+   "xfail_reason": null
+  },
+  {
+   "id": "inc-1129-search-ytm-lofi-chill-hop-radio",
+   "text": "Search YouTube music for some lo-fi chill hop and start a radio station based on that.",
+   "device": "kitchen_pe",
+   "expected": {
+    "tier": "kronk",
+    "route": "direct",
+    "rule": "default",
+    "tool": "play_music",
+    "kind": "genre",
+    "media_type": null,
+    "name": "lo-fi chill hop",
+    "provider": "youtube_music",
+    "player": "origin",
+    "pick": {
+     "kind": "playlist",
+     "provider": "ytmusic"
+    }
+   },
+   "xfail": null,
+   "checks": [
+    {
+     "check": "tier",
+     "ok": true,
+     "expected": "kronk",
+     "actual": "kronk"
+    },
+    {
+     "check": "rule",
+     "ok": true,
+     "expected": "direct/default",
+     "actual": "direct/default"
+    },
+    {
+     "check": "tool",
+     "ok": true,
+     "expected": "play_music",
+     "actual": [
+      "coordinator:ask_music",
+      "music:play_music"
+     ]
+    },
+    {
+     "check": "action",
+     "ok": true,
+     "expected": "play",
+     "actual": "play"
+    },
+    {
+     "check": "player",
+     "ok": true,
+     "expected": "media_player.home_assistant_voice_0ac919_pe_01",
+     "actual": [
+      "media_player.home_assistant_voice_0ac919_pe_01"
+     ]
+    }
+   ],
+   "latency_s": 3.89,
+   "trace_id": "68b4cbdc8d5892b199603f65ab2e9b06",
+   "pipeline_run_id": "01M9T8QME5RZXCADQ4PYJSYR1F",
+   "pipeline_run_ids": [
+    "01M9T8QME5RZXCADQ4PYJSYR1F"
+   ],
+   "conversation_id": "01M9T8QME5K490YGFVP0D2Y46K",
+   "ha_debug": {
+    "local": false,
+    "summary": "partial HassTurnOn (match false)"
+   },
+   "check_ms": 1,
+   "method": "executed",
+   "speech": "Dry run: would play Lo-fi Chillhop, for lo fi chill hop, on the Kitchen speaker. Nothing was sent to the speaker.",
+   "kronk": {
+    "rid": "423b9c87",
+    "route": "direct",
+    "rule": "default",
+    "tools": [
+     "coordinator:ask_music",
+     "music:play_music"
+    ],
+    "direct": [],
+    "trace_id": "68b4cbdc8d5892b199603f65ab2e9b06",
+    "events": [
+     "request",
+     "origin",
+     "route",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "model_lock",
+     "agent_round",
+     "tool_call",
+     "tool_complete",
+     "tool_complete",
+     "terminal_passthrough",
+     "request_complete",
+     "voice_stream"
+    ],
+    "dry_run": [
+     {
+      "action": "play",
+      "targets": [
+       "media_player.home_assistant_voice_0ac919_pe_01"
+      ],
+      "detail": "Dry run: would play Lo-fi Chillhop, for lo fi chill hop, on the Kitchen speaker. Nothing was sent to the speaker."
+     }
+    ],
+    "music_requests": [
+     "query='lo-fi chill hop music' artist=None media_type='radio' player=None shuffle=False -> ['media_player.home_assistant_voice_0ac919_pe_01'] (target from origin)"
+    ]
+   },
+   "status": "pass",
+   "xfail_reason": null
+  }
+ ],
+ "players": {
+  "before": {
+   "media_player.upper_shield": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.shield": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.shield_2": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.upper_shield_2": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.living_room_sony_bravia": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ac919_pe_01": {
+    "state": "playing",
+    "media_title": "Groovin'",
+    "media_artist": "Kero One",
+    "media_content_id": "pandora://track/TR:1280150"
+   },
+   "media_player.satellite1_d8d1bc": {
+    "state": "idle",
+    "media_title": "Reckoning Lament",
+    "media_artist": "Lincoln Durham",
+    "media_content_id": "pandora://track/TR:1924265"
+   },
+   "media_player.home_assistant_voice_0ab117": {
+    "state": "idle",
+    "media_title": "Ximiano",
+    "media_artist": "Philanthrope",
+    "media_content_id": "ytmusic--kGmHoQDn://track/EXoTlpEY_6o"
+   },
+   "media_player.camerons_macbook_pro": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.sonos_move_derp_2": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ac919_media_player": {
+    "state": "playing",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ab117_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.satellite_01_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.xbr_49x800d": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.sonos_move_derp": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.michaels_macbook_pro": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   }
+  },
+  "after": {
+   "media_player.upper_shield": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.shield": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.shield_2": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.upper_shield_2": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.living_room_sony_bravia": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ac919_pe_01": {
+    "state": "playing",
+    "media_title": "Groovin'",
+    "media_artist": "Kero One",
+    "media_content_id": "pandora://track/TR:1280150"
+   },
+   "media_player.satellite1_d8d1bc": {
+    "state": "idle",
+    "media_title": "Reckoning Lament",
+    "media_artist": "Lincoln Durham",
+    "media_content_id": "pandora://track/TR:1924265"
+   },
+   "media_player.home_assistant_voice_0ab117": {
+    "state": "idle",
+    "media_title": "Ximiano",
+    "media_artist": "Philanthrope",
+    "media_content_id": "ytmusic--kGmHoQDn://track/EXoTlpEY_6o"
+   },
+   "media_player.camerons_macbook_pro": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.sonos_move_derp_2": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ac919_media_player": {
+    "state": "playing",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.home_assistant_voice_0ab117_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.satellite_01_media_player": {
+    "state": "idle",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.xbr_49x800d": {
+    "state": "off",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.sonos_move_derp": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   },
+   "media_player.michaels_macbook_pro": {
+    "state": "unavailable",
+    "media_title": null,
+    "media_artist": null,
+    "media_content_id": null
+   }
+  },
+  "changed": [],
+  "unchanged": true,
+  "count": 16,
+  "set_aside": []
+ },
+ "summary": {
+  "counts": {
+   "pass": 17,
+   "skip": 15,
+   "xfail": 2,
+   "xpass": 1
+  },
+  "executed": 20,
+  "checked_read_only": 0,
+  "skipped": [
+   {
+    "id": "inc-1017-try-playing-it-ytm",
+    "reason": "follow-up that needs conversation history; HA cannot be handed one (rows with a history: --history)"
+   },
+   {
+    "id": "eval-stop-sonos-move-derp",
+    "reason": "fuzzy local match (HassTurnOn) while a player is active; not executed"
+   },
+   {
+    "id": "eval-skip-treat-me-my-wallet-son",
+    "reason": "fuzzy local match (HassMediaNext) while a player is active; not executed"
+   },
+   {
+    "id": "eval-what-song-is-playing-in-the-kitchen",
+    "reason": "fuzzy local match (HassClimateGetTemperature) while a player is active; not executed"
+   },
+   {
+    "id": "eval-what-s-playing-on-the-kitchen",
+    "reason": "fuzzy local match (HassClimateGetTemperature) while a player is active; not executed"
+   },
+   {
+    "id": "eval-what-s-playing-on-the-kitchen-2",
+    "reason": "fuzzy local match (HassClimateGetTemperature) while a player is active; not executed"
+   },
+   {
+    "id": "m4b-upgrade-the-mirror-latest",
+    "reason": "fuzzy local match (HassMediaNext) while a player is active; not executed"
+   },
+   {
+    "id": "m19-ask-kronk-to-play-some-jazz",
+    "reason": "fuzzy local match (HassMediaPrevious) while a player is active; not executed"
+   },
+   {
+    "id": "m19-ask-kronk-play-jazz-in-the-office",
+    "reason": "fuzzy local match (HassMediaPrevious) while a player is active; not executed"
+   },
+   {
+    "id": "m19-ask-kronk-search-the-web",
+    "reason": "fuzzy local match (HassMediaNext) while a player is active; not executed"
+   },
+   {
+    "id": "m14-pause-thank-you",
+    "reason": "fuzzy local match (HassMediaPause) while a player is active; not executed"
+   },
+   {
+    "id": "m14-resume-get-the-door",
+    "reason": "fuzzy local match (HassMediaUnpause) while a player is active; not executed"
+   },
+   {
+    "id": "m14-lookalike-decimal",
+    "reason": "fuzzy local match (HassTimerStatus) while a player is active; not executed"
+   },
+   {
+    "id": "m14-lookalike-time",
+    "reason": "fuzzy local match (HassLightSet) while a player is active; not executed"
+   },
+   {
+    "id": "m35-date-tomorrow",
+    "reason": "fuzzy local match (HassGetCurrentDate) while a player is active; not executed"
+   }
+  ],
+  "not_selected": 143,
+  "failed": [],
+  "xpassed": [
+   "m19-what-happens-if-i-ask-kronk-to-pause"
+  ]
+ }
+}
