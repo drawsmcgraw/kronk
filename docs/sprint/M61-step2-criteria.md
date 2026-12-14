@@ -268,3 +268,27 @@ not-found.
 Every music request on dev runs with `MUSIC_DRY_RUN=1`. No agent sends a
 play, pause or volume command to a player, or any write to Music
 Assistant.
+
+## Rulings on the build (coordinator, 2026-12-14)
+
+`M61-step2-build.md` (86fc7ed). Suite at f45b8b5: `9690 passed, 3 skipped,
+34 xfailed`.
+
+- **B1 (Woodstock).** Accepted. "Play Woodstock Radio from Pandora" now
+  plays the library's "WOODSTOCK Radio" (`library://radio/262`), the
+  station MA made from a song seed on 2026-10-21
+  (`INVESTIGATION_2026-10-21_pandora_station_match.md`), because it is the
+  one exact name. The rule does what it says; whether that station stays
+  in the library is Drew's (a decision, recorded), since removing it is an
+  MA library change.
+- **B2 (the hand-back note names the music specialist).** Accepted: it
+  states a fact about the agents; the coordinator still picks, and code
+  does not map the note to an agent.
+- **B3 (prompts unchanged).** Accepted: the second search is offered in
+  the tool result (the structural place); `music.md` is the built-in
+  default on both instances, and home still plays an exact match.
+- **B4 (criterion 5's live part).** The test agent's, as briefed.
+- **Noted for the test:** the build's dev check of "Play Nutrivis Radio."
+  offered Nujabes Radio first (0.697) and the model answered pick 0. The
+  after-bench measures how often that happens; it is criterion 1's count,
+  not a ruling here.
