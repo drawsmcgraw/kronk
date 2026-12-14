@@ -217,3 +217,20 @@ Every one of these is a pass criterion and a guard rail in every brief:
 8. **At promotion** (coordinator): production's guard reads off, its log
    is empty, and `SETTINGS_INSTANCE=production` is on production's
    tool_service only.
+
+## Rulings on the build (coordinator, 2026-12-13)
+
+From `M58-step2-build.md`, "Not settled":
+
+- **Switching on (or a restart with the guard on) acts on the track
+  playing:** accepted as built. The four cases still decide, so a track
+  someone asked for is never touched; A5 is about a block made mid-track,
+  which changes no title and never acts. The feature doc states it.
+- **A `radio_playlist` seeded on a track or album by blocked artist A
+  skips A's other tracks:** a stated limit, recorded as a leftover. Not
+  in use: 0 of 293 recorded voice runs ask for radio mode or an Endless
+  Mix, and MA's log has no `radio_playlist` line in 10 days. An artist
+  seed is protected.
+- **The verify poll holds the loop up to 8 s per action:** accepted at
+  six actions an hour.
+- **Phone width:** the test agent's, in a browser at phone width.
