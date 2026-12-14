@@ -62,6 +62,7 @@ rule needs the same failure captured several times (Drew's stopping rule,
 | `expect.direct` | `true` exactly on rows whose rule is `playback`, `now_playing`, `rate`, `music_another` or `mm_update`: Kronk runs the tool itself with no model call (`docs/features/direct-dispatch.md`). Absent on every other row; the schema test enforces both. |
 | `expect.kind`, `media_type`, `name`, `artist`, `provider`, `shuffle` | What `play_music` should be asked for: `kind` `named`/`genre`; `media_type` one of the tool's types or `null` for a style; `provider` `pandora` / `youtube_music` / `nas` only when the sentence implies one. The resolver layer and the live pin build the music agent's request from them (M11's parser asserted them until M61). |
 | `expect.player` | `origin` (the speaker that heard it), `area:<Area>`, `entity:media_player.<id>`, or `unknown:<words>` for a name no player has. |
+| `expect.accept` | Work item M61-step2, on the rows tagged `m61-graded` (and only those): the endings that count as right. A list of `"not_found"` (nothing plays: a code-written not-found, an undecided ending, or a question back) and items `{"name", "artist", "media_type"}` (artist and type `null` when any will do; `name` `null` with an artist for "anything by them") or `{"contains": "<words>"}` (a name that contains the words). An item matches after `music_resolve.fold`, by name (or the name without a subtitle MA carries) and every credited artist it names, any provider or uri: one recording on several providers is one item. Graded by `scripts/music_stages.py bench` ("The graded plays", below); these rows keep `expect.name: null`, so the resolver layer and the live pin skip them. |
 | `source` | The incident doc, bench file or plan section the row came from. Paths are checked to exist. |
 | `tags` | Free-form; `--tag` selects on them. Three tags change the replay: `needs-context` and `url` rows are skipped on the HA path, and `mirror` rows are skipped against production. |
 | `xfail` | Per layer: `routing`, `live`, `resolver` (`parser` until M61). Each value is the reason. |
@@ -262,6 +263,33 @@ while the kitchen plays, fails.
   claimed (rows a fraction of a second apart share a second, and some rows
   start more than one run). `pipeline_run_id` is the first. The patch run
   claims them all as its own (M53).
+
+## The graded plays (work item M61-step2)
+
+47 rows tagged `m61-graded` (ids `m61g-NN-…`) are the production named
+plays from the M42 deploy (2026-11-28) to 2026-12-14, text as transcribed,
+origin from the run's satellite in the voice-run record, `ref.then` the
+production outcome (`R` right, `W` wrong and reported as success, `X`
+refused though the item existed, `N` refused correctly), and each with its
+`expect.accept`. Four carry a history (`needs-context`). The table is in
+`docs/sprint/M61-step2-criteria.md`.
+
+```bash
+python3 scripts/music_stages.py bench --tag m61-graded \
+    --out docs/bench/music_stages_<date>_<label>.json --summary docs/bench/music_stages_<date>_<label>.md
+```
+
+On dev, dry run, one try per row; rows tagged `m61-graded` are sent with
+their history as earlier messages (other history rows stay with
+`voice_replay.py --history`). Each row gets `played` (the item the dry run
+would have played, from the `music.dry_run` span), `ending` (`played`,
+`undecided`, `not_found`, `no_play_call`), `candidate_rounds` (the
+`music.undecided` spans in its trace) and `grade`: `accepted` (in the
+set, or nothing played and the set holds `not_found`), `wrong` (another
+item), `not_found` (nothing played, an item wanted); no grade when the
+row's trace is missing. The summary splits the grades by `ref.then` (the
+W and X rows against the R and N rows) and the latency by whether a
+candidate round ran.
 
 ## Gotchas
 

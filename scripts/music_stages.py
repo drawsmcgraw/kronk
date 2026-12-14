@@ -6,7 +6,7 @@ Two modes, one row shape (docs/features/music-measurement.md):
     python3 scripts/music_stages.py report --since 2026-11-17 [--until 2026-11-28] \\
         [--service prod|dev] --out docs/bench/music_stages_<date>_prod-baseline.json [--summary <md>]
     python3 scripts/music_stages.py bench --out docs/bench/music_stages_<date>_dev-baseline.json \\
-        [--summary <md>] [--id ROW ...] [--limit N] [--no-area-room ROOM]
+        [--summary <md>] [--id ROW ...] [--tag TAG ...] [--limit N] [--no-area-room ROOM]
 
 report: every voice run in the range, read from Tempo only (voice.run traces
 from the voice tracer, the blueprint run and the Kronk trace each joins to).
@@ -36,6 +36,15 @@ in the result's meta. A
 row that overlapped a production span is flagged afterwards, not retried.
 Never pipeline_bench.sh; clears no history.
 
+Accept sets (work item M61-step2): a row with expect.accept is graded
+against it: the item the dry run would have played (name, artist, type), or
+nothing played (a not-found, an undecided ending, a question back), is
+`accepted` when it is in the set (or the set holds "not_found" and nothing
+played), `wrong` when another item would have played, `not_found` when
+nothing played and the set wants an item. Rows tagged m61-graded are sent
+with their history as earlier messages (other history rows are still
+skipped: voice_replay --history covers them). --tag selects rows by tag.
+
 Read-only: Tempo, HA's state API (bench gates), the dev containers' logs
 (voice_replay.kronk_evidence). Writes only --out and --summary.
 """
@@ -46,7 +55,9 @@ import datetime as dt
 import json
 import math
 import os
+import re
 import subprocess
+import unicodedata
 import sys
 import time
 import urllib.error
@@ -521,18 +532,22 @@ def report(args) -> int:
 
 # ── bench (dev only, dry run) ────────────────────────────────────────────────
 
-def bench_rows(corpus: Path, ids: list[str] | None = None) -> tuple[list[dict], list[dict]]:
+def bench_rows(corpus: Path, ids: list[str] | None = None,
+               tags: list[str] | None = None) -> tuple[list[dict], list[dict]]:
     rows = [json.loads(line) for line in corpus.read_text().splitlines() if line.strip()]
     rows = [r for r in rows if (r.get("expect") or {}).get("tool") == "play_music"]
     if ids:
         rows = [r for r in rows if r["id"] in set(ids)]
+    if tags:
+        rows = [r for r in rows if set(tags) & set(r.get("tags") or [])]
     keep, skipped = [], []
     for r in rows:
-        tags = set(r.get("tags") or [])
-        if r.get("history"):
+        rtags = set(r.get("tags") or [])
+        graded = GRADED_TAG in rtags          # sent with its history (M61-step2)
+        if r.get("history") and not graded:
             skipped.append({"id": r["id"], "reason": "has a history (voice_replay --history covers it)"})
-        elif tags & {"needs-context", "url"}:
-            skipped.append({"id": r["id"], "reason": f"tagged {sorted(tags & {'needs-context', 'url'})}"})
+        elif (rtags & {"needs-context", "url"}) and not (graded and r.get("history")):
+            skipped.append({"id": r["id"], "reason": f"tagged {sorted(rtags & {'needs-context', 'url'})}"})
         else:
             keep.append(r)
     return keep, skipped
@@ -543,6 +558,10 @@ def bench_text(row: dict, places: list[str], no_area_room: str | None = None) ->
     `no_area_room` (M43 scope 9) is the room a row with no origin.area is
     sent to; unset, such a row goes bare (M42's behaviour)."""
     text = row["text"]
+    if row.get("history"):
+        # A follow-up sent with its history (M61-step2): the earlier turns
+        # name the speaker; a room appended to "Try that again." would not.
+        return text
     area = (row.get("origin") or {}).get("area") or no_area_room
     said = _phrase(text)
     names_place = any(_phrase(p) and f" {_phrase(p)} " in f" {said} " for p in places)
@@ -649,6 +668,85 @@ def bench_verdict(text: str, ks: list[dict], expect_pick: dict | None = None) ->
     return {k: v for k, v in out.items() if v is not None}
 
 
+# ── accept sets (work item M61-step2) ────────────────────────────────────────
+
+GRADED_TAG = "m61-graded"
+_NAME_KINDS = {"station": "radio", "artist": "artist", "playlist": "playlist"}   # taste.Pick.kind
+_SUBTITLE_RE = re.compile(r"\s*(?:[(\[].*|\s-\s.*)$")
+_PICK_LABEL_RE = re.compile(r"would play (?P<label>.+?)(?:, for .*?)? on .+?\. Nothing was sent")
+
+
+def fold(s: str | None) -> str:
+    """tool_service/music_resolve.fold, copied: this script runs on the
+    system python, which cannot import tool_service (no ruamel).
+    tests/test_m61s2_bench.py checks the two agree."""
+    s = unicodedata.normalize("NFKD", s or "")
+    s = "".join(c for c in s if not unicodedata.combining(c)).lower().replace("&", " and ")
+    s = re.sub(r"[^\w\s]", " ", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s[4:] if s.startswith("the ") else s
+
+
+def _credits(s: str | None) -> set[str]:
+    return {p for p in fold(s).split(" and ") if p}
+
+
+def accept_matches(item: dict, played: dict) -> bool:
+    """One accept item against the item the dry run would have played
+    ({name, artist, media_type}). Names fold equal (or equal once a subtitle
+    MA's name carries is dropped); `contains` is a folded substring of the
+    name; every credited artist the item names is credited on the played
+    item (an artist played is its own credit); a type, when given, equal."""
+    name, mt = played.get("name"), played.get("media_type")
+    artist = played.get("artist") or (name if mt == "artist" else None)
+    if item.get("media_type") and item["media_type"] != mt:
+        return False
+    if item.get("contains") and fold(item["contains"]) not in fold(name):
+        return False
+    if item.get("name") and fold(item["name"]) not in (fold(name), fold(_SUBTITLE_RE.sub("", name or ""))):
+        return False
+    if item.get("artist") and not (_credits(item["artist"]) <= _credits(artist)):
+        return False
+    return bool(name)
+
+
+def grade(accept: list, played: dict | None) -> str:
+    """accepted | wrong | not_found for a row's expect.accept."""
+    if played is None:
+        return "accepted" if "not_found" in accept else "not_found"
+    items = [a for a in accept if isinstance(a, dict)]
+    return "accepted" if any(accept_matches(a, played) for a in items) else "wrong"
+
+
+def played_item(verdict: dict, dry_details: list[str]) -> dict | None:
+    """The item the dry run would have played, from bench_verdict's fields
+    (and, for a genre pick, its label in the dry-run sentence), or None when
+    nothing would have played."""
+    if not verdict or verdict.get("verdict") is None and "media_type" not in verdict:
+        return None
+    if verdict.get("pick"):
+        m = _PICK_LABEL_RE.search(dry_details[-1]) if dry_details else None
+        return {"name": m.group("label") if m else None, "artist": None,
+                "media_type": _NAME_KINDS.get(verdict["pick"].get("kind"))}
+    if verdict.get("station") and not verdict.get("resolved_name"):
+        return {"name": verdict["station"], "artist": None, "media_type": "radio"}
+    return {"name": verdict.get("resolved_name"), "artist": verdict.get("resolved_artist"),
+            "media_type": verdict.get("media_type") if verdict.get("media_type") != "genre" else None}
+
+
+def ending(ks: list[dict], played: dict | None) -> str:
+    """How the run ended: played (a dry-run play), undecided (candidates were
+    offered and nothing played), not_found (play_music ran, nothing played),
+    no_play_call."""
+    if played is not None:
+        return "played"
+    if any(s["name"] == "music.undecided" for s in ks):
+        return "undecided"
+    if any(s["name"] == "tool.play_music" for s in ks):
+        return "not_found"
+    return "no_play_call"
+
+
 def bench(args) -> int:
     target = vr.history_target(args.kronk_url)
     ts = vr.require_dry_run(target)
@@ -656,7 +754,7 @@ def bench(args) -> int:
     token = vr.ha_token()
     corpus = Path(args.corpus) if args.corpus else vr.CORPUS
     all_rows = [json.loads(line) for line in corpus.read_text().splitlines() if line.strip()]
-    rows, skipped = bench_rows(corpus, args.id)
+    rows, skipped = bench_rows(corpus, args.id, args.tag)
     if args.limit:
         rows = rows[:args.limit]
     states = vr.http_json(f"{vr.HA_REST}/api/states", token)
@@ -692,8 +790,11 @@ def bench(args) -> int:
             t_start = time.time()
             t0 = time.monotonic()
             try:
+                history = ([{"role": m["role"], "content": m["content"]} for m in row["history"]]
+                           if row.get("history") and GRADED_TAG in (row.get("tags") or []) else [])
                 http, body = vr.post_json(target["kronk_url"] + "/voice/api/chat",
-                                          {"model": "kronk", "messages": [{"role": "user", "content": text}],
+                                          {"model": "kronk",
+                                           "messages": history + [{"role": "user", "content": text}],
                                            "stream": False}, timeout=args.timeout)
             except (OSError, ValueError) as e:
                 http, body = 0, {"error": str(e)[:200]}
@@ -713,11 +814,25 @@ def bench(args) -> int:
                 p = _pipeline_span(ks)
                 rec["stages"] = kronk_stages(ks, p["start_s"])
                 rec["verdict"] = bench_verdict(row["text"], ks, row["expect"].get("pick"))
+                if row.get("history"):
+                    rec["history_turns"] = len(row["history"])
+                if "accept" in row["expect"]:
+                    dry = [d.get("detail") or "" for d in kev.get("dry_run") or []]
+                    played = played_item(rec["verdict"], dry)
+                    rec["played"] = played
+                    rec["ending"] = ending(ks, played)
+                    rec["candidate_rounds"] = sum(1 for s in ks if s["name"] == "music.undecided")
+                    rec["grade"] = grade(row["expect"]["accept"], played)
+                    rec["then"] = (row.get("ref") or {}).get("then")
             else:
                 rec["stages"] = []
                 rec["verdict"] = {"verdict": None, "reason": "no trace" if not kev["trace_id"] else "trace not in Tempo"}
+                if "accept" in row["expect"]:
+                    rec["grade"], rec["then"] = None, (row.get("ref") or {}).get("then")
             result["runs"].append(rec)
             v = rec["verdict"].get("verdict") or rec["verdict"].get("reason")
+            if "grade" in rec:
+                v = f"{v}; {rec.get('ending')} -> {rec['grade']} (then {rec['then']})"
             if "pick_ok" in rec["verdict"]:
                 v = f"{v}, pick {'ok' if rec['verdict']['pick_ok'] else 'WRONG'} {rec['verdict'].get('pick')}"
             print(f"  {row['id']:40s} {latency:5.1f}s  {rec['rule']:22s} verdict {v}")
@@ -774,11 +889,37 @@ def bench_summary(runs: list[dict]) -> dict:
         b["_lat"].append(r.get("latency_s"))
     for b in by_area.values():
         b["latency_s"] = dist(b.pop("_lat"))
-    return {"rows": len(runs), "latency_s": dist([r.get("latency_s") for r in runs]),
-            "stages": {k: dist(v) for k, v in stages.items()},
-            "llm_timings": {k: dist(v) for k, v in llm.items()}, "verdicts": verdicts, "expect_pick": picks,
-            "by_origin_area": dict(sorted(by_area.items())),
-            "overlapped_production": sum(1 for r in runs if r.get("overlapped_production"))}
+    out = {"rows": len(runs), "latency_s": dist([r.get("latency_s") for r in runs]),
+           "stages": {k: dist(v) for k, v in stages.items()},
+           "llm_timings": {k: dist(v) for k, v in llm.items()}, "verdicts": verdicts, "expect_pick": picks,
+           "by_origin_area": dict(sorted(by_area.items())),
+           "overlapped_production": sum(1 for r in runs if r.get("overlapped_production"))}
+    graded = [r for r in runs if "grade" in r]
+    if graded:
+        out["accept"] = accept_summary(graded)
+    return out
+
+
+def accept_summary(graded: list[dict]) -> dict:
+    """Grades over the rows with an accept set (M61-step2): counts, the
+    criteria's two groups by the production outcome ("then": W and X were
+    failures; R and N were right), and latency apart for rows with and
+    without a candidate round."""
+    def count(rows):
+        c: dict[str, int] = {}
+        for r in rows:
+            k = r.get("grade") or "error"
+            c[k] = c.get(k, 0) + 1
+        return c
+    fails = [r for r in graded if r.get("then") in ("W", "X")]
+    rights = [r for r in graded if r.get("then") in ("R", "N")]
+    return {"rows": len(graded), "grades": count(graded),
+            "then_failures": {"rows": len(fails), "grades": count(fails)},
+            "then_right": {"rows": len(rights), "grades": count(rights)},
+            "endings": count([{"grade": r.get("ending")} for r in graded]),
+            "latency_s_no_candidate_round": dist([r.get("latency_s") for r in graded
+                                                  if r.get("grade") and not r.get("candidate_rounds")]),
+            "latency_s_candidate_round": dist([r.get("latency_s") for r in graded if r.get("candidate_rounds")])}
 
 
 # ── output ───────────────────────────────────────────────────────────────────
@@ -821,6 +962,22 @@ def markdown(result: dict) -> str:
             if d["n"]:
                 lines.append(f"| llama.cpp {k} | {d['n']} | {d['p50']} | {d['p90']} |")
         lines += ["", f"Verdicts: {json.dumps(s['verdicts'])}.", ""]
+        if s.get("accept"):
+            a = s["accept"]
+            lines += [f"Accept sets ({a['rows']} rows): {json.dumps(a['grades'])}. Then W/X "
+                      f"({a['then_failures']['rows']}): {json.dumps(a['then_failures']['grades'])}. Then R/N "
+                      f"({a['then_right']['rows']}): {json.dumps(a['then_right']['grades'])}. Endings: "
+                      f"{json.dumps(a['endings'])}. Latency s, no candidate round: "
+                      f"{json.dumps(a['latency_s_no_candidate_round'])}; with one: "
+                      f"{json.dumps(a['latency_s_candidate_round'])}.", "",
+                      "| row | then | ending | grade | played | latency s | rounds |", "|---|---|---|---|---|---|---|"]
+            for r in result["runs"]:
+                if "grade" in r:
+                    p = r.get("played") or {}
+                    what = " / ".join(str(p.get(k)) for k in ("media_type", "name", "artist") if p.get(k)) or "-"
+                    lines.append(f"| {r['id']} | {r.get('then')} | {r.get('ending')} | {r.get('grade')} | "
+                                 f"{what} | {r.get('latency_s')} | {r.get('candidate_rounds', '-')} |")
+            lines.append("")
         if s.get("by_origin_area"):
             if m.get("no_area_room"):
                 lines += [f"Rows with no origin area were sent \"in the {m['no_area_room']}\" (--no-area-room).", ""]
@@ -851,6 +1008,7 @@ def main(argv=None) -> int:
     b.add_argument("--kronk-url", default="http://localhost/dev")
     b.add_argument("--corpus")
     b.add_argument("--id", action="append")
+    b.add_argument("--tag", action="append", help="rows carrying this tag (repeatable; any of them)")
     b.add_argument("--limit", type=int)
     b.add_argument("--timeout", type=float, default=90)
     b.add_argument("--gate-wait", type=float, default=600, help="seconds to wait for a closed gate before stopping")

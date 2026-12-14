@@ -116,6 +116,21 @@ def test_corpus_row_schema(row):
             assert e["pick"].get("provider") in PICK_PROVIDERS, rid
     if "player" in e:
         assert PLAYER_RE.match(e["player"]), f"{rid}: bad player {e['player']!r}"
+    # expect.accept (work item M61-step2): the endings that count as right,
+    # graded by scripts/music_stages.py bench. Each is "not_found" or an
+    # item: name (or a `contains` name test), artist or null, media_type or
+    # null; matched after folding, any provider. Every m61-graded row has one.
+    if "accept" in e:
+        assert e["tool"] == "play_music" and isinstance(e["accept"], list) and e["accept"], rid
+        for a in e["accept"]:
+            if a == "not_found":
+                continue
+            assert isinstance(a, dict) and set(a) <= {"name", "artist", "media_type", "contains"}, rid
+            assert a.get("name") or a.get("contains") or a.get("artist"), rid
+            assert a.get("media_type") in MEDIA_TYPES, rid
+            assert all(a.get(k) is None or (isinstance(a[k], str) and a[k].strip())
+                       for k in ("name", "artist", "contains")), rid
+    assert ("accept" in e) is ("m61-graded" in row["tags"]), f"{rid}: m61-graded rows, and only they, carry expect.accept"
     # expect.direct pins the path: present (and true) exactly on the M7 rules.
     assert e.get("direct", False) is (e["rule"] in DIRECT_RULES), (
         f"{rid}: expect.direct must be true exactly for rules {sorted(DIRECT_RULES)}")
