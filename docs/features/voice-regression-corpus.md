@@ -108,12 +108,13 @@ the recorded snapshot `tests/fixtures/music_snapshot.json`
 refused. The request is the music agent's: the row's name (and " by
 <artist>") as the query, its `media_type` and `kind`, the sentence as
 `said` (a lead-in row without "ask Kronk to", as origin.said carries it),
-the origin, and the candidate round on (`candidates` 5, the orchestrator's
-`MAX_CANDIDATES`). The row's player is left out: where it plays is the live
+the origin, and the candidate round on (`candidates` 8 since M61-step2, the
+orchestrator's `MAX_CANDIDATES`). The row's player is left out: where it plays is the live
 pin's question (`tests/test_music_live_pin.py`), not this layer's. A row
 passes when:
 
-- **played**: `/music` would play the row's item: name equal after
+- **played**: `/music` would play the row's item (since M61-step2 only an
+  exact match plays, `music_resolve.exact_match`): name equal after
   `music_resolve.fold`, or equal once a subtitle MA's name carries is
   dropped ("Mambo No. 5 (a Little Bit of...)", "Hôtel Costes 3 - Etage 3");
   the row's artist one of the credited; the type the row's when it gives
@@ -123,14 +124,20 @@ passes when:
 - **not_found**: a row tagged `no-such-item` gets nothing played (a
   not-found, or candidates the model can refuse).
 
-A read the snapshot does not hold fails the row (the verdict would rest on
-MA looking unreachable). Genre and `another` rows go the genre plan, not
+A read the snapshot does not hold fails the row in the suite (the verdict
+would rest on MA looking unreachable); on the `/settings` check the row is
+"not judged" and never newly failing (M61 step 1 test ruling S1). Genre and `another` rows go the genre plan, not
 the resolver, and are not in this layer. `xfail.resolver` rows are strict
 xfails with their reasons. At M61 step 1, on the shipped thresholds: 92
 rows, 87 played, 0 candidate, 2 not found as meant, 3 xfail (two
 "Orbital" stations asked of YouTube Music, which has none: the household's
 Pandora "Orbital Radio" plays; "Woodstock Radio", where the household's
-"Sounds of Woodstock Radio" plays as a fuzzy match). Rows tagged
+"Sounds of Woodstock Radio" plays as a fuzzy match). At M61-step2, under
+the exact rule: 92 rows, 86 played, 2 candidate ("Hotel Costes 3", whose
+album MA names "Hôtel Costes 3 - Etage 3", and "Toys in the Attic" with no
+artist, nine albums of that name, Aerosmith's first), 2 not found as meant,
+2 xfail (the two "Orbital" rows). "Woodstock Radio" now plays the library's
+own "WOODSTOCK Radio", an exact name, and lost its xfail. Rows tagged
 `non-music` must still parse as not music (`parse_sentence`, which `/music`'s
 stripped-request guard reads with). The `/settings` page runs the same
 layer before a `music.yaml` save (`config-directory.md`).

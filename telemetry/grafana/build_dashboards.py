@@ -203,7 +203,7 @@ music = dashboard("kronk-music", "Kronk — Music", [
     panel("Verify wait outcomes over time", [q(count('name = "music.play_verified"', "span.music.outcome"))],
           12, 11, 12, 8, desc="started / started_after_failure / same_item / failed / resolve_miss / no_start"),
     panel("Resolver outcomes over time", [q(count('name = "music.resolve"', "span.music.outcome"))],
-          0, 19, 12, 8, desc="winner / below_threshold / nothing"),
+          0, 19, 12, 8, desc="exact / candidates / nothing / unreachable (winner / below_threshold before M61-step2)"),
     panel("Resolver: candidates and best score", [
         q(r'{ name = "music.resolve" } | avg_over_time(span.music.candidates)', "A"),
         q(r'{ name = "music.resolve" } | avg_over_time(span.music.best_score)', "B"),

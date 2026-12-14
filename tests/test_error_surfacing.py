@@ -146,6 +146,15 @@ class FakeHA:
                                      "shuffle": FakeHA.shuffle}})
 
 
+async def exact_search(text, media_types, limit):
+    """A resolver search that answers one item named exactly as searched,
+    of the first type asked, its URI the name (see music_env)."""
+    mt = media_types[0]
+    return {"radio" if mt == "radio" else f"{mt}s": [
+        {"name": text, "uri": text, "media_type": mt, "provider": "test",
+         "provider_mappings": [{"provider_domain": "test"}]}]}
+
+
 @pytest.fixture
 def music_env():
     FakeHA.playing = False
@@ -156,8 +165,14 @@ def music_env():
     # item even though the call raised (MA, 2026-09-04).
     # station_item: MA's music/item_by_name answer for a radio request
     # (an Exception is raised instead); ma_calls records the lookups.
+    # The resolver's search answers one item named exactly as searched, of
+    # the first type asked (the artist for an untyped request), its URI the
+    # name: since M61-step2 only an exact match plays, and the play and
+    # verify these tests are about start from one (before, the words went
+    # to Music Assistant literally). real_search_each: the unpatched search,
+    # for fixtures that answer MA's search themselves.
     env = types.SimpleNamespace(calls=[], fail=None, fail_if=None, plays_anyway=False,
-                                station_item=None, ma_calls=[])
+                                station_item=None, ma_calls=[], real_search_each=ts._search_each)
 
     async def no_sleep(_):
         return None
@@ -183,6 +198,7 @@ def music_env():
          patch.object(ts.asyncio, "sleep", new=no_sleep), \
          patch.object(ts, "ha_call_service", new=fake_call), \
          patch.object(ts, "ma_command", new=fake_ma), \
+         patch.object(ts, "_search_each", new=exact_search), \
          patch.object(ts, "HA_TOKEN", "t"), \
          patch.object(ts, "MUSIC_DEFAULT_PLAYER", "media_player.kitchen_ma"), \
          patch.object(ts.config_loader.current().music.verify, "timeout_s", 0):
@@ -355,7 +371,7 @@ def test_music_radio_from_another_provider_has_no_station(music_env):
     assert music_env.calls[0][2]["media_id"] == "KEXP"
 
 
-def test_music_station_lookup_failure_plays_by_name(music_env):
+def test_music_station_lookup_failure_leaves_it_to_the_resolver(music_env):
     music_env.station_item = ts.MAError("Music Assistant is unreachable (OSError).")
     with patch.object(ts.config_loader.current().music.verify, "timeout_s", 5):
         resp = TestClient(ts.app).post("/music", json={"query": "Orbital radio", "media_type": "radio"})

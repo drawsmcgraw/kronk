@@ -1,7 +1,7 @@
 {
 "meta": {
-"recorded": "2026-12-14T11:57:05Z",
-"rows": 4,
+"recorded": "2026-12-14T13:35:41Z",
+"rows": 225,
 "paths": [
 "live",
 "resolver"
@@ -2935,6 +2935,19 @@
 }
 ]
 },
+"[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"Deep Chill House Radio\"}]": null,
+"[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"French Cafe Radio\"}]": {
+"uri": "library://radio/296",
+"name": "French Cafe Radio",
+"media_type": "radio",
+"provider": "library",
+"item_id": "296",
+"provider_mappings": [
+{
+"provider_domain": "pandora"
+}
+]
+},
 "[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"French Cafe\"}]": {
 "uri": "library://radio/296",
 "name": "French Cafe Radio",
@@ -3007,6 +3020,18 @@
 }
 ]
 },
+"[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"Handcuffed To A Fence In Mississippi Radio\"}]": {
+"uri": "library://radio/285",
+"name": "Handcuffed To A Fence In Mississippi Radio",
+"media_type": "radio",
+"provider": "library",
+"item_id": "285",
+"provider_mappings": [
+{
+"provider_domain": "pandora"
+}
+]
+},
 "[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"Handcuffed To A Fence In Mississippi\"}]": {
 "uri": "library://radio/285",
 "name": "Handcuffed To A Fence In Mississippi Radio",
@@ -3020,6 +3045,18 @@
 ]
 },
 "[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"Hotel Costas\"}]": null,
+"[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"Hotel Costes Radio\"}]": {
+"uri": "library://radio/274",
+"name": "Hotel Costes Radio",
+"media_type": "radio",
+"provider": "library",
+"item_id": "274",
+"provider_mappings": [
+{
+"provider_domain": "pandora"
+}
+]
+},
 "[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"Justin Johnson Radio\"}]": {
 "uri": "library://radio/252",
 "name": "Justin Johnson Radio",
@@ -3032,6 +3069,7 @@
 }
 ]
 },
+"[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"K-pop Radio\"}]": null,
 "[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"K-pop\"}]": {
 "uri": "pandora://radio/seed:AR:8435939",
 "name": "K-Pop Radio",
@@ -3056,6 +3094,7 @@
 }
 ]
 },
+"[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"Mushroom Jazz Radio\"}]": null,
 "[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"Mushroom Jazz\"}]": {
 "uri": "library://radio/258",
 "name": "Mushroom Jazz Radio",
@@ -3104,6 +3143,7 @@
 }
 ]
 },
+"[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"St. Vincent Radio\"}]": null,
 "[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"St. Vincent\"}]": {
 "uri": "pandora://radio/seed:AR:234976",
 "name": "St. Vincent Radio",
@@ -3122,6 +3162,18 @@
 "media_type": "radio",
 "provider": "library",
 "item_id": "293",
+"provider_mappings": [
+{
+"provider_domain": "pandora"
+}
+]
+},
+"[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"Woodstock Radio\"}]": {
+"uri": "library://radio/262",
+"name": "WOODSTOCK Radio",
+"media_type": "radio",
+"provider": "library",
+"item_id": "262",
 "provider_mappings": [
 {
 "provider_domain": "pandora"
@@ -16996,6 +17048,13 @@
 }
 ]
 },
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"Deep Chill House Radio\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [],
+"radio": []
+},
 "[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"Hotel Costas Radio\"}]": {
 "artists": [],
 "albums": [],
@@ -17069,6 +17128,20 @@
 ]
 }
 ]
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"Mushroom Jazz Radio\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"Mushroom Jazz\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [],
+"playlists": [],
+"radio": []
 },
 "[\"music/search\", {\"limit\": 10, \"media_types\": [\"radio\"], \"search_query\": \"Orbital\"}]": {
 "artists": [],
@@ -26639,6 +26712,850 @@
 }
 ],
 "tracks": [],
+"playlists": [],
+"radio": []
+},
+"[\"music/search\", {\"limit\": 50, \"media_types\": [\"track\"], \"search_query\": \"Lou Bega\"}]": {
+"artists": [],
+"albums": [],
+"tracks": [
+{
+"uri": "ytmusic--kGmHoQDn://track/RUBvqz3ozv8",
+"name": "Mambo No. 5 (a Little Bit of...)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "RUBvqz3ozv8",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/ky8_Mb3V5II",
+"name": "Sweet Like Cola (Originally Performed By Lou Bega)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "ky8_Mb3V5II",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Clara Oaks"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/IHCIn9cMFS4",
+"name": "Mambo No. 5 (A Little Bit Of...)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "IHCIn9cMFS4",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/oSbDK3fOHHY",
+"name": "Yeah Yeah",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "oSbDK3fOHHY",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/Xk1JukKnxkc",
+"name": "You're A Liar",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "Xk1JukKnxkc",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/tbeAyOT8Q1A",
+"name": "I Got a Girl",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "tbeAyOT8Q1A",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/VO3x4yegMk4",
+"name": "PussyCat",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "VO3x4yegMk4",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/95kx-VkuAFE",
+"name": "Lady",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "95kx-VkuAFE",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/wF2XOcIrQ2U",
+"name": "Yeah Yeah",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "wF2XOcIrQ2U",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/Kga2b_aoMLk",
+"name": "Mambo No. 5 (A Little Bit Of..) (Re-Recorded)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "Kga2b_aoMLk",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/Ii4p9xcOZDY",
+"name": "Thank You",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "Ii4p9xcOZDY",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/gHZH_S9mCng",
+"name": "Sweet Like Cola",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "gHZH_S9mCng",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/DlA0jP4pKLQ",
+"name": "Mambo No. 5 (A Little Bit Of...)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "DlA0jP4pKLQ",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/kEoxEBbpFe4",
+"name": "Someday",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "kEoxEBbpFe4",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/IH5CbIbAJhw",
+"name": "My Mama",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "IH5CbIbAJhw",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/oSJmhE6YAes",
+"name": "Get Better",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "oSJmhE6YAes",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/xJBNU5dTYn0",
+"name": "Shit Happens",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "xJBNU5dTYn0",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/3XWdcBIkgts",
+"name": "You Wanna Be Americano",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "3XWdcBIkgts",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/KRiHVYes1R8",
+"name": "God Is A Woman",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "KRiHVYes1R8",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/txclQYhzmjk",
+"name": "Sweet Like Cola",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "txclQYhzmjk",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/brxj0NGl2fE",
+"name": "Lonely",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "brxj0NGl2fE",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/OSdz7yhrIu4",
+"name": "Shit Happens",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "OSdz7yhrIu4",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/KuEfkST4vvg",
+"name": "Mambo No. 5 (A Little Bit Of...)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "KuEfkST4vvg",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/7g1FVECpKrg",
+"name": "We Making Love",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "7g1FVECpKrg",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/vCdOwmzdtZU",
+"name": "Sweet Like Cola",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "vCdOwmzdtZU",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/PtbvefoK1BU",
+"name": "Mambo No. 5 (A Little Bit Of...) [From \"Iron Man 3\"]",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "PtbvefoK1BU",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/Q1EHAHsZxy0",
+"name": "Mambo No. 5 (A Little Bit Of...)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "Q1EHAHsZxy0",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/XnN0Ko6qCug",
+"name": "Sweet Like Cola",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "XnN0Ko6qCug",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/TaZTsTgEKok",
+"name": "Mambo No. 5 (A Little Bit Of...)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "TaZTsTgEKok",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/UMZLknp9QYs",
+"name": "Tricky, Tricky",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "UMZLknp9QYs",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/P-OXSeMmp18",
+"name": "Sweet Like Cola",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "P-OXSeMmp18",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/Eak8khPrf4Y",
+"name": "You Wanna Be Americano",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "Eak8khPrf4Y",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/tHdaV3HlLyE",
+"name": "Mambo No.5 (A Little Bit Of...) [From \"Iron Man 3\"]",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "tHdaV3HlLyE",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/DySp2Pst5-o",
+"name": "It's Christmas Time",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "DySp2Pst5-o",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/lXGctzaqrgY",
+"name": "Calling Her",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "lXGctzaqrgY",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/jCqZRvy7mVc",
+"name": "Scatman & Hatman",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "jCqZRvy7mVc",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Scatman John"
+},
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/--HcJXylg3o",
+"name": "Mambo No. 5 (A Little Bit Of...) [Re-Recorded]",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "--HcJXylg3o",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/FDromaBFzBA",
+"name": "Mambo No. 5 (A Little Bit of...)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "FDromaBFzBA",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/pGdkBSXTsNA",
+"name": "Mambo No. 5 (Dance Instruction)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "pGdkBSXTsNA",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/93jsu2T3XIU",
+"name": "Sweet Like Cola",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "93jsu2T3XIU",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/QNNMW_avSfE",
+"name": "Tricky, Tricky (Bridge & Chorus)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "QNNMW_avSfE",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/_vEWxJMcQEc",
+"name": "Mambo No. 5 (A Little Bit Of...) [Re-Recorded]",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "_vEWxJMcQEc",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/JIe8rHO4urc",
+"name": "Mambo #5",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "JIe8rHO4urc",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Original Latin All Stars"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/RQNFw9jRfgc",
+"name": "Money",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "RQNFw9jRfgc",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/R_FV2JCwUoc",
+"name": "Mambo No. 5 (A Little Bit Of...) [From \"Iron Man 3\"]",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "R_FV2JCwUoc",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/_RbTxYuSdxI",
+"name": "Mambo No. 5 (A Little Bit Of...)",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "_RbTxYuSdxI",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/frd3gTVvvfY",
+"name": "Return Of \"A Little Bit\"",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "frd3gTVvvfY",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/DVFjOiG9HGw",
+"name": "Mambo No. 5 (A Little Bit Of...) [From \"Iron Man 3\"]",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "DVFjOiG9HGw",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+},
+{
+"uri": "ytmusic--kGmHoQDn://track/qANdPhndmAI",
+"name": "Mambo No. 5",
+"media_type": "track",
+"provider": "ytmusic--kGmHoQDn",
+"item_id": "qANdPhndmAI",
+"provider_mappings": [
+{
+"provider_domain": "ytmusic"
+}
+],
+"artists": [
+{
+"name": "Lou Bega"
+}
+]
+}
+],
 "playlists": [],
 "radio": []
 },

@@ -66,7 +66,9 @@ def test_on_named_play_sends_nothing_and_says_what_it_would_play(music_env, dry)
 
 def test_on_resolved_album_names_the_record_search_found(search_env, dry):
     search_env.search = {"Ulrich Schnauss": SCHNAUSS_WORKS}
-    r = _post(query="Destiny Waving by Ulrich Schnauss on YouTube Music", media_type="album")
+    # An exact name (M61-step2: only an exact match plays), found among the
+    # artist's works by the second search.
+    r = _post(query="Destiny Waiving by Ulrich Schnauss on YouTube Music", media_type="album")
     assert r.status_code == 200, r.text
     assert search_env.calls == []
     body = r.json()

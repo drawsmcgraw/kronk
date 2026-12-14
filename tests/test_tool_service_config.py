@@ -133,10 +133,20 @@ def test_resolver_values_take_effect_on_reload(cfgdir):
 
 def test_resolver_out_of_range_is_rejected_with_its_line(cfgdir):
     m = cfgdir / "music.yaml"
-    text = m.read_text().replace("play_min_score: 0.75", "play_min_score: 1.5")
+    text = m.read_text().replace("hint_min_score: 0.5", "hint_min_score: 1.5")
     ((f, line, msg),) = _problems(cfgdir, text)
-    assert line == text.splitlines().index("  play_min_score: 1.5") + 1
-    assert msg.startswith("resolver.play_min_score: Input should be less than or equal to 1")
+    assert line == text.splitlines().index("  hint_min_score: 1.5") + 1
+    assert msg.startswith("resolver.hint_min_score: Input should be less than or equal to 1")
+
+
+@pytest.mark.parametrize("key", ["play_min_score", "coverage_min", "candidate_min_score"])
+def test_a_retired_resolver_key_is_refused(cfgdir, key):
+    """Work item M61-step2 retired the play and candidate floors: a file
+    that still sets one is refused by name, not read."""
+    m = cfgdir / "music.yaml"
+    text = m.read_text().replace("  hint_min_score: 0.5", f"  {key}: 0.75\n  hint_min_score: 0.5")
+    ((f, line, msg),) = _problems(cfgdir, text)
+    assert msg == f"resolver.{key}: unknown key"
 
 
 def test_type_bonus_names_are_the_media_types():

@@ -76,11 +76,11 @@ other agent:
   (`telemetry.text`), so it is told apart from tool_service's own "I
   didn't catch what to play." refusal (M23).
 
-**Candidates.** When the search found candidates and none reaches
-`music.yaml resolver.play_min_score`, the first `play_music` call of a run
-gets back up to five numbered candidates (those at or above
-`resolver.candidate_min_score`, 0.70; below it, today's "I couldn't find
-…") and the turn goes
+**Candidates.** When the search found candidates and none is an exact
+match (since M61-step2; until then, none reached
+`resolver.play_min_score`), `play_music` gets back up to eight numbered
+candidates in rank order, with no score floor (until M61-step2, five, at
+or above `resolver.candidate_min_score` 0.70), and the turn goes
 back to the model for one more round instead of being spoken
 (`ToolResult.continue_turn`, the one place a terminal tool's result is
 not terminal). The model answers with `pick: <number>`; the handler maps
@@ -90,17 +90,21 @@ means none of them, named in the tool text as the right answer when no
 candidate is what the user said; it ends on the same "I couldn't find …
 The closest I found was …" sentence the search would have answered
 outside a candidate round (`music_pick_none`). A pick that names no
-`player` or `shuffle` takes the searching call's. A pick with no list, out
-of range, or a second undecided search in the same run ends on the "I
-couldn't tell" sentence. Two calls in one round follow the same rules in
+`player` or `shuffle` takes the searching call's. After the first list
+the model may also search once more with a new query (M61-step2); a pick
+maps through the latest list. A pick with no list, out of range, or a
+third undecided search in the same run ends on the "I couldn't tell"
+sentence. Two calls in one round follow the same rules in
 order. Everything that plays or fails stays terminal and verified.
 
-The floor, 0.70 (fix round 1, F1): in M43's first test a candidate round
-always picked, and 5 of 8 picks were wrong. The three right picks scored
-0.74, the five wrong 0.50 to 0.66 (`docs/sprint/M43-fix1.md`), so a
-request whose best candidate is under 0.70 answers the old not-found.
+The floor, 0.70 (fix round 1, F1, retired in M61-step2): in M43's first
+test a candidate round always picked, and 5 of 8 picks were wrong. The
+three right picks scored 0.74, the five wrong 0.50 to 0.66
+(`docs/sprint/M43-fix1.md`), so a request whose best candidate was under
+0.70 answered the old not-found. M61-step2 removed it: the floor also
+dropped the item meant before the model saw it (below).
 
-`/music` (`tool_service/main.py`): `candidates` (> 0, opt-in) answers an
+`/music` (`tool_service/main.py`): `candidates` (1 to 8, opt-in) answers an
 undecided search with 200, `status: "undecided"`, the list (name,
 artist, media type, URI, providers, score) and `not_found`, the 502's
 sentence; `pick` (`uri`, `media_type`,
@@ -631,10 +635,12 @@ the same code as `tests/test_voice_corpus.py::test_corpus_resolver`): each
 named `play_music` row goes through `/music`'s own code offline, Music
 Assistant and HA replayed from `tests/fixtures/music_snapshot.json`, dry
 run on, every socket blocked, with the music agent's request (the row's
-item, type and kind, the sentence as `said`, the origin, `candidates` 5).
-A row passes when `/music` would play its item ("played") or offers it
-among the ranked candidates ("candidate"); a `no-such-item` row passes
-when nothing plays. Under the shipped thresholds, 92 rows: 87 played, 2
+item, type and kind, the sentence as `said`, the origin, `candidates` 8
+since M61-step2). A row passes when `/music` would play its item
+("played") or offers it among the ranked candidates ("candidate"); a
+`no-such-item` row passes when nothing plays. A row whose Music Assistant
+reads the snapshot lacks is "not judged" on `/settings`, never newly
+failing (M61 step 1 test ruling S1); the suite still fails on one. Under the shipped thresholds, 92 rows: 87 played, 2
 not found as meant, 3 strict xfails (`xfail.resolver`, reasons on the
 rows). Details: `voice-regression-corpus.md`.
 
@@ -921,6 +927,84 @@ thing obtainable while HA is the broker.
   script aborted after the station had started and Assist said "Done".
   `/music` wraps its own shuffle_set the same way.
 
+## Exact plays only (work item M61-step2, 2026-12-14)
+
+Code plays a named request only when it is an exact match; everything
+else goes to the music agent's model as ranked candidates. Until then
+`/music` played the top candidate when it scored 0.75 or more and dropped
+candidates under 0.70: of 47 production plays (2026-11-28 to 12-14), 4
+played the wrong item and 7 were refused while the item existed, both on
+those thresholds. Criteria `../sprint/M61-step2-criteria.md`, build report
+`../sprint/M61-step2-build.md`.
+
+**The exact rule** (`music_resolve.exact_match`). The candidates are
+folded (`fold`: case, accents, punctuation) and merged: the same name,
+artist and type on several providers is one item, kept on the provider
+the user named, else the household's library copy. The request is exact
+when exactly one item matches the name, and the artist and the type when
+the call gives them (the artist is one of the credited). Radio compares
+with one trailing "radio", "station" or "radio station" off both sides
+("Nujabes" with type radio is "Nujabes Radio"). Playlists match on name,
+and on the provider when one was named. M43 F7 stays: `artist` equal to
+the query with no type is the artist. A title with " by " in it is also
+read whole ("Stand by Me"). The check runs on the model's query; the name
+cut from the user's sentence (`said`) is searched too and only adds
+candidates, never vetoes an exact match. Two items of one name (a title
+by two artists, "Pulse" as album and artist with no type) are not exact:
+the model chooses.
+
+**No floor.** Anything not exact answers `undecided` with the top eight
+ranked candidates (`tools.MAX_CANDIDATES` and tool_service's
+`CANDIDATE_CAP`), whatever their score. The scores stay for ranking only;
+`resolver.play_min_score`, `coverage_min` and `candidate_min_score` left
+`music.yaml` and its schema (a live file that still sets one is refused
+and tool_service runs on built-in defaults; the coordinator removes them
+from the live files before the deploy). `hint_min_score` stays: it only
+decides whether a not-found names "the closest I found".
+
+**No hidden fuzzy plays.** `_pandora_station` (`music/item_by_name`) now
+plays its answer only when the name folds equal to the query under the
+radio rule: MA's own fallback, its first global search hit, no longer
+plays. The lookup uses the model's query (it used the name cut from the
+sentence). The literal `play_media` by name is for links and URIs only: a
+name with no candidates at all is the honest 502 not-found, and Music
+Assistant not answering any search is a 503, "Music Assistant could not
+be searched: it did not answer, so nothing was played." The resolver span
+`music.resolve`'s `music.outcome` reads `exact`, `candidates`, `nothing`
+or `unreachable` (it read `winner` / `below_threshold` / `nothing`).
+
+**Two searches a turn.** The first candidate list tells the model it may
+pick by number, pick 0, or call `play_music` once more with another query
+(another spelling, a name it knows). The second list says it is the last;
+a third undecided search ends on the "I couldn't tell" sentence
+(`music_search_refused`). A pick maps through the latest list. The music
+agent's round budget is 4 (`tuning.yaml agent_loop.max_rounds.music`):
+search, search, pick, and the speaker-list refusal (M56).
+
+**Home plays exact names only.** Home keeps `play_music` (for a play the
+coordinator sends it) without the candidate round, and asks `/music` for
+candidates only to name them. A play that is not exact, in a run the
+coordinator delegated and offered the hand-back (M62), ends the run by
+code with no model round: `ToolResult.handback` carries a note naming the
+ask and the five closest ("No exact match for the play "X" by Y (track)
+on kitchen; the home specialist plays exact names only, and choosing among
+close matches is the music specialist's. Closest: …. Nothing is
+playing."), the coordinator gets M62's hand-back result and picks again,
+expected `ask_music` (`handback_by_code` event, span attribute
+`kronk.handback.by_code`). With no hand-back offered (home pinned, or the
+request's one hand-back used) the run ends on the code-written not-found
+naming the closest. Home's menu text (`AGENTS["home"]`) offers
+"controlling music playback", not "playing music", and its routing hint
+drops "play music, songs, albums".
+
+**Latency.** An exact play costs what a play cost before. A candidate
+round adds a model round and a second `/music` call: expected about
++1.6 s a round. The before-bench (47 graded plays, dev,
+`docs/bench/music_stages_2026-12-14_m61s2-pre.md`): rows with no candidate
+round p50 2.03 s, p90 3.88 s (37 rows); rows with one round p50 4.34 s,
+p90 5.05 s (10 rows). A second search adds another round. All inside the
+Kronk tier's 15 to 25 s voice budget.
+
 ## Blog hooks
 
 - One decision-maker for music: a parser that reads rooms from the
@@ -943,6 +1027,10 @@ thing obtainable while HA is the broker.
   history with no ages looks like the present. One live line of what each
   speaker plays, with every request, after the history, so the present is
   the newest fact in the prompt.
+- A threshold fails both ways (M61-step2): 0.75 played a title with the
+  artist word ignored and refused a near miss the model would have
+  caught. Code decides only what it can decide exactly; the model gets the
+  rest as a numbered list, with no floor in front of it.
 - Picking by number, not URI: the 4B model copying `ytmusic://album/MPREb_…`
   is the weakest step, so the list is numbered and an unoffered item cannot
   be expressed at all.

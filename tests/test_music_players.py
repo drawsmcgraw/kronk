@@ -14,6 +14,7 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 import tool_service.main as ts
+from tests.test_error_surfacing import exact_search
 
 KITCHEN = {"entity_id": "media_player.kitchen_ma", "name": "kitchen voice pe", "area": "Kitchen",
            "state": "idle", "type": "player", "device_key": "up20f83b0ac919"}
@@ -341,8 +342,10 @@ def ha():
     with patch.object(ts.httpx, "AsyncClient", FakeHA), \
          patch.object(ts.asyncio, "sleep", new=no_sleep), \
          patch.object(ts, "ha_call_service", new=fake_call), \
+         patch.object(ts, "_search_each", new=exact_search), \
          patch.object(ts, "HA_TOKEN", "t"), \
          patch.object(ts, "MUSIC_DEFAULT_PLAYER", DEFAULT):
+        # exact_search: an exact match to play (M61-step2: nothing plays by name)
         yield FakeHA
 
 

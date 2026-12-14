@@ -361,7 +361,9 @@ def test_a_call_that_drops_the_player_after_a_refusal_keeps_todays_path():
 
 
 def test_a_refusal_then_candidates_fit_the_round_budget():
-    assert config_loader.current().tuning.agent_loop.max_rounds.for_agent("music") == 3
+    # 3 since M56, 4 since M61-step2 (a second search): the refusal, the
+    # candidates and the pick still fit with a round to spare.
+    assert config_loader.current().tuning.agent_loop.max_rounds.for_agent("music") == 4
     model = Model([_call("play_music", {"query": "Spirit on the Water", "player": "Sonos Move Dirt"})],
                   [_call("play_music", {"query": "Spirit on the Water", "player": "Sonos Move Derp"}, cid="c2")],
                   [_call("play_music", {"query": "Spirit on the Water", "pick": 1}, cid="c3")])

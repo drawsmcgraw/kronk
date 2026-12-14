@@ -130,30 +130,24 @@ def test_a_lead_in_edit_that_breaks_rows_is_blocked_then_saved_with_overrides(li
     assert audit[-1]["event"] == "save" and audit[-1]["overrides"] == sorted(blocking)
 
 
-def test_a_music_policy_edit_that_breaks_rows_is_blocked(live, session):
-    """Work item M61: the resolver layer. With nothing below 1.0 played or
-    offered, the two rows whose item MA names with a subtitle (scored under
-    1.0) newly fail: /music answers not found."""
+def test_a_ranking_edit_runs_the_resolver_layer_and_fails_no_row(live, session):
+    """Work item M61-step2: no score decides a play (the exact rule does) and
+    there is no candidate floor, so the resolver layer still runs on a
+    music.yaml save but the ranking bonuses, even at their limits, fail no
+    row: an exact row still plays, any other still offers its item. Before,
+    raising play_min_score and candidate_min_score to 1.0 failed two rows
+    (M61); both keys are retired."""
     f = opened("music.yaml")
     text = f["text"]
-    for old, new in (("play_min_score: 0.75", "play_min_score: 1.0"),
-                     ("candidate_min_score: 0.70", "candidate_min_score: 1.0")):
+    for old, new in (("provider_bonus: 0.05", "provider_bonus: 0.2"), ("library_bonus: 0.03", "library_bonus: 0.2"),
+                     ("    track: 0.0", "    track: 0.2")):
         assert old in text, "music.yaml layout changed; update this test"
         text = text.replace(old, new, 1)
     r = call("POST", "/api/settings/check", session, body={"name": "music.yaml", "text": text})
     assert r.status_code == 200, r.text
     c = r.json()["corpus"]
     assert c["resolver_rows"] > 50
-    assert {x["id"] for x in c["newly_failing"]} == {"inc-1017-pay-the-album-hotel-costes-3",
-                                                     "m14-lookalike-mambo-no-5"}
-    assert all(x["layer"] == "resolver" for x in c["newly_failing"])
-    mambo = next(x for x in c["newly_failing"] if x["id"] == "m14-lookalike-mambo-no-5")
-    assert mambo["before"].startswith("played: plays track 'Mambo No. 5 (a Little Bit of...)'")
-    assert mambo["after"].startswith("fail: 502: I couldn't find a track called Mambo No. 5")
-    before = head(live)
-    r = call("POST", "/api/settings/save", session, body={"name": "music.yaml", "text": text, "base": f["blob"]})
-    assert r.status_code == 409 and r.json()["blocking"]
-    assert head(live) == before and ts_config.latest().music.resolver.play_min_score == 0.75
+    assert c["newly_failing"] == []
 
 
 def test_a_harmless_music_edit_changes_no_row_and_saves(live, session):

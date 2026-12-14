@@ -104,7 +104,7 @@ async def test_play_music_payload_carries_origin():
     url, payload = c.sent
     assert url.endswith("/music")
     assert payload == {"query": "jazz", "origin_device": "ac6dd1f1c8cf1d229cda0f42224a2013",
-                       "origin_area": "Office"}
+                       "origin_area": "Office", "candidates": tools.MAX_CANDIDATES}
     assert "Music playing" in out
 
 
@@ -112,7 +112,7 @@ async def test_play_music_payload_carries_origin():
 async def test_play_music_payload_without_origin_is_unchanged():
     c = _Client()
     await tools._tool_play_music(c, {"query": "jazz", "player": "kitchen"})
-    assert c.sent[1] == {"query": "jazz", "player": "kitchen"}
+    assert c.sent[1] == {"query": "jazz", "player": "kitchen", "candidates": tools.MAX_CANDIDATES}
 
 
 @pytest.mark.asyncio
@@ -120,4 +120,5 @@ async def test_play_music_spoken_player_still_travels_with_origin():
     c = _Client()
     with origin.scope(origin.Origin("dev", None)):
         await tools._tool_play_music(c, {"query": "jazz", "player": "the office"})
-    assert c.sent[1] == {"query": "jazz", "player": "the office", "origin_device": "dev"}
+    assert c.sent[1] == {"query": "jazz", "player": "the office", "origin_device": "dev",
+                         "candidates": tools.MAX_CANDIDATES}

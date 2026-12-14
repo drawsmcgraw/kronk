@@ -571,10 +571,18 @@ class ToolResult:
     continue_turn (work item M43): a terminal tool's result that is not the
     answer this time. The loop hands it back to the model for one more round
     instead of speaking it. Only play_music's candidate list sets it; the
-    default keeps every other result of a terminal tool terminal."""
+    default keeps every other result of a terminal tool terminal.
+
+    handback (work item M61-step2): a note for the coordinator when this
+    result should end a delegated run as a hand-back, by code, with no
+    model round. Only home's play_music sets it, on a play that is not
+    exact; the loop hands back only when the run was offered the hand-back
+    (agents.run_stream), and otherwise `text`, the not-found, is the
+    terminal answer."""
     text: str
     failed: bool = False
     continue_turn: bool = False
+    handback: str | None = None
 
 
 @dataclass
@@ -595,7 +603,7 @@ class Turn:
     (pick 0, F1), and the player and shuffle of the call that searched, for
     a pick that carries none (F4)."""
     candidates: list[dict] | None = None    # the last list offered, numbered from 1
-    undecided: int = 0                      # undecided searches this turn
+    undecided: int = 0                      # undecided searches this turn (MAX_UNDECIDED)
     closing: str | None = None
     not_found: str | None = None
     player: str | None = None
@@ -844,12 +852,33 @@ async def _tool_query_hottub(client: httpx.AsyncClient, args: dict) -> str | Too
     return failure("[Hot tub status unavailable]")
 
 
-# Work item M43: a search with candidates and no winner (the music agent's
-# play_music only). The first in a turn goes back to the model as a numbered
-# list; the model picks by number. A second undecided search, a pick with no
-# list in the turn, or a number out of range ends the turn on this sentence.
+# Work item M43: a named play that is not exact (the music agent's
+# play_music). The list goes back to the model, numbered; the model picks by
+# number, picks 0 for none, or (M61-step2) searches once more with another
+# query. A search past MAX_UNDECIDED in one turn, a pick with no list in the
+# turn, or a number out of range ends the turn on this sentence. A pick maps
+# through the turn's latest list.
 UNDECIDED_SENTENCE = "I couldn't tell which one you meant."
-MAX_CANDIDATES = 5
+MAX_CANDIDATES = 8
+MAX_UNDECIDED = 2
+CANDIDATES_FIRST_TEXT = (
+    "[Music candidates: no exact match; nothing is playing. Call play_music again with pick set to "
+    "the number of the one the user meant, or pick 0 if none of them is what the user named. If none "
+    "is, and you know another spelling or the name the user meant, you may instead call play_music "
+    "once more with that as the query.]")
+CANDIDATES_LAST_TEXT = (
+    "[Music candidates, second search (the last this turn): no exact match; nothing is playing. Call "
+    "play_music again with pick set to the number of the one the user meant, or pick 0 if none of "
+    "them is what the user named.]")
+
+# Work item M61-step2: home's play_music plays an exact match and nothing
+# else. A play that is not exact, in a run the coordinator delegated and
+# offered the hand-back, ends the run by code as a hand-back with this note
+# (agents.run_stream), which the coordinator reads inside
+# agents.HANDBACK_RESULT_TEXT. Facts only: the ask and the closest items.
+HOME_PLAY_HANDBACK_NOTE = (
+    "No exact match for the play {ask}; the home specialist plays exact names only, and choosing "
+    "among close matches is the music specialist's. Closest: {closest}. Nothing is playing.")
 
 
 # Work item M56: play_music's `player` for the music agent, which is given
@@ -906,6 +935,25 @@ def undecided_sentence(candidates: list[dict] | None) -> str:
 
 def _undecided_end(turn: "Turn | None") -> ToolResult:
     return failure(f"[Music undecided: {undecided_sentence(turn.candidates if turn else None)}]")
+
+
+def _cand_line(c: dict) -> str:
+    return (f"{c.get('media_type')} {_cand_label(c)}"
+            + (f" ({', '.join(c['providers'])})" if c.get("providers") else ""))
+
+
+def home_handback_note(args: dict, query: str, cands: list[dict]) -> str:
+    """HOME_PLAY_HANDBACK_NOTE for a play home could not match exactly: the
+    play as asked (query, artist, type, speaker) and up to five closest."""
+    ask = f'"{query}"'
+    if args.get("artist") and _words(args["artist"]) not in _words(query):
+        ask += f" by {args['artist']}"
+    if args.get("media_type"):
+        ask += f" ({args['media_type']})"
+    if args.get("player"):
+        ask += f" on {args['player']}"
+    closest = "; ".join(_cand_line(c) for c in cands[:5]) or "none"
+    return HOME_PLAY_HANDBACK_NOTE.format(ask=ask, closest=closest)
 
 
 def _play_failed(detail: str) -> ToolResult:
@@ -969,8 +1017,9 @@ async def _tool_play_music(client: httpx.AsyncClient, args: dict, turn: "Turn | 
     if chosen is not None:
         payload["pick"] = {k: chosen[k] for k in ("uri", "media_type", "name", "artist", "providers")
                            if chosen.get(k) is not None}
-    elif turn is not None and args.get("kind") != "another":
-        # "Not that" resolves no name: no candidates to ask for.
+    elif args.get("kind") != "another":
+        # "Not that" resolves no name: no candidates to ask for. Home (no
+        # Turn) asks for them too, to name them when it hands back.
         payload["candidates"] = MAX_CANDIDATES
     if args.get("media_type"):
         payload["media_type"] = args["media_type"]
@@ -1003,25 +1052,30 @@ async def _tool_play_music(client: httpx.AsyncClient, args: dict, turn: "Turn | 
     resp = await client.post(f"{TOOL_SERVICE_URL}/music", json=payload)
     if resp.status_code == 200:
         info = resp.json()
+        if info.get("status") == "undecided" and turn is None:
+            # Home (M61-step2): exact matches only. Not exact: the not-found
+            # naming the closest, which the loop speaks, or, in a delegated
+            # run offered the hand-back, a hand-back with the candidates.
+            cands = [c for c in info.get("candidates") or [] if isinstance(c, dict)][:MAX_CANDIDATES]
+            detail = info.get("not_found") or "I couldn't find an exact match for that in Music Assistant."
+            emit("music_not_exact", agent="home", offered=len(cands))
+            return ToolResult(_play_failed(detail).text, failed=True,
+                              handback=home_handback_note(args, query, cands))
         if info.get("status") == "undecided" and turn is not None:
             cands = [c for c in info.get("candidates") or [] if isinstance(c, dict) and c.get("uri")]
             cands = cands[:MAX_CANDIDATES]
             turn.undecided += 1
-            if turn.undecided > 1 or not cands:
+            if turn.undecided > MAX_UNDECIDED or not cands:
+                emit("music_search_refused", searches=turn.undecided, offered=len(cands))
                 turn.candidates = cands or turn.candidates
                 return _undecided_end(turn)
             turn.candidates = cands
             turn.closing = undecided_sentence(cands)
             turn.not_found = info.get("not_found") or None
             turn.player, turn.shuffle = args.get("player") or None, bool(args.get("shuffle"))
-            lines = [f"{i}. {c.get('media_type')} {_cand_label(c)}"
-                     + (f" ({', '.join(c['providers'])})" if c.get("providers") else "")
-                     for i, c in enumerate(cands, 1)]
-            return ToolResult(
-                "[Music candidates: the search could not decide; nothing is playing. Call play_music "
-                "again with pick set to the number of the one the user meant, or pick 0 if none of "
-                "them is what the user named.]\n" + "\n".join(lines),
-                continue_turn=True)
+            lines = [f"{i}. {_cand_line(c)}" for i, c in enumerate(cands, 1)]
+            head = CANDIDATES_FIRST_TEXT if turn.undecided < MAX_UNDECIDED else CANDIDATES_LAST_TEXT
+            return ToolResult(head + "\n" + "\n".join(lines), continue_turn=True)
         if info.get("dry_run"):
             # tool_service's MUSIC_DRY_RUN (the dev path): nothing played.
             # Its sentence says so; never render this as "Music playing".

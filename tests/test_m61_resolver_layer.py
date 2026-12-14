@@ -120,12 +120,37 @@ def test_a_music_yaml_with_the_retired_decision_block_is_refused():
     assert not check["ok"] and any("decision" in e["message"] for e in check["errors"])
 
 
-def test_a_row_whose_reads_miss_the_snapshot_fails_loud(tmp_path, monkeypatch):
+def test_a_row_whose_reads_miss_the_snapshot_is_not_judged(tmp_path, monkeypatch):
     """The /settings check: a read the snapshot lacks would leave the verdict
-    to a guess, so the row fails and says why."""
+    to a guess, so the row is "not judged" (ok None) and says why; it is
+    never "newly failing" (M61 step 1 test ruling S1, M61-step2 scope 9).
+    The suite's own run of the corpus still fails on a miss
+    (tests/test_voice_corpus.py, test_corpus_resolver)."""
     import asyncio
     from tool_service import config_loader
     monkeypatch.setattr(config_loader, "_current", config_loader._current)   # run_rows sets it (child process)
     row = {**ROW, "id": "miss", "expect": {**ROW["expect"], "name": "Zzqx Never Recorded", "artist": None}}
     out = asyncio.run(cc.run_rows([row], SNAP, config_loader.Music(), {}, tmp_path))
-    assert out["miss"]["ok"] is False and "not in the snapshot" in out["miss"]["why"]
+    assert out["miss"]["result"] == "not_judged" and out["miss"]["ok"] is None
+    assert "not in the snapshot" in out["miss"]["why"]
+
+
+@pytest.mark.parametrize("after_ok,after_result,newly", [
+    (False, "fail", True), (None, "not_judged", False)])
+def test_not_judged_is_never_newly_failing(monkeypatch, after_ok, after_result, newly):
+    """settings_corpus.check over a resolver answer (S1): a row that passed
+    and now cannot be judged is listed as changed, never newly failing."""
+    import asyncio
+    import settings_corpus
+    rows = settings_corpus.load_rows()
+    rid = next(r["id"] for r in rows if "music" in r.get("tags", []))
+    ok = {"result": "played", "outcome": "plays album 'X'", "ok": True, "why": ""}
+    then = {"result": after_result, "outcome": "unreachable", "ok": after_ok, "why": "w"}
+
+    async def fake_resolver(body):
+        return {"baseline": {rid: ok}, "candidate": {rid: then}}
+    monkeypatch.setattr(settings_corpus, "_resolver", fake_resolver)
+    out = asyncio.run(settings_corpus.check("music.yaml", "x: 1\n"))
+    [c] = [c for c in out["changed"] if c["layer"] == "resolver"]
+    assert c["id"] == rid and c["newly_fails"] is newly
+    assert [x["id"] for x in out["newly_failing"]] == ([rid] if newly else [])

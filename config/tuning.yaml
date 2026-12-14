@@ -19,11 +19,10 @@ agent_loop:
     # (2026-06-12 budget-cliff incident). Its prompt states this number
     # through {{max_rounds}}, so the two cannot disagree.
     research: 8
-    # The music agent: one play_music call, one more when the search
-    # answered with numbered candidates (M43), and one more when the player
-    # was not on the house's speaker list (M56). A refusal comes first (the
-    # player is checked before any search), then a candidate round.
-    music: 3
+    # The music agent: a play_music search, a second search after a
+    # numbered candidate list (M61-step2), a pick from the list (M43), and
+    # one more when the player was not on the house's speaker list (M56).
+    music: 4
     # The nightly AI-artist review's agent (work item M58): a MusicBrainz
     # lookup, a web search, one page, then record_verdict. Every round must
     # call a tool; a run that spends them all without record_verdict is

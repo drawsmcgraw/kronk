@@ -12,7 +12,12 @@ candidate round on (`candidates`, the orchestrator's MAX_CANDIDATES). A row
 passes when /music would play the row's expected item ("played"), or
 answers undecided with the expected item among the ranked candidates it
 offers ("candidate"). A row tagged no-such-item passes when nothing plays
-("not_found"). Where it plays is not this layer's question (the live pin,
+("not_found"). Since work item M61-step2 only an exact match plays
+(music_resolve.exact_match): an exact row is "played", any other row
+passes as "candidate" when its item is among the ranked candidates (at
+most 8, no score floor). On the /settings check a row whose reads the
+snapshot lacks is "not_judged" (ok None), never failing (M61 step 1 test
+ruling S1). Where it plays is not this layer's question (the live pin,
 tests/test_music_live_pin.py, holds that): the row's player is left out.
 Genre and "another" rows go the genre plan, not the resolver, and are not
 in this layer.
@@ -64,7 +69,7 @@ DEFAULT_PLAYER = "media_player.satellite1_d8d1bc"
 
 # How many ranked candidates the music agent asks /music for
 # (orchestrator/tools.py MAX_CANDIDATES).
-CANDIDATES = 5
+CANDIDATES = 8
 
 
 def _modules():
@@ -375,8 +380,10 @@ async def run_rows(rows: list[dict], snap: dict, music, said: dict, tmp: Path) -
                 got = await resolve_row(r, snap, said.get(r["id"]))
                 if (miss := len(replay.missing) - n):
                     # A read the snapshot lacks answers as MA unreachable: the
-                    # verdict would rest on a guess (tenet 7: say so).
-                    got = {"result": "fail", "outcome": got["outcome"], "ok": False,
+                    # verdict would rest on a guess (tenet 7: say so). Not
+                    # judged, ok None: never "newly failing" on /settings
+                    # (M61 step 1 test ruling S1).
+                    got = {"result": "not_judged", "outcome": got["outcome"], "ok": None,
                            "why": f"{miss} Music Assistant reads are not in the snapshot; this row cannot be "
                                   "judged offline (scripts/music_snapshot_record.py --path resolver)"}
                 out[r["id"]] = got

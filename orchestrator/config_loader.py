@@ -155,10 +155,10 @@ class MaxRounds(_Strict):
     coding: int | None = Field(None, **_ROUNDS)
     talkie: int | None = Field(None, **_ROUNDS)
     devops: int | None = Field(None, **_ROUNDS)
-    # One play_music call, one more when the search answered with
-    # candidates (M43), and one more when the player was not on the
-    # speaker list (M56).
-    music: int | None = Field(3, **_ROUNDS)
+    # A play_music search, a second search after a candidate list
+    # (M61-step2), a pick from the list (M43), and one more when the player
+    # was not on the speaker list (M56).
+    music: int | None = Field(4, **_ROUNDS)
     # The nightly AI-artist review's agent (M58): a MusicBrainz lookup, a
     # search, a page, then record_verdict.
     artist_check: int | None = Field(4, **_ROUNDS)

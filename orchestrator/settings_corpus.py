@@ -18,7 +18,9 @@ override in the commit message).
     tool_service (POST /config/corpus), Music Assistant and Home Assistant
     replayed from the recorded snapshot, dry run on, every socket blocked,
     so nothing is reached and nothing plays. A row passes when /music would
-    play its item or offers it among the ranked candidates. For a
+    play its item or offers it among the ranked candidates; a row whose
+    reads the snapshot lacks is "not judged" (ok None) and never newly
+    fails (M61 step 1 test ruling S1). For a
     music.yaml candidate it runs with the candidate policy; for a lead-in
     candidate, only when the lead-in changes the sentence a row hands on
     (origin.said), with that sentence.
@@ -137,7 +139,7 @@ async def check(rel: str, text: str) -> dict:
             if a["outcome"] != b["outcome"] or a["ok"] != b["ok"]:
                 changed.append({"id": rid, "text": said_c.get(rid, by_id[rid]["text"]), "layer": "resolver",
                                 "before": f"{b['result']}: {b['outcome']}", "after": f"{a['result']}: {a['outcome']}",
-                                "newly_fails": b["ok"] and not a["ok"], "why": a["why"]})
+                                "newly_fails": b["ok"] is True and a["ok"] is False, "why": a["why"]})
     else:
         note = "resolver: no row's sentence changes with this lead-in, so that layer was not rerun"
     return {"rows_checked": len(rows), "resolver_rows": resolver_rows, "corpus_digest": corpus_digest,

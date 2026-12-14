@@ -33,7 +33,7 @@
    [
     "music/item_by_name",
     {
-     "name": "Anime Pop",
+     "name": "Anime Pop Radio",
      "media_type": "radio"
     }
    ]
@@ -73,7 +73,7 @@
    [
     "music/item_by_name",
     {
-     "name": "Anime Pop",
+     "name": "Anime Pop Radio",
      "media_type": "radio"
     }
    ]
@@ -114,7 +114,7 @@
    [
     "music/item_by_name",
     {
-     "name": "Anime Pop",
+     "name": "Anime Pop Radio",
      "media_type": "radio"
     }
    ]
@@ -139,13 +139,18 @@
    "targets": [
     "media_player.home_assistant_voice_0ab117"
    ],
-   "detail": "Dry run: would play the Pandora station Mushroom Jazz Radio on the basement voice pe ma speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play the radio Mushroom Jazz Radio on the basement voice pe ma speaker. Nothing was sent to the speaker.",
    "would_play": {
     "media_id": "library://radio/258",
     "media_type": "radio",
     "enqueue": "replace"
    },
    "shuffle": false,
+   "resolved": {
+    "name": "Mushroom Jazz Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
    "station": {
     "name": "Mushroom Jazz Radio",
     "created": false
@@ -155,8 +160,34 @@
    [
     "music/item_by_name",
     {
-     "name": "Mushroom Jazz",
+     "name": "Mushroom Jazz Radio",
      "media_type": "radio"
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "Mushroom Jazz Radio",
+     "media_types": [
+      "radio"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "Mushroom Jazz",
+     "media_types": [
+      "radio"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/radios/library_items",
+    {
+     "limit": 500
     }
    ]
   ]
@@ -224,18 +255,13 @@
    "targets": [
     "media_player.home_assistant_voice_0ac919_pe_01"
    ],
-   "detail": "Dry run: would play the radio Orbital Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play the Pandora station Orbital Radio on the Kitchen speaker. Nothing was sent to the speaker.",
    "would_play": {
     "media_id": "library://radio/294",
     "media_type": "radio",
     "enqueue": "replace"
    },
    "shuffle": false,
-   "resolved": {
-    "name": "Orbital Radio",
-    "artist": null,
-    "media_type": "radio"
-   },
    "station": {
     "name": "Orbital Radio",
     "created": false
@@ -245,34 +271,8 @@
    [
     "music/item_by_name",
     {
-     "name": "an orbital",
+     "name": "Orbital",
      "media_type": "radio"
-    }
-   ],
-   [
-    "music/search",
-    {
-     "search_query": "Orbital",
-     "media_types": [
-      "radio"
-     ],
-     "limit": 10
-    }
-   ],
-   [
-    "music/search",
-    {
-     "search_query": "an orbital",
-     "media_types": [
-      "radio"
-     ],
-     "limit": 10
-    }
-   ],
-   [
-    "music/radios/library_items",
-    {
-     "limit": 500
     }
    ]
   ]
@@ -351,7 +351,7 @@
    [
     "music/item_by_name",
     {
-     "name": "orbital",
+     "name": "Orbital Radio",
      "media_type": "radio"
     }
    ]
@@ -471,7 +471,7 @@
    [
     "music/item_by_name",
     {
-     "name": "French Dinner",
+     "name": "French Dinner Radio",
      "media_type": "radio"
     }
    ]
@@ -511,7 +511,7 @@
    [
     "music/item_by_name",
     {
-     "name": "French Dinner",
+     "name": "French Dinner Radio",
      "media_type": "radio"
     }
    ]
@@ -551,7 +551,7 @@
    [
     "music/item_by_name",
     {
-     "name": "French Cafe",
+     "name": "French Cafe Radio",
      "media_type": "radio"
     }
    ]
@@ -733,18 +733,13 @@
    "targets": [
     "media_player.home_assistant_voice_0ab117"
    ],
-   "detail": "Dry run: would play the radio 90s, 2000s, Today's Hits Radio on the basement voice pe ma speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play the Pandora station 90s, 2000s, Today's Hits Radio on the basement voice pe ma speaker. Nothing was sent to the speaker.",
    "would_play": {
     "media_id": "library://radio/263",
     "media_type": "radio",
     "enqueue": "replace"
    },
    "shuffle": false,
-   "resolved": {
-    "name": "90s, 2000s, Today's Hits Radio",
-    "artist": null,
-    "media_type": "radio"
-   },
    "station": {
     "name": "90s, 2000s, Today's Hits Radio",
     "created": false
@@ -754,44 +749,8 @@
    [
     "music/item_by_name",
     {
-     "name": "ninety's two thousands and today's hits",
+     "name": "90s, 2000s, Today's Hits Radio",
      "media_type": "radio"
-    }
-   ],
-   [
-    "music/search",
-    {
-     "search_query": "90s, 2000s, Today's Hits Radio",
-     "media_types": [
-      "radio"
-     ],
-     "limit": 10
-    }
-   ],
-   [
-    "music/search",
-    {
-     "search_query": "ninety's two thousands and today's hits",
-     "media_types": [
-      "radio"
-     ],
-     "limit": 10
-    }
-   ],
-   [
-    "music/search",
-    {
-     "search_query": "90s 2000s and today's hits",
-     "media_types": [
-      "radio"
-     ],
-     "limit": 10
-    }
-   ],
-   [
-    "music/radios/library_items",
-    {
-     "limit": 500
     }
    ]
   ]
@@ -1086,27 +1045,9 @@
    "kind": "named",
    "player": "kitchen"
   },
-  "status": 200,
+  "status": 502,
   "answer": {
-   "status": "dry_run",
-   "dry_run": true,
-   "action": "play",
-   "player": "the Kitchen speaker",
-   "targets": [
-    "media_player.home_assistant_voice_0ac919_pe_01"
-   ],
-   "detail": "Dry run: would play the album Hôtel Costes 3 - Etage 3 by Hôtel Costes on the Kitchen speaker. Nothing was sent to the speaker.",
-   "would_play": {
-    "media_id": "ytmusic--kGmHoQDn://album/MPREb_wt5bvurCWyn",
-    "media_type": "album",
-    "enqueue": "replace"
-   },
-   "shuffle": false,
-   "resolved": {
-    "name": "Hôtel Costes 3 - Etage 3",
-    "artist": "Hôtel Costes",
-    "media_type": "album"
-   }
+   "detail": "I couldn't find an album called Hotel Costes 3 in Music Assistant. The closest I found was Hôtel Costes 3 - Etage 3 by Hôtel Costes."
   },
   "ma_reads": [
    [
@@ -1237,7 +1178,7 @@
    [
     "music/item_by_name",
     {
-     "name": "90s, 2000s, Today's Hits",
+     "name": "90s, 2000s, Today's Hits Radio",
      "media_type": "radio"
     }
    ]
@@ -1261,15 +1202,15 @@
    "targets": [
     "media_player.satellite1_d8d1bc"
    ],
-   "detail": "Dry run: would play the Pandora station Sounds of Woodstock Radio on the Office speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play the Pandora station WOODSTOCK Radio on the Office speaker. Nothing was sent to the speaker.",
    "would_play": {
-    "media_id": "library://radio/264",
+    "media_id": "library://radio/262",
     "media_type": "radio",
     "enqueue": "replace"
    },
    "shuffle": false,
    "station": {
-    "name": "Sounds of Woodstock Radio",
+    "name": "WOODSTOCK Radio",
     "created": false
    }
   },
@@ -1277,7 +1218,7 @@
    [
     "music/item_by_name",
     {
-     "name": "Woodstock",
+     "name": "Woodstock Radio",
      "media_type": "radio"
     }
    ]
@@ -1352,18 +1293,13 @@
    "targets": [
     "media_player.home_assistant_voice_0ac919_pe_01"
    ],
-   "detail": "Dry run: would play the radio 90s, 2000s, Today's Hits Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play the Pandora station 90s, 2000s, Today's Hits Radio on the Kitchen speaker. Nothing was sent to the speaker.",
    "would_play": {
     "media_id": "library://radio/263",
     "media_type": "radio",
     "enqueue": "replace"
    },
    "shuffle": false,
-   "resolved": {
-    "name": "90s, 2000s, Today's Hits Radio",
-    "artist": null,
-    "media_type": "radio"
-   },
    "station": {
     "name": "90s, 2000s, Today's Hits Radio",
     "created": false
@@ -1373,34 +1309,8 @@
    [
     "music/item_by_name",
     {
-     "name": "\"90s, 2000's and today's hits\"",
+     "name": "90s, 2000s, Today's Hits Radio",
      "media_type": "radio"
-    }
-   ],
-   [
-    "music/search",
-    {
-     "search_query": "90s, 2000s, Today's Hits Radio",
-     "media_types": [
-      "radio"
-     ],
-     "limit": 10
-    }
-   ],
-   [
-    "music/search",
-    {
-     "search_query": "\"90s, 2000's and today's hits\"",
-     "media_types": [
-      "radio"
-     ],
-     "limit": 10
-    }
-   ],
-   [
-    "music/radios/library_items",
-    {
-     "limit": 500
     }
    ]
   ]
@@ -1756,24 +1666,55 @@
    "targets": [
     "media_player.sonos_move_derp_2"
    ],
-   "detail": "Dry run: would play the Pandora station K-Pop Radio, made new on the Sonos Move Derp speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play the radio K-Pop Radio on the Sonos Move Derp speaker. Nothing was sent to the speaker.",
    "would_play": {
-    "media_id": "pandora://radio/seed:AR:8435939",
+    "media_id": "pandora://radio/seed:GE:808",
     "media_type": "radio",
     "enqueue": "replace"
    },
    "shuffle": false,
+   "resolved": {
+    "name": "K-Pop Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
    "station": {
     "name": "K-Pop Radio",
-    "created": true
+    "created": false
    }
   },
   "ma_reads": [
    [
     "music/item_by_name",
     {
-     "name": "K-pop",
+     "name": "K-pop Radio",
      "media_type": "radio"
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "K-pop Radio",
+     "media_types": [
+      "radio"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "K-pop",
+     "media_types": [
+      "radio"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/radios/library_items",
+    {
+     "limit": 500
     }
    ]
   ]
@@ -2406,27 +2347,9 @@
    "media_type": "album",
    "kind": "named"
   },
-  "status": 200,
+  "status": 502,
   "answer": {
-   "status": "dry_run",
-   "dry_run": true,
-   "action": "play",
-   "player": "the Office speaker",
-   "targets": [
-    "media_player.satellite1_d8d1bc"
-   ],
-   "detail": "Dry run: would play the album Toys In The Attic by Aerosmith on the Office speaker. Nothing was sent to the speaker.",
-   "would_play": {
-    "media_id": "ytmusic--kGmHoQDn://album/MPREb_VOMghHjJRyh",
-    "media_type": "album",
-    "enqueue": "replace"
-   },
-   "shuffle": false,
-   "resolved": {
-    "name": "Toys In The Attic",
-    "artist": "Aerosmith",
-    "media_type": "album"
-   }
+   "detail": "I couldn't find an album called Toys in the Attic in Music Assistant. The closest I found was Toys In The Attic by Aerosmith."
   },
   "ma_reads": [
    [
@@ -2867,7 +2790,7 @@
    [
     "music/item_by_name",
     {
-     "name": "\"groove armada\"",
+     "name": "Groove Armada Radio",
      "media_type": "radio"
     }
    ]
@@ -3137,24 +3060,55 @@
    "targets": [
     "media_player.home_assistant_voice_0ac919_pe_01"
    ],
-   "detail": "Dry run: would play the Pandora station Deep Chill House Radio, made new on the Kitchen speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play the radio Deep Chill House Radio on the Kitchen speaker. Nothing was sent to the speaker.",
    "would_play": {
     "media_id": "pandora://radio/seed:AR:1499861",
     "media_type": "radio",
     "enqueue": "replace"
    },
    "shuffle": false,
+   "resolved": {
+    "name": "Deep Chill House Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
    "station": {
     "name": "Deep Chill House Radio",
-    "created": true
+    "created": false
    }
   },
   "ma_reads": [
    [
     "music/item_by_name",
     {
-     "name": "deep chill house",
+     "name": "Deep Chill House Radio",
      "media_type": "radio"
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "Deep Chill House Radio",
+     "media_types": [
+      "radio"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "deep chill house",
+     "media_types": [
+      "radio"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/radios/library_items",
+    {
+     "limit": 500
     }
    ]
   ]
@@ -3604,7 +3558,7 @@
    [
     "music/item_by_name",
     {
-     "name": "a zzqx florbent",
+     "name": "zzqx florbent",
      "media_type": "radio"
     }
    ],
@@ -4003,24 +3957,55 @@
    "targets": [
     "media_player.satellite1_d8d1bc"
    ],
-   "detail": "Dry run: would play the Pandora station St. Vincent Radio, made new on the Office speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play the radio St. Vincent Radio on the Office speaker. Nothing was sent to the speaker.",
    "would_play": {
     "media_id": "pandora://radio/seed:AR:234976",
     "media_type": "radio",
     "enqueue": "replace"
    },
    "shuffle": false,
+   "resolved": {
+    "name": "St. Vincent Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
    "station": {
     "name": "St. Vincent Radio",
-    "created": true
+    "created": false
    }
   },
   "ma_reads": [
    [
     "music/item_by_name",
     {
-     "name": "St. Vincent",
+     "name": "St. Vincent Radio",
      "media_type": "radio"
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "St. Vincent Radio",
+     "media_types": [
+      "radio"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "St. Vincent",
+     "media_types": [
+      "radio"
+     ],
+     "limit": 10
+    }
+   ],
+   [
+    "music/radios/library_items",
+    {
+     "limit": 500
     }
    ]
   ]
@@ -4175,15 +4160,15 @@
    "targets": [
     "media_player.satellite1_d8d1bc"
    ],
-   "detail": "Dry run: would play the track Mambo No. 5 (a Little Bit of...) by Lou Bega on the Office speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play the track Mambo No. 5 by Lou Bega on the Office speaker. Nothing was sent to the speaker.",
    "would_play": {
-    "media_id": "ytmusic--kGmHoQDn://track/RUBvqz3ozv8",
+    "media_id": "ytmusic--kGmHoQDn://track/qANdPhndmAI",
     "media_type": "track",
     "enqueue": "replace"
    },
    "shuffle": false,
    "resolved": {
-    "name": "Mambo No. 5 (a Little Bit of...)",
+    "name": "Mambo No. 5",
     "artist": "Lou Bega",
     "media_type": "track"
    }
@@ -4208,6 +4193,16 @@
      ],
      "limit": 10
     }
+   ],
+   [
+    "music/search",
+    {
+     "search_query": "Lou Bega",
+     "media_types": [
+      "track"
+     ],
+     "limit": 50
+    }
    ]
   ]
  },
@@ -4229,18 +4224,13 @@
    "targets": [
     "media_player.home_assistant_voice_0ac919_pe_01"
    ],
-   "detail": "Dry run: would play the radio Hotel Costes Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "detail": "Dry run: would play the Pandora station Hotel Costes Radio on the Kitchen speaker. Nothing was sent to the speaker.",
    "would_play": {
     "media_id": "library://radio/274",
     "media_type": "radio",
     "enqueue": "replace"
    },
    "shuffle": false,
-   "resolved": {
-    "name": "Hotel Costes Radio",
-    "artist": null,
-    "media_type": "radio"
-   },
    "station": {
     "name": "Hotel Costes Radio",
     "created": false
@@ -4250,34 +4240,8 @@
    [
     "music/item_by_name",
     {
-     "name": "Hotel Costas",
+     "name": "Hotel Costes Radio",
      "media_type": "radio"
-    }
-   ],
-   [
-    "music/search",
-    {
-     "search_query": "Hotel Costes Radio",
-     "media_types": [
-      "radio"
-     ],
-     "limit": 10
-    }
-   ],
-   [
-    "music/search",
-    {
-     "search_query": "Hotel Costas",
-     "media_types": [
-      "radio"
-     ],
-     "limit": 10
-    }
-   ],
-   [
-    "music/radios/library_items",
-    {
-     "limit": 500
     }
    ]
   ]
@@ -4670,7 +4634,7 @@
    [
     "music/item_by_name",
     {
-     "name": "Handcuffed To A Fence In Mississippi",
+     "name": "Handcuffed To A Fence In Mississippi Radio",
      "media_type": "radio"
     }
    ]

@@ -1334,14 +1334,15 @@ class MusicRequest(BaseModel):
     # origin.handoff_clause, M56 fix round 1): the own-device rung by name.
     origin_player: str | None = None
     said: str | None = None          # the user's sentence, verbatim (orchestrator)
-    # Work item M43, both opt-in and set only by the music agent's play_music:
-    # `candidates` > 0 answers a search that found candidates but no winner
-    # with 200, status "undecided" and up to that many ranked candidates
-    # (those at or above resolver.candidate_min_score) and the 502's
-    # sentence as `not_found`, instead of the 502;
-    # `pick` plays one of them. Direct dispatch never sets them, so it sees
-    # the behaviour before M43.
-    candidates: int = Field(0, ge=0, le=10)
+    # Work item M43, both opt-in and set only by the orchestrator's
+    # play_music (the music agent's and home's): `candidates` > 0 answers a
+    # named play that is not exact (music_resolve.exact_match, M61-step2)
+    # with 200, status "undecided", up to that many ranked candidates (one
+    # copy per item, no score floor, at most CANDIDATE_CAP) and the 502's
+    # sentence as `not_found`, instead of the 502; `pick` plays one of
+    # them. Direct dispatch never sets them: a play that is not exact is
+    # the 502.
+    candidates: int = Field(0, ge=0, le=8)
     pick: MusicPick | None = None
     # Work item M56, set only by the music agent's play_music when its run
     # was given the house's speaker list (GET /music/players): `player` is
@@ -1885,37 +1886,43 @@ async def _play_music_live(req: MusicRequest):
             if plan:
                 return await _play_genre(client, headers, entities, label, req, plan)
 
-        station = (await _pandora_station(said_q.text if said_q else nq.text)
-                   if (media_type or "").lower() == "radio" else None)
-        # Everything else named resolves through search + scoring first, so
-        # a misspelling plays the record that was meant. When search found
-        # candidates and rejected them all, stop: a literal play_media runs
-        # MA's own search and plays its top hit — one of the candidates just
-        # rejected ("Old Man Sings" played "Late Night with Jimmy Fallon",
-        # 2026-10-21, docs/incidents/INVESTIGATION_2026-10-21_playlist_miss_wrong_music.md).
-        # No candidates at all, or MA unreachable, keeps the old literal play.
-        # A radio request MA can't name exactly goes through the same scoring
-        # against the stations search finds: Pandora names stations "<seed>
-        # Radio", and "90s, 2000's and today's hits" missed "90s, 2000s,
-        # Today's Hits Radio" (2026-10-25,
-        # docs/incidents/INVESTIGATION_2026-10-25_pandora_station_name_miss.md).
         is_radio = (media_type or "").lower() == "radio"
-        resolved, best_guess = None, None
-        if not nq.uri and (not is_radio or station is None):
+        # A station MA names exactly plays at once (the model's query, the
+        # radio rule: _pandora_station). The user's own sentence (said_q)
+        # only adds candidates below.
+        station = await _pandora_station(nq.text) if is_radio and not nq.uri else None
+        # Every other named play: code plays only an exact match
+        # (music_resolve.exact_match, work item M61-step2). Anything else is
+        # the music agent's to decide, from the ranked candidates with no
+        # score floor (`candidates`), or a not-found naming the closest.
+        # There is no fuzzy play and no literal play by name: a play_media
+        # by name runs MA's own search and plays its top hit ("Old Man
+        # Sings" played "Late Night with Jimmy Fallon", 2026-10-21,
+        # INVESTIGATION_2026-10-21_playlist_miss_wrong_music.md). A pasted
+        # link plays by its URI. Radio searches the household's whole
+        # station list too: Pandora names stations "<seed> Radio", and "90s,
+        # 2000's and today's hits" missed "90s, 2000s, Today's Hits Radio"
+        # (INVESTIGATION_2026-10-25_pandora_station_name_miss.md).
+        resolved = None
+        if not nq.uri and station is None:
             ranked: list = []
-            resolved, best_guess = await _resolve_named(nq, media_type, also=[said_q] if said_q else [],
-                                                        ranked=ranked)
-            if best_guess and not resolved:
+            resolved, best_guess, searched = await _resolve_named(
+                nq, media_type, also=[said_q] if said_q else [], ranked=ranked)
+            if not searched:
+                raise HTTPException(status_code=503, detail=MA_SEARCH_FAILED_SENTENCE)
+            if not resolved:
                 not_found = _not_found_sentence(nq, media_type, best_guess)
-                if req.candidates and (offer := _candidates(ranked, req.candidates)):
+                if req.candidates and (offer := _candidates(ranked, req.candidates, nq.provider)):
                     return _undecided(label, offer, not_found)
                 raise HTTPException(status_code=502, detail=not_found)
-            if resolved and is_radio and "pandora" in resolved.providers:
+            if is_radio and "pandora" in resolved.providers:
                 station = {"name": resolved.name, "uri": resolved.uri, "created": False}
         if resolved:
             service_data = _named_play_data(resolved.uri, resolved.media_type)
+        elif nq.uri:
+            service_data = _named_play_data(nq.uri, media_type)
         else:
-            service_data = _named_play_data(nq.uri or (station["uri"] if station else nq.text), media_type)
+            service_data = _named_play_data(station["uri"], media_type)
         if nq.provider or nq.uri:
             logger.info("music query normalized %r -> %r (provider=%s)", telemetry.text(req.query, 120),
                         telemetry.text(service_data["media_id"], 120), nq.provider)
@@ -1923,16 +1930,23 @@ async def _play_music_live(req: MusicRequest):
                                  resolved, station)
 
 
-def _candidates(ranked: list, limit: int) -> list[dict]:
-    """The ranked candidates worth offering (M43): at or above
-    resolver.candidate_min_score (never below hint_min_score, the floor of
-    "The closest I found was …"), best first, at most `limit`. None above
-    it is today's not-found (M43 fix round 1, F1)."""
-    p = music_resolve.policy()
-    floor = max(p.hint_min_score, p.candidate_min_score)
+# The most candidates a play that is not exact offers (M61 ruling 1.6; the
+# orchestrator's tools.MAX_CANDIDATES).
+CANDIDATE_CAP = 8
+# MA answered no search at all (unreachable, or every search failed): a
+# specific failure, never a play by name (M61-step2, scope 3; tenet 7).
+MA_SEARCH_FAILED_SENTENCE = ("Music Assistant could not be searched: it did not answer, "
+                             "so nothing was played.")
+
+
+def _candidates(ranked: list, limit: int, provider: str | None = None) -> list[dict]:
+    """The candidates a play that is not exact offers (M43; M61-step2): one
+    copy per item (music_resolve.merged), best ranked first, at most
+    `limit` and CANDIDATE_CAP. No floor: no candidate is dropped for its
+    score. The scores stay, for the order."""
     return [{"name": c.name, "artist": c.artist, "media_type": c.media_type, "uri": c.uri,
              "providers": sorted(c.providers), "score": round(c.score, 3)}
-            for c in ranked if c.score >= floor][:limit]
+            for c in music_resolve.merged(ranked, provider)][:min(limit, CANDIDATE_CAP)]
 
 
 def _undecided(label: str, offer: list[dict], not_found: str) -> dict:
@@ -1979,7 +1993,7 @@ async def _stripped_request(req: MusicRequest, what: str, players: list[dict]) -
         hint = None
         if parsed.music and (parsed.name or parsed.words):
             nq = music_resolve.normalize(parsed.name or parsed.words, parsed.artist)
-            resolved, best = await _resolve_named(nq, parsed.type)
+            resolved, best, _ = await _resolve_named(nq, parsed.type)
             hint = resolved or best
         detail = STRIPPED_SENTENCE
         if hint and hint.score >= music_resolve.policy().hint_min_score:
@@ -2483,6 +2497,7 @@ RESOLVE_SEARCH_LIMIT = 10
 RESOLVE_ARTIST_LIMIT = 50
 RESOLVE_SEARCH_TIMEOUT_S = 8
 # Below music.yaml resolver.hint_min_score a "closest I found" is noise.
+# No score decides a play (M61-step2): music_resolve.exact_match does.
 
 
 async def _ma_search(text: str, media_types: list[str], limit: int) -> dict | None:
@@ -2546,19 +2561,22 @@ async def _library_items(media_type: str) -> dict | None:
 async def _resolve_named(nq: "music_resolve.Query", media_type: str | None,
                          also: list["music_resolve.Query"] | None = None,
                          ranked: list | None = None,
-                         ) -> tuple["music_resolve.Candidate | None", "music_resolve.Candidate | None"]:
-    """(winner to play, best guess) — winner is None below resolver.play_min_score;
-    both are None when MA can't be searched or found nothing, the cases the
-    caller plays the text literally. `ranked`, when given, is filled with
-    every candidate scored, best first (M43's candidate answer)."""
+                         ) -> tuple["music_resolve.Candidate | None", "music_resolve.Candidate | None", bool]:
+    """(exact match to play, top ranked candidate, searched). The match is
+    None unless the model's query names exactly one item
+    (music_resolve.exact_match, M61-step2); both are None when nothing was
+    found; searched is False when Music Assistant answered no search.
+    `ranked`, when given, is filled with every candidate scored, best first
+    (the candidate answer)."""
     with telemetry.span("music.resolve", **{"music.media_type": media_type}) as sp:
-        winner, best, stage, n, order = await _resolve_named_inner(nq, media_type, also)
+        winner, best, stage, n, order, searched = await _resolve_named_inner(nq, media_type, also)
         if ranked is not None:
             ranked.extend(order)
         sp.set(**{"music.stage": stage, "music.candidates": n,
                   "music.best_score": round(best.score, 3) if best else None,
-                  "music.outcome": "winner" if winner else ("below_threshold" if best else "nothing")})
-        return winner, best
+                  "music.outcome": ("unreachable" if not searched else "exact" if winner
+                                    else "candidates" if best else "nothing")})
+        return winner, best, searched
 
 
 async def _resolve_named_inner(nq, media_type, also):
@@ -2567,13 +2585,14 @@ async def _resolve_named_inner(nq, media_type, also):
         library_scored=_LIBRARY_SCORED, all_types=RESOLVE_TYPES,
         search_limit=RESOLVE_SEARCH_LIMIT, artist_limit=RESOLVE_ARTIST_LIMIT)
     if not r.searched:
-        return None, None, 1, 0, []
+        return None, None, 1, 0, [], False
     best, winner = r.best, r.winner
     logger.info("music resolve %r [%s] stage %d, %d candidates -> %s",
                 telemetry.text(nq.text, 120), media_type, r.stage, r.n,
-                f"{best.media_type} {best.name!r} by {best.artist!r} {best.uri} ({best.score:.2f})"
-                + ("" if winner else " BELOW THRESHOLD") if best else "nothing")
-    return winner, best, r.stage, r.n, r.ranked
+                (f"EXACT {winner.media_type} {winner.name!r} by {winner.artist!r} {winner.uri}" if winner else
+                 f"not exact; top {best.media_type} {best.name!r} by {best.artist!r} {best.uri} ({best.score:.2f})"
+                 if best else "nothing"))
+    return winner, best, r.stage, r.n, r.ranked, True
 
 
 # ── Household taste: the told half (MUSIC_TASTE_AGENT_PLAN step 3) ───────────
@@ -2754,14 +2773,18 @@ MA_STATION_LOOKUP_TIMEOUT_S = 10
 
 
 async def _pandora_station(query: str) -> dict | None:
-    """The Pandora station MA will play for a radio request, or None.
+    """The Pandora station MA names exactly for a radio request, or None.
 
-    Asks MA's own name resolution — the call HA's play_media makes — so the
-    answer is the item MA would pick. A `seed:` item is a station the account
-    does not have: the provider creates it on the first play, and that play
-    cannot start unless the create succeeded, so a verified play of it is a
-    created station. Any MA failure falls back to the plain play by name,
-    without the station sentence. Returns {"name", "uri", "created"}.
+    Asks MA's own name resolution — the call HA's play_media makes. MA
+    answers a library item whose name equals the query, else its first
+    global search hit; only an answer whose name equals the query under the
+    radio rule (music_resolve.radio_key: "Nujabes" is "Nujabes Radio") is
+    kept (work item M61-step2: the search hit was a fuzzy play with no
+    score). A `seed:` item is a station the account does not have: the
+    provider creates it on the first play, and that play cannot start
+    unless the create succeeded, so a verified play of it is a created
+    station. None (an MA failure, no item, not Pandora, not exact) leaves
+    the request to the resolver. Returns {"name", "uri", "created"}.
     """
     with telemetry.span("music.pandora_station") as sp:
         try:
@@ -2777,6 +2800,11 @@ async def _pandora_station(query: str) -> dict | None:
         domains = {item.get("provider")} | {m.get("provider_domain") for m in item.get("provider_mappings") or []}
         if "pandora" not in domains:
             sp.set(outcome="not_pandora")
+            return None
+        if music_resolve.radio_key(item.get("name")) != music_resolve.radio_key(query):
+            logger.info("station lookup for %r answered %r: not exact, left to the resolver",
+                        telemetry.text(query, 120), telemetry.text(item.get("name"), 120))
+            sp.set(outcome="not_exact")
             return None
         created = str(item.get("item_id", "")).startswith(PANDORA_SEED_PREFIX)
         sp.set(outcome="created" if created else "owned")

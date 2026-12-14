@@ -173,6 +173,18 @@ Rules (`docs/sprint/M62-criteria.md`, rulings R2, R7 to R10):
   its result reaches the coordinator only through the note; a call after
   `escalate` never runs. A hand-back on the coordinator's last tool round
   leaves only its forced synthesis round.
+- **A hand-back by code** (work item M61-step2). One tool result ends a
+  delegated run as a hand-back without the model calling `escalate`:
+  home's `play_music` on a play that is not an exact match
+  (`ToolResult.handback`). When the run was offered the hand-back,
+  `run_stream` ends it at once, with no model round, and the coordinator
+  gets the same result as above with a code-written note naming the ask
+  and the closest items; it then picks again (expected: `ask_music`, whose
+  candidate round chooses among them). Not offered, the result's own text
+  (the not-found) is the terminal answer. Event `handback_by_code`, span
+  attribute `kronk.handback.by_code` on home's agent span; the
+  coordinator's `kronk.handback.*` attributes are as for any hand-back
+  (`docs/features/voice-music-control.md`, "Exact plays only").
 - **Code-written endings name the ask.** When the coordinator gives no
   answer after a hand-back (an empty reply, an empty or scrubbed forced
   synthesis), the reply is `HANDBACK_NO_ANSWER_TEXT` (spoken form

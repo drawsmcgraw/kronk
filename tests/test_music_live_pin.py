@@ -1,5 +1,7 @@
 """Pin of today's live /music behaviour for every play_music corpus row
-(sprint M11, criterion 22).
+(sprint M11, criterion 22). Regenerated in work item M61-step2, a
+deliberate change: only an exact match plays (music_resolve.exact_match),
+the station lookup keeps only an exact name, and nothing plays by name.
 
 M11 builds a second music path beside the live one and shares the resolver
 with it. The live path must not change: not the reading, not the provider
@@ -82,14 +84,32 @@ class _EmptyMA:
         return [] if command.endswith("library_items") else ({} if command == "music/search" else None)
 
 
-@pytest.mark.parametrize("fail", [False, True], ids=["no-candidates", "ma-unreachable"])
-def test_literal_fallback_unchanged(fail, tmp_path):
-    """The live path still passes the words to Music Assistant when search
-    finds no candidate or MA cannot be searched (main.py, the literal-play
-    fallback). M11 removes it only from the new path."""
-    with snapmod.offline_env(SNAP, tmp_path, ma=_EmptyMA(fail)):
+def test_no_candidate_is_an_honest_not_found(tmp_path):
+    """Work item M61-step2, scope 3: a name search finds nothing, so nothing
+    plays. Before, the words went to Music Assistant literally and it
+    played its own top hit."""
+    with snapmod.offline_env(SNAP, tmp_path, ma=_EmptyMA(False)):
         r = TestClient(ts.app).post("/music", json={"query": "Zorblax Fnordwave", "media_type": "album"})
+    assert r.status_code == 502, r.text
+    assert r.json()["detail"] == "I couldn't find an album called Zorblax Fnordwave in Music Assistant."
+
+
+def test_ma_unreachable_is_a_specific_failure(tmp_path):
+    """Scope 3: no search answered is said as such (tenet 7), not a play by
+    name."""
+    with snapmod.offline_env(SNAP, tmp_path, ma=_EmptyMA(True)):
+        r = TestClient(ts.app).post("/music", json={"query": "Zorblax Fnordwave", "media_type": "album"})
+    assert r.status_code == 503, r.text
+    assert r.json()["detail"] == ts.MA_SEARCH_FAILED_SENTENCE
+
+
+def test_a_link_still_plays_by_its_uri(tmp_path):
+    """Scope 3: the literal play is for links and URIs only. No search."""
+    ma = _EmptyMA(False)
+    with snapmod.offline_env(SNAP, tmp_path, ma=ma):
+        r = TestClient(ts.app).post("/music", json={
+            "query": "https://music.youtube.com/playlist?list=PLabc123"})
     assert r.status_code == 200, r.text
-    assert r.json()["would_play"] == {"media_id": "Zorblax Fnordwave", "media_type": "album", "enqueue": "replace"}
-    assert r.json()["detail"] == ("Dry run: would play the album Zorblax Fnordwave on the Office speaker. "
-                                  "Nothing was sent to the speaker.")
+    assert r.json()["would_play"] == {"media_id": "ytmusic://playlist/PLabc123", "media_type": "playlist",
+                                      "enqueue": "replace"}
+    assert not [c for c, _ in ma.calls if c == "music/search"]

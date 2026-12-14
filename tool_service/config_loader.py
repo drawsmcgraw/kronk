@@ -140,15 +140,15 @@ class TypeBonus(_Strict):
 
 
 class Resolver(_Strict):
-    """music_resolve.score() and main._resolve(): how a named request is
-    matched against Music Assistant's search results."""
-    play_min_score: float = Field(0.75, **_SCORE)
-    coverage_min: float = Field(0.80, **_SCORE)
+    """music_resolve.score(): how Music Assistant's search results are
+    ranked for a named request. No score decides a play (work item
+    M61-step2: music_resolve.exact_match does); play_min_score,
+    coverage_min and candidate_min_score were retired then, and a file that
+    still sets one is refused."""
     provider_bonus: float = Field(0.05, **_BONUS)
     library_bonus: float = Field(0.03, **_BONUS)
     type_bonus: TypeBonus = Field(default_factory=TypeBonus)
     hint_min_score: float = Field(0.5, **_SCORE)
-    candidate_min_score: float = Field(0.70, **_SCORE)
 
 
 MediaType = Literal["artist", "album", "track", "playlist", "radio"]

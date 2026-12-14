@@ -27,22 +27,15 @@ verify:
   # second. Rollback: poll_s: 1 here and a reload. More than 0, at most 2.
   poll_s: 0.25
 
-# Matching a named request ("Destiny Waving by Ulrich Schnauss") against
+# Ranking a named request ("Destiny Waving by Ulrich Schnauss") against
 # Music Assistant's search results: music_resolve.score() gives every
-# candidate a score, roughly 0 to 1, and the best one plays if it clears
-# play_min_score. Tuned on the logged misses in tests/test_music_resolve.py:
-# run that file after any change here. Scores and thresholds 0 to 1;
-# bonuses 0 to 0.2.
+# candidate a score, roughly 0 to 1, for their order. No score decides a
+# play (work item M61-step2): only an exact match plays at once, and
+# anything else goes to the music agent as ranked candidates, at most 8,
+# with no score floor (docs/features/voice-music-control.md). Tuned on the
+# logged misses in tests/test_music_resolve.py: run that file after any
+# change here. Scores 0 to 1; bonuses 0 to 0.2.
 resolver:
-  # Below this a match is a guess, not a resolution: nothing plays and the
-  # answer says what was not found. Every real target scores at least 0.82;
-  # gibberish stays under 0.4.
-  play_min_score: 0.75
-  # With no artist named, a near match must cover every word of the
-  # request this well (worst word's best match), or it is held under
-  # play_min_score. 0.80, not 0.85: one misheard vowel in a six-letter word
-  # is 0.83 ("Hotel Costas", 2026-11-08).
-  coverage_min: 0.80
   # Added when the request named the candidate's provider ("on YouTube Music").
   provider_bonus: 0.05
   # Added when the candidate is in the household's library, so a near-tie
@@ -61,15 +54,9 @@ resolver:
     track: 0.0
     # A radio station.
     radio: 0.0
-  # A miss names "the closest I found" only when that candidate scores at
-  # least this; below it the guess is noise.
+  # A not-found names "the closest I found" only when that candidate scores
+  # at least this; below it the guess is noise. It decides nothing else.
   hint_min_score: 0.5
-  # The music agent's candidate round (work item M43) offers only candidates
-  # scoring at least this, never below hint_min_score; with none, the answer
-  # is the "I couldn't find ..." above. In M43's first test the three right
-  # picks scored 0.74 and the five wrong ones 0.50 to 0.66
-  # (docs/sprint/M43-fix1.md).
-  candidate_min_score: 0.70
 
 # Reading a spoken sentence (music_resolve.parse_sentence, built for M11's
 # decision path, retired in M61). /music reads a sentence with it only for

@@ -322,7 +322,7 @@
      "sort": "desc"
     }
    },
-   "description": "winner / below_threshold / nothing"
+   "description": "exact / candidates / nothing / unreachable (winner / below_threshold before M61-step2)"
   },
   {
    "id": 7,

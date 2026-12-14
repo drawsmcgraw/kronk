@@ -310,12 +310,18 @@ def word_coverage(q: str | None, c: Candidate) -> float:
     return min(max(_ratio(w, p) for p in pool) for w in words)
 
 
-# With no artist to confirm it, a near match must cover every word
-# (music.yaml resolver.coverage_min): "Destiny Waving" alone scored 0.92
-# against "Destiny Wave" by a stranger ("waving"→"wave" 0.60 per word);
-# "Destiny Waiving" covers it at 0.92. 0.80, not 0.85: one misheard vowel
-# in a six-letter word is 0.83 ("costas"→"costes", the "Hotel Costas"
-# playlist miss, 2026-11-08).
+# Ranking only (work item M61-step2): with no artist to confirm it, a near
+# match that does not cover every word of the request is held at
+# COVERAGE_CAP, under the candidates that do. "Destiny Waving" alone scored
+# 0.92 against "Destiny Wave" by a stranger ("waving"→"wave" 0.60 per
+# word); "Destiny Waiving" covers it at 0.92. 0.80, not 0.85: one misheard
+# vowel in a six-letter word is 0.83 ("costas"→"costes", the "Hotel Costas"
+# playlist miss, 2026-11-08). Until M61-step2 these were music.yaml's
+# resolver.coverage_min and play_min_score (0.75, the cap 0.01 under it),
+# and a score decided a play; now no score does (exact_match), and the
+# values stay here so the ranking does not move.
+COVERAGE_MIN = 0.80
+COVERAGE_CAP = 0.74
 
 
 def score(c: Candidate, q: Query) -> float:
@@ -344,8 +350,8 @@ def score(c: Candidate, q: Query) -> float:
         s += p.provider_bonus
     if c.in_library:
         s += p.library_bonus
-    if not q.artist and fold(full) != fold(c.name) and word_coverage(full, c) < p.coverage_min:
-        s = min(s, p.play_min_score - 0.01)     # after the bonuses, so none can lift it back
+    if not q.artist and fold(full) != fold(c.name) and word_coverage(full, c) < COVERAGE_MIN:
+        s = min(s, COVERAGE_CAP)                # after the bonuses, so none can lift it back
     return s
 
 
@@ -361,10 +367,98 @@ def rank(cands: list[Candidate], q: Query, media_type: str | None = None,
     return sorted(pool, key=lambda c: c.score, reverse=True)
 
 
-# Below music.yaml resolver.play_min_score a match is a guess, not a
-# resolution. Tuned on the logged misses (tests/test_music_resolve.py):
-# every real target scores ≥ 0.82, gibberish ("zzqx florbent nonexistent")
-# stays under 0.4.
+# ── the exact rule (work item M61-step2) ────────────────────────────────────
+# Code plays only an exact match; everything else goes to the music agent
+# as ranked candidates (docs/sprint/M61-step2-criteria.md, scope 1; M61
+# ruling 2.1). A request is exact when, after folding and merging one item
+# across providers (same name, artist and type), exactly one item matches
+# the name, and the artist and the type when the call gives them. Before,
+# the top score played when it cleared 0.75: 11 of 47 production plays
+# failed on that threshold, both ways (a title taken with the artist or
+# type word ignored; a near miss dropped before the model saw it).
+
+# Pandora names owned stations "<seed> Radio"; the model sends "Nujabes"
+# with type radio, a user says "Nujabes station". One trailing word goes.
+_RADIO_SUFFIX_RE = re.compile(r"\s+(?:radio station|radio|station)$")
+
+
+def radio_key(s: str | None) -> str:
+    """fold() with one trailing "radio", "station" or "radio station" off."""
+    return _RADIO_SUFFIX_RE.sub("", fold(s))
+
+
+def _name_key(name: str | None, media_type: str | None) -> str:
+    return radio_key(name) if media_type == "radio" else fold(name)
+
+
+def _credits(c: Candidate) -> set[str]:
+    return {fold(a) for a in c.artists} | ({fold(c.artist)} if c.artist else set())
+
+
+def _merge_key(c: Candidate) -> tuple:
+    return (c.media_type, fold(c.name), tuple(sorted(fold(a) for a in c.artists)))
+
+
+def merged(cands: list[Candidate], provider: str | None = None) -> list[Candidate]:
+    """One copy per item: the same name, artist and type across providers
+    (and within one) is one item. The copy kept is the one on the provider
+    the user named, else the household's library copy, else the best
+    ranked (the order given)."""
+    groups: dict[tuple, list[Candidate]] = {}
+    for c in cands:
+        groups.setdefault(_merge_key(c), []).append(c)
+    out = []
+    for group in groups.values():
+        out.append(min(enumerate(group), key=lambda ic: (
+            not (provider and provider in ic[1].providers), not ic[1].in_library, ic[0]))[1])
+    return out
+
+
+def _readings(q: Query, media_type: str | None) -> list[tuple[str, str | None, str | None]]:
+    """(name, artist, type) readings of the model's query. M43 F7: an artist
+    equal to the query with no type given is the artist. A title with " by "
+    in it ("Stand by Me") is also read whole, with no artist."""
+    out = []
+    for x in (q, q.digits()):
+        if x is None:
+            continue
+        if x.artist and x.name:
+            if not media_type and fold(x.artist) == fold(x.name):
+                out.append((x.name, None, "artist"))
+                continue
+            out.append((x.name, x.artist, media_type))
+        out.append((x.text, None, media_type))
+    return list(dict.fromkeys(out))
+
+
+def exact_matches(cands: list[Candidate], q: Query, media_type: str | None) -> list[Candidate]:
+    """Every merged item that matches one reading of the model's query:
+    the name equal after folding (radio: radio_key), the artist one of the
+    credited when given (not for radio and playlists, which have owners, not
+    artists; not for an artist, which is its own name), the type equal when
+    given; a playlist on the provider the user named, when one was named."""
+    hits = []
+    for c in merged(cands, q.provider):
+        for name, artist, mt in _readings(q, media_type):
+            if mt and c.media_type != mt:
+                continue
+            if _name_key(c.name, c.media_type) != _name_key(name, c.media_type):
+                continue
+            if artist and c.media_type not in ("radio", "playlist", "artist") and fold(artist) not in _credits(c):
+                continue
+            if c.media_type == "playlist" and q.provider and q.provider not in c.providers:
+                continue
+            hits.append(c)
+            break
+    return hits
+
+
+def exact_match(cands: list[Candidate], q: Query, media_type: str | None) -> "Candidate | None":
+    """The one item the query names exactly, or None (none, or two or more
+    distinct items: the model decides between them). `said` is never
+    passed here: the user's own words add candidates, never veto."""
+    hits = exact_matches(cands, q, media_type)
+    return hits[0] if len(hits) == 1 else None
 
 
 # ── resolving a named request (search, score, choose) ───────────────────────
@@ -374,8 +468,8 @@ def rank(cands: list[Candidate], q: Query, media_type: str | None = None,
 
 @dataclass
 class Resolution:
-    winner: "Candidate | None"        # what to play, or None
-    best: "Candidate | None"          # the top score, strong or not
+    winner: "Candidate | None"        # the exact match to play, or None
+    best: "Candidate | None"          # the top ranked candidate
     stage: int                        # 2 when "X by Y" also listed Y's works
     n: int                            # candidates scored
     ranked: list = field(default_factory=list)
@@ -385,8 +479,11 @@ class Resolution:
 async def resolve_named(nq: Query, media_type: str | None, also: list[Query] | None = None, *,
                         search_each, library_items, library_scored, all_types: list[str],
                         search_limit: int, artist_limit: int) -> Resolution:
-    """Search, score, choose: the top score plays when it clears
-    resolver.play_min_score."""
+    """Search, rank, and the exact rule: the winner is the one item the
+    model's query names exactly (exact_match), else None, with every
+    candidate ranked for the music agent (M61-step2). `also` (the name cut
+    from the user's sentence) adds searches and candidates, never a
+    winner."""
     types = [media_type] if media_type in all_types + ["radio"] else all_types
     variants = [nq.text] + ([nq.name] if nq.artist and nq.name and nq.name != nq.text else [])
     also = also or []
@@ -406,14 +503,17 @@ async def resolve_named(nq: Query, media_type: str | None, also: list[Query] | N
     typed = media_type if media_type in types else None
     ranked = rank(list(cands.values()), nq, typed, also)
     stage = 1
-    if nq.artist and (not ranked or ranked[0].score < policy().play_min_score):
+    winner = exact_match(ranked, nq, typed)
+    if nq.artist and winner is None:
+        # "X by Y" with no exact X by Y: Y's albums and tracks, where a
+        # misspelled title usually is.
         stage = 2
         works = [t for t in types if t in ("album", "track")] or ["album", "track"]
         for c in candidates_from_search(await search_each(nq.artist, works, artist_limit)):
             cands.setdefault(c.uri, c)
         ranked = rank(list(cands.values()), nq, typed, also)
+        winner = exact_match(ranked, nq, typed)
     best = ranked[0] if ranked else None
-    winner = best if best and best.score >= policy().play_min_score else None
     return Resolution(winner, best, stage, len(cands), ranked)
 
 

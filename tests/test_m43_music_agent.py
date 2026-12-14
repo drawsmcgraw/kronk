@@ -22,6 +22,10 @@ Covers, offline (no socket: a stubbed model and tool_service):
     on /music only (F2), home's play_music without the candidate round
     (F3), and a pick inheriting the search's player and shuffle (F4);
   - fix round 2: an artist the query already names is not appended (F7).
+Work item M61-step2 changed what these pin: nothing plays on a score, only
+an exact match; the candidate floor is gone and up to 8 are offered; a
+second search per turn is allowed (the third ends it) and the music budget
+is 4; home asks for candidates too, to name them when it hands back.
 music_stages.py's bp_trigger and planned/other split (ruling 9) are in
 tests/test_m42_music_measurement.py, beside the rest of that script's tests.
 """
@@ -129,7 +133,8 @@ def _run(agent, model, service, delegated=False, allow_escalation=False):
         with patch("agents.llm.stream", new=model), patch("tools.httpx.AsyncClient", new=service), \
              patch("agents.metrics.record"), patch("agents.weather_context", new=AsyncMock(return_value=None)):
             if delegated:
-                return await agents.run_delegated(agent, "play the song spirit on the water by bob dylan", [])
+                return await agents.run_delegated(agent, "play the song spirit on the water by bob dylan", [],
+                                                  allow_escalation=allow_escalation)
             return [ev async for ev in agents.run_stream(agent, "play the song spirit on the water by bob dylan",
                                                          [], allow_escalation=allow_escalation)]
     return asyncio.run(go())
@@ -150,12 +155,15 @@ def test_music_agent_shape():
     assert MUSIC.tool_names == ["play_music"] and MUSIC.terminal_tools == frozenset({"play_music"})
     assert MUSIC.tools_required is True and MUSIC.no_answer == "I didn't catch what to play."
     assert MUSIC.model == agents.AGENTS["home"].model                 # COORDINATOR_MODEL
-    # 3 since M56: a refusal round and a candidate round both fit (was 2).
-    assert MUSIC.max_rounds == 3 == config_loader.current().tuning.agent_loop.max_rounds.for_agent("music")
+    # 3 since M56: a refusal round and a candidate round both fit (was 2);
+    # 4 since M61-step2: a second search after the first list.
+    assert MUSIC.max_rounds == 4 == config_loader.current().tuning.agent_loop.max_rounds.for_agent("music")
     home = agents.AGENTS["home"]
     # Fix round 1, F3: home plays again (terminal), with no candidate round.
     assert "play_music" in home.tool_names and "play_music" in home.terminal_tools
-    assert "playing music" in home.description
+    # M61-step2: playing music is the music agent's in the menu; home keeps
+    # the controls and plays exact names only.
+    assert "playing music" not in home.description and "controlling music playback" in home.description
     # artist_check (M58) is the other agent that never speaks model text.
     assert all(not a.tools_required and not a.no_answer for n, a in agents.AGENTS.items()
                if n not in ("music", "artist_check"))
@@ -280,7 +288,7 @@ def test_candidates_go_back_to_the_model_and_a_pick_plays():
     ev = _run(MUSIC, model, svc)
     first, second = svc.posts
     assert first[1]["query"] == "Spirit on the Water" and first[1]["artist"] == "Bob Dylan"   # " by" stripped
-    assert first[1]["candidates"] == 5 and "pick" not in first[1]
+    assert first[1]["candidates"] == tools.MAX_CANDIDATES == 8 and "pick" not in first[1]
     tool_msg = model.calls[1]["messages"][-1]
     assert tool_msg["role"] == "tool" and tool_msg["content"].startswith("[Music candidates:")
     assert "1. track Spirit on the Water by Bob Dylan (ytmusic)" in tool_msg["content"]
@@ -305,11 +313,47 @@ def test_a_pick_with_no_list_in_the_turn_is_refused():
     assert _spoken(ev) == "I couldn't tell which one you meant." and svc.posts == []
 
 
-def test_a_second_undecided_search_ends_the_turn():
+def test_a_second_search_gets_the_last_list_and_a_third_ends_the_turn(caplog):
+    """M61-step2, scope 4: two undecided searches a turn; the third ends on
+    the code sentence."""
+    caplog.set_level(logging.INFO, logger="kronk.events")
     model = Model([_call("play_music", {"query": "Spirit on the Water"})],
-                  [_call("play_music", {"query": "Spirit of the Water", "artist": "Dylan"}, cid="c2")])
-    ev = _run(MUSIC, model, ToolService(UNDECIDED, UNDECIDED))
-    assert _spoken(ev) == COULDNT and len(model.calls) == 2
+                  [_call("play_music", {"query": "Spirit of the Water", "artist": "Dylan"}, cid="c2")],
+                  [_call("play_music", {"query": "Spirits on the Water", "artist": "Dylan"}, cid="c3")])
+    svc = ToolService(UNDECIDED, UNDECIDED, UNDECIDED)
+    ev = _run(MUSIC, model, svc)
+    assert _spoken(ev) == COULDNT and len(model.calls) == 3 and len(svc.posts) == 3
+    first = model.calls[1]["messages"][-1]["content"]
+    second = model.calls[2]["messages"][-1]["content"]
+    assert first.startswith(tools.CANDIDATES_FIRST_TEXT) and "call play_music once more" in first
+    assert second.startswith(tools.CANDIDATES_LAST_TEXT) and "once more" not in second
+    [e] = _events(caplog, "music_search_refused")
+    assert e["searches"] == 3
+
+
+OTHER_LIST = (200, {"status": "undecided", "player": "Kitchen", "candidates": [THUNDER, SPIRIT],
+                    "not_found": NOT_FOUND})
+
+
+def test_a_pick_maps_through_the_latest_list():
+    model = Model([_call("play_music", {"query": "Spirit on the Water"})],
+                  [_call("play_music", {"query": "Thunder on the Mountain"}, cid="c2")],
+                  [_call("play_music", {"query": "Thunder on the Mountain", "pick": 1}, cid="c3")])
+    svc = ToolService(UNDECIDED, OTHER_LIST, PLAYED)
+    ev = _run(MUSIC, model, svc)
+    assert svc.posts[2][1]["pick"]["uri"] == THUNDER["uri"] and _spoken(ev).startswith("Dry run")
+
+
+def test_a_pick_out_of_the_latest_list_is_refused(caplog):
+    """The first list had three; the latest has two: pick 3 is refused."""
+    caplog.set_level(logging.INFO, logger="kronk.events")
+    model = Model([_call("play_music", {"query": "Spirit on the Water"})],
+                  [_call("play_music", {"query": "Thunder on the Mountain"}, cid="c2")],
+                  [_call("play_music", {"query": "Thunder on the Mountain", "pick": 3}, cid="c3")])
+    svc = ToolService(UNDECIDED, OTHER_LIST)
+    ev = _run(MUSIC, model, svc)
+    assert _spoken(ev).startswith("I couldn't tell which one you meant.") and len(svc.posts) == 2
+    assert _events(caplog, "music_pick_refused")
 
 
 def test_a_repeated_call_after_candidates_ends_on_the_closest(caplog):
@@ -332,9 +376,10 @@ def test_an_exhausted_budget_ends_on_the_sentence_with_no_forced_synthesis(caplo
     caplog.set_level(logging.INFO, logger="kronk.events")
     model = Model([_call("play_music", {"query": "Spirit on the Water"})],
                   [_call("control_music", {"action": "pause"}, cid="c2")],     # not offered: rejected
-                  [_call("control_music", {"action": "pause"}, cid="c3")])     # the budget is 3 since M56
+                  [_call("control_music", {"action": "pause"}, cid="c3")],
+                  [_call("control_music", {"action": "pause"}, cid="c4")])     # the budget is 4 since M61-step2
     ev = _run(MUSIC, model, ToolService(UNDECIDED))
-    assert _spoken(ev) == COULDNT and len(model.calls) == 3           # no fourth, tool-less call
+    assert _spoken(ev) == COULDNT and len(model.calls) == 4           # no fifth, tool-less call
     assert [e["cause"] for e in _events(caplog, "music_no_tool_call")] == ["budget_exhausted"]
 
 
@@ -347,10 +392,11 @@ def test_parallel_calls_search_then_pick_in_one_round_plays_the_pick():
     assert len(model.calls) == 1
 
 
-def test_parallel_calls_two_undecided_searches_end_the_turn():
+def test_parallel_calls_three_undecided_searches_end_the_turn():
     model = Model([_call("play_music", {"query": "Spirit on the Water"}),
-                   _call("play_music", {"query": "Spirit on the Water", "artist": "Bob Dylan"}, cid="c2")])
-    ev = _run(MUSIC, model, ToolService(UNDECIDED, UNDECIDED))
+                   _call("play_music", {"query": "Spirit on the Water", "artist": "Bob Dylan"}, cid="c2"),
+                   _call("play_music", {"query": "Spirits on the Water", "artist": "Bob Dylan"}, cid="c3")])
+    ev = _run(MUSIC, model, ToolService(UNDECIDED, UNDECIDED, UNDECIDED))
     assert _spoken(ev) == COULDNT and len(model.calls) == 1
 
 
@@ -380,9 +426,11 @@ def test_undecided_sentence_shapes():
     assert agents._terminal_speech(f"[Music undecided: {COULDNT}]", "friendly", tool="play_music") == COULDNT
 
 
-def test_outside_an_agent_run_play_music_is_as_before():
-    """Direct dispatch (music_another) and any call without a Turn: no
-    candidates asked for, a pick argument ignored."""
+def test_outside_an_agent_run_play_music_offers_no_candidate_round():
+    """Direct dispatch (music_another) and any call without a Turn (home):
+    a pick argument ignored, never a candidate round. Since M61-step2 the
+    candidates are asked for, to name them: the result is a failure with a
+    hand-back note, which only a delegated run offered the hand-back uses."""
     svc = ToolService(PLAYED)
     with patch("tools.httpx.AsyncClient", new=svc):
         asyncio.run(tools.execute("play_music", {"query": "another", "kind": "another"}))
@@ -390,8 +438,10 @@ def test_outside_an_agent_run_play_music_is_as_before():
     svc = ToolService(UNDECIDED)
     with patch("tools.httpx.AsyncClient", new=svc):
         out = asyncio.run(tools.execute("play_music", {"query": "x", "pick": 1}))
-    assert "pick" not in svc.posts[0][1] and "candidates" not in svc.posts[0][1]
-    assert out.continue_turn is False
+    assert "pick" not in svc.posts[0][1] and svc.posts[0][1]["candidates"] == tools.MAX_CANDIDATES
+    assert out.continue_turn is False and out.failed is True
+    assert out.text.startswith(f"[Could not play music: {NOT_FOUND}]")
+    assert out.handback.startswith('No exact match for the play "x"; ')
 
 
 def test_another_in_an_agent_run_asks_for_no_candidates():
@@ -413,16 +463,14 @@ DYLAN = {"tracks": [
      "artists": [{"name": "Norman Greenbaum"}], "provider_mappings": [{"provider_domain": "ytmusic"}]}]}
 
 
-def test_music_candidates_below_play_min_score(search_env):
-    search_env.search = {"Spirits in the Water": DYLAN}       # both score 0.74: under 0.75, over 0.5
+def test_music_candidates_when_nothing_is_exact(search_env):
+    search_env.search = {"Spirits in the Water": DYLAN}       # both score 0.74: played on score before M61-step2
     r = TestClient(ts.app).post("/music", json={"query": "Spirits in the Water", "media_type": "track",
-                                                "candidates": 5})
+                                                "candidates": 8})
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["status"] == "undecided" and search_env.calls == []          # nothing played
-    floor = ts.music_resolve.policy().hint_min_score
-    assert body["candidates"] and len(body["candidates"]) <= 5
-    assert all(c["score"] >= floor for c in body["candidates"])
+    assert [c["uri"] for c in body["candidates"]] == ["ytmusic://track/S1", "ytmusic://track/S2"]   # no floor
     assert body["candidates"][0]["uri"] == "ytmusic://track/S1"
     assert set(body["candidates"][0]) == {"name", "artist", "media_type", "uri", "providers", "score"}
 
@@ -433,12 +481,18 @@ def test_music_without_candidates_answers_as_before(search_env):
     assert r.status_code == 502 and r.json()["detail"].startswith("I couldn't find a track called")
 
 
-def test_music_candidates_below_the_hint_floor_is_not_found(search_env):
+def test_music_candidates_have_no_floor(search_env):
+    """M61-step2, scope 1: a candidate far under any old floor is still
+    offered; with none found the answer is the not-found, nothing played."""
     search_env.search = {"zzqx": {"albums": [_album("Totally Different", ["Nobody"], "ytmusic://album/Z")]}}
-    r = TestClient(ts.app).post("/music", json={"query": "zzqx", "media_type": "album", "candidates": 5})
-    assert r.status_code in (502, 200)
-    if r.status_code == 200:                       # a literal play when the resolver found nothing at all
-        assert r.json().get("status") != "undecided"
+    r = TestClient(ts.app).post("/music", json={"query": "zzqx", "media_type": "album", "candidates": 8})
+    assert r.status_code == 200 and r.json()["status"] == "undecided", r.text
+    [c] = r.json()["candidates"]
+    assert c["uri"] == "ytmusic://album/Z" and c["score"] < 0.45
+    search_env.search = {}
+    r = TestClient(ts.app).post("/music", json={"query": "zzqx", "media_type": "album", "candidates": 8})
+    assert r.status_code == 502 and search_env.calls == []
+    assert r.json()["detail"] == "I couldn't find an album called zzqx in Music Assistant."
 
 
 def test_music_pick_plays_the_uri_with_no_search(search_env):
@@ -487,11 +541,10 @@ def live_copy(tmp_path):
     shutil.copytree(REPO / "config", d)
     (d / "prompts" / "music.md").unlink()
     t = d / "tuning.yaml"
-    t.write_text(t.read_text().replace("    # The music agent: one play_music call, one more when the search\n"
-                                       "    # answered with numbered candidates (M43), and one more when the player\n"
-                                       "    # was not on the house's speaker list (M56). A refusal comes first (the\n"
-                                       "    # player is checked before any search), then a candidate round.\n"
-                                       "    music: 3\n", ""))
+    t.write_text(t.read_text().replace("    # The music agent: a play_music search, a second search after a\n"
+                                       "    # numbered candidate list (M61-step2), a pick from the list (M43), and\n"
+                                       "    # one more when the player was not on the house's speaker list (M56).\n"
+                                       "    music: 4\n", ""))
     assert "\n    music:" not in t.read_text()
     return d
 
@@ -583,23 +636,32 @@ STATIONS = {"radio": [{"name": n, "uri": f"library://radio/{i}", "media_type": "
                                              "Weezer Radio", "Thievery Corporation Radio"])]}
 
 
-@pytest.mark.parametrize("asked,offered", [
-    ("Mushroom Jazz radio", []),                              # wrong pick live: Nujabes Radio
-    ("zzqx florbent radio station", []),                      # wrong: Orbital Radio for nonsense
-    ("Late evening from Radio", []),                          # wrong: Weezer Radio
-    ("Orbital Radio Station", ["Orbital Radio"]),             # right
-    ("Clay Thief Recreperation Radio", ["Thievery Corporation Radio"]),   # right
+# M61-step2 removed the candidate floor these rows set (F1): the model sees
+# every station and picks or picks 0; the exact radio rule plays the one
+# exact row with no round.
+@pytest.mark.parametrize("asked,exact,first", [
+    ("Mushroom Jazz radio", None, None),                      # wrong pick live: Nujabes Radio
+    ("zzqx florbent radio station", None, None),              # wrong: Orbital Radio for nonsense
+    ("Late evening from Radio", None, None),                  # wrong: Weezer Radio
+    ("Orbital Radio Station", "Orbital Radio", "Orbital Radio"),
+    ("Clay Thief Recreperation Radio", None, "Thievery Corporation Radio"),
 ])
-def test_the_candidate_floor_offers_the_right_rounds_only(asked, offered):
+def test_every_station_is_offered_and_only_the_exact_one_plays(asked, exact, first):
     mr = ts.music_resolve
-    ranked = mr.rank(mr.candidates_from_search(STATIONS), mr.normalize(asked), "radio")
-    assert [c["name"] for c in ts._candidates(ranked, 5)] == offered
+    q = mr.normalize(asked)
+    ranked = mr.rank(mr.candidates_from_search(STATIONS), q, "radio")
+    offered = [c["name"] for c in ts._candidates(ranked, 8)]
+    assert sorted(offered) == sorted(c["name"] for c in STATIONS["radio"])
+    if first:
+        assert offered[0] == first
+    winner = mr.exact_match(ranked, q, "radio")
+    assert (winner.name if winner else None) == exact
 
 
-def test_the_candidate_floor_is_a_resolver_field_above_the_hint_floor():
-    p = ts.music_resolve.policy()
-    assert p.candidate_min_score == 0.70 > p.hint_min_score
-    assert type(p).model_fields["candidate_min_score"].default == 0.70     # production takes the field default
+def test_the_retired_floors_are_gone_from_the_resolver_policy():
+    fields = type(ts.music_resolve.policy()).model_fields
+    assert not {"candidate_min_score", "play_min_score", "coverage_min"} & set(fields)
+    assert "hint_min_score" in fields
 
 
 def test_undecided_carries_the_502_sentence(search_env):
@@ -611,13 +673,15 @@ def test_undecided_carries_the_502_sentence(search_env):
     assert asked.json()["not_found"] == plain.json()["detail"]
 
 
-def test_below_the_candidate_floor_is_todays_502(search_env):
+def test_a_weak_match_is_offered_not_refused(search_env):
+    """Before M61-step2 this was a 502 under the candidate floor."""
     search_env.search = {"Destiny Waving": {"albums": [_album("Destiny Wave", ["Peaky Triangle"], "ytmusic://album/P")]}}
     r = TestClient(ts.app).post("/music", json={"query": "Destiny Waving", "artist": "Ulrich Schnauss",
-                                                "media_type": "album", "candidates": 5})
-    assert r.status_code == 502 and search_env.calls == []
-    assert r.json()["detail"] == ("I couldn't find an album called Destiny Waving by Ulrich Schnauss in Music "
-                                  "Assistant. The closest I found was Destiny Wave by Peaky Triangle.")
+                                                "media_type": "album", "candidates": 8})
+    assert r.status_code == 200 and search_env.calls == []
+    assert [c["uri"] for c in r.json()["candidates"]] == ["ytmusic://album/P"]
+    assert r.json()["not_found"] == ("I couldn't find an album called Destiny Waving by Ulrich Schnauss in Music "
+                                     "Assistant. The closest I found was Destiny Wave by Peaky Triangle.")
 
 
 # F2: a separate artist is searched as "X by Y" on /music.
@@ -631,12 +695,14 @@ def test_a_separate_artist_searches_title_by_artist_on_music(search_env):
     """inc-1019: with the artist passed apart only "Destiny Waving" was
     searched and a stranger's "DESTINY WAVE" won (0.86)."""
     search_env.search = dict(DESTINY)
-    with patch.object(ts.config_loader.current().music.verify, "timeout_s", 5):
-        r = TestClient(ts.app).post("/music", json={"query": "Destiny Waving", "artist": "Ulrich Schnauss",
-                                                    "media_type": "album"})
+    r = TestClient(ts.app).post("/music", json={"query": "Destiny Waving", "artist": "Ulrich Schnauss",
+                                                "media_type": "album", "candidates": 8})
     assert r.status_code == 200, r.text
-    assert r.json()["resolved"]["name"] == "Destiny Waiving"
-    assert [s[0] for s in search_env.searches] == ["Destiny Waving by Ulrich Schnauss", "Destiny Waving"]
+    # M61-step2: a misspelling is offered, first, not played
+    assert r.json()["status"] == "undecided" and r.json()["candidates"][0]["name"] == "Destiny Waiving"
+    # stage 2, the artist's works, runs too: nothing in stage 1 was exact
+    assert [s[0] for s in search_env.searches] == ["Destiny Waving by Ulrich Schnauss", "Destiny Waving",
+                                                   "Ulrich Schnauss"]
 
 
 @pytest.mark.parametrize("query,artist", [
@@ -689,7 +755,9 @@ def test_a_station_named_for_its_artist_scores_as_before_fix_1():
     now = mr.rank(cands, mr.normalize("Justin Johnson Radio", "Justin Johnson", combine_artist=True), "radio")
     before = mr.rank(mr.candidates_from_search(JJ_RADIO), mr.normalize("Justin Johnson Radio", "Justin Johnson"),
                      "radio")
-    assert now[0].score == before[0].score >= mr.policy().play_min_score
+    assert now[0].score == before[0].score >= 0.75            # the retired play floor
+    assert mr.exact_match(now, mr.normalize("Justin Johnson Radio", "Justin Johnson", combine_artist=True),
+                          "radio").uri == "library://radio/252"
 
 
 def test_a_station_named_for_its_artist_plays(search_env):
@@ -768,11 +836,12 @@ def test_home_menu_has_play_music_without_pick():
     assert tools.with_speaker_list(catalog) == music_def and catalog != music_def
 
 
-def test_home_play_music_asks_for_no_candidates_and_its_miss_is_terminal():
+def test_home_play_music_takes_no_pick_and_its_miss_is_terminal():
     model = Model([_call("play_music", {"query": "Spirit on the Water", "artist": "Bob Dylan", "pick": 1})])
     svc = ToolService((502, {"detail": NOT_FOUND}))
     ev = _run(HOME, model, svc)
-    assert svc.posts[0][1] == {"query": "Spirit on the Water", "artist": "Bob Dylan"}
+    assert svc.posts[0][1] == {"query": "Spirit on the Water", "artist": "Bob Dylan",
+                               "candidates": tools.MAX_CANDIDATES}
     assert _spoken(ev) == f"I couldn't play that. {NOT_FOUND}" and len(model.calls) == 1
 
 

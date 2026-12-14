@@ -471,9 +471,13 @@ AGENTS: dict[str, AgentConfig] = {
         name="home",
         # Plays the routing table catches pin to the music agent (M43); home
         # keeps play_music, terminal and without the candidate round, for a
-        # play the coordinator hands to ask_home (M43 fix round 1, F3).
-        description="Weather lookups, shopping list management, hot tub status, solar panel health and energy production (kWh), playing music and controlling playback (stop, pause, resume, skip, volume), and updating or upgrading the magic mirror",
-        routing_hint="weather, forecast, shopping list, hot tub, spa, solar, solar panels, inverters, play music, songs, albums, speakers, stop, pause, resume, skip, volume, updating the magic mirror",
+        # play the coordinator hands to ask_home anyway (M43 fix round 1,
+        # F3). It plays an exact match only (M61-step2): anything else, in a
+        # delegated run, is handed back to the coordinator by code
+        # (tools.ToolResult.handback). The menu text offers playback
+        # control, not playing music (M61 ruling 1.4).
+        description="Weather lookups, shopping list management, hot tub status, solar panel health and energy production (kWh), controlling music playback (stop, pause, resume, skip, volume), and updating or upgrading the magic mirror",
+        routing_hint="weather, forecast, shopping list, hot tub, spa, solar, solar panels, inverters, speakers, stop, pause, resume, skip, volume, updating the magic mirror",
         icon="🏠",
         probe="tools",
         # system prompt: config/prompts/home.md
@@ -492,7 +496,7 @@ AGENTS: dict[str, AgentConfig] = {
         icon="🎵",
         probe="tools",
         # system prompt: config/prompts/music.md
-        # round budget: config/tuning.yaml agent_loop.max_rounds.music (3)
+        # round budget: config/tuning.yaml agent_loop.max_rounds.music (4)
         tool_names=["play_music"],
         terminal_tools=frozenset({"play_music"}),
         tools_required=True,
@@ -1367,6 +1371,7 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                     emit("tool_call", agent=agent.name, tool=fn_name, args=list(fn_args.keys()))
                     tool_span = agent_span.child_span(f"tool.{fn_name}", input=fn_args)
                     delegated_terminal = False
+                    handback_note = None
                     try:
                         with tool_span.current():   # tool_service joins via traceparent
                             if fn_name.startswith("ask_"):
@@ -1402,6 +1407,7 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                                     **({"turn": turn} if fn_name in tools.TAKES_TURN and turn is not None else {}))
                                 result, failed = outcome.text, outcome.failed
                                 continue_turn = outcome.continue_turn
+                                handback_note = outcome.handback
                     except (asyncio.CancelledError, GeneratorExit):
                         tool_span.end(status_message="stopped: the request ended (deadline or client gone)")
                         raise
@@ -1419,6 +1425,20 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                     if (log := tool_log.get()) is not None:
                         log.append({"tool": fn_name, "args": fn_args, "result": result,
                                     "failed": failed})
+
+                    # A tool result that asks for a hand-back (M61-step2:
+                    # home's play_music on a play that is not exact) ends a
+                    # delegated run offered the hand-back, by code, with no
+                    # model round: run_delegated returns the note and the
+                    # coordinator picks again (M62). Anywhere else the
+                    # result's own text, the not-found, is the answer below.
+                    if handback_note and delegated and allow_escalation:
+                        emit("handback_by_code", agent=agent.name, tool=fn_name,
+                             note=telemetry.text(handback_note, 120))
+                        agent_span.set(**{"kronk.handback.by_code": fn_name})
+                        agent_span.end(output=f"[handed back] {handback_note}")
+                        yield {"type": "escalated", "note": handback_note}
+                        return
 
                     # A specialist that ended on a TERMINAL tool has already
                     # spoken the answer ("Now playing …", "I couldn't play

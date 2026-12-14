@@ -79,6 +79,16 @@ the pinned and the delegated run; docs/sprint/M62-criteria.md, ruling R2).
 The fixtures are not regenerated; _pre_m62_tools puts the old description
 back before comparing, and fails if escalate changed in any other way.
 
+Work item M61-step2 took "playing music" out of home's menu description
+(the coordinator's ask_home): home keeps "controlling music playback" and
+plays exact names only, handing the rest back to the coordinator
+(docs/sprint/M61-step2-criteria.md, scope 5). The fixtures are not
+regenerated; _pre_m61s2_tools puts the old clause back before comparing,
+and fails if ask_home's description changed in any other way. It also
+retired the resolver's play_min_score and coverage_min (no score decides a
+play): effective_values no longer reads them, and _pre_m61s2_values puts
+their pinned values back, so every other value is compared unchanged.
+
 Retargeted in M21 step 2 (criterion 20). What these pins hold is the
 shipped defaults: the repo's config/ (tests/conftest.py points every test
 at it) and the loaders' built-in defaults, which must equal it
@@ -274,9 +284,37 @@ def _pre_m62_tools(menu):
     return menu
 
 
+# ── work item M61-step2's delta (module docstring) ──────────────────────────
+
+M61S2_HOME_BEFORE = "playing music and controlling playback (stop, pause, resume, skip, volume)"
+M61S2_HOME_AFTER = "controlling music playback (stop, pause, resume, skip, volume)"
+# The two resolver values it retired, as values.json pins them.
+M61S2_RETIRED_VALUES = {"music_resolve.play_min_score": 0.75, "music_resolve.coverage_min": 0.8}
+
+
+def _pre_m61s2_tools(menu):
+    """A tool menu with ask_home's description as it was before M61-step2."""
+    if not menu:
+        return menu
+    menu = json.loads(json.dumps(menu))
+    for t in menu:
+        if t["function"]["name"] == "ask_home":
+            d = t["function"]["description"]
+            assert d.count(M61S2_HOME_AFTER) == 1, "ask_home's description changed beyond M61-step2"
+            t["function"]["description"] = d.replace(M61S2_HOME_AFTER, M61S2_HOME_BEFORE)
+    return menu
+
+
+def _pre_m61s2_values(v: dict) -> dict:
+    v = dict(v)
+    assert not set(M61S2_RETIRED_VALUES) & set(v)
+    v.update(M61S2_RETIRED_VALUES)
+    return v
+
+
 def _pinned_tools(menu):
-    """A tool menu with every stated delta (M43, M48, M62) taken back out."""
-    return _pre_m62_tools(_pre_m48_tools(_pre_m43_tools(menu)))
+    """A tool menu with every stated delta (M43, M48, M62, M61-step2) taken back out."""
+    return _pre_m61s2_tools(_pre_m62_tools(_pre_m48_tools(_pre_m43_tools(menu))))
 
 
 # ── work item M58's delta ────────────────────────────────────────────────────
@@ -491,8 +529,6 @@ def effective_values() -> dict:
     v["tool_service.music_verify_timeout_s"] = ts.config_loader.current().music.verify.timeout_s
     r = mr.policy()
     v["tool_service.resolve_hint_min_score"] = r.hint_min_score
-    v["music_resolve.play_min_score"] = r.play_min_score
-    v["music_resolve.coverage_min"] = r.coverage_min
     v["music_resolve.provider_bonus"] = r.provider_bonus
     v["music_resolve.library_bonus"] = r.library_bonus
     v["music_resolve.type_bonus"] = r.type_bonus.model_dump()
@@ -544,7 +580,7 @@ def test_tool_menus_are_identical(rendered):
 
 
 def test_tuning_values_are_identical():
-    assert _pre_m43_values(effective_values()) == _load("values.json")
+    assert _pre_m61s2_values(_pre_m43_values(effective_values())) == _load("values.json")
 
 
 def test_builtin_defaults_render_the_pinned_prompts_and_values(tmp_path, monkeypatch):
@@ -562,7 +598,7 @@ def test_builtin_defaults_render_the_pinned_prompts_and_values(tmp_path, monkeyp
         prompts, menus = render_prompts(tmp_path)
         assert prompts == _load("prompts.json")
         assert menus == _load("menus.json")
-        assert _pre_m43_values(effective_values()) == _load("values.json")
+        assert _pre_m61s2_values(_pre_m43_values(effective_values())) == _load("values.json")
     finally:
         monkeypatch.setenv("KRONK_CONFIG_DIR", good)
         config_loader.start()

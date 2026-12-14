@@ -62,7 +62,7 @@ tool_service (`kronk-tool-service`):
 | Span | What it is | Key attributes |
 |---|---|---|
 | `POST /music`, `GET /search`, … | The incoming request, child of the orchestrator's tool span (auto) | `http.route` |
-| `music.resolve` | MA search + scoring for a named request | `music.media_type`, `music.stage`, `music.candidates`, `music.best_score`, `music.outcome` (winner / below_threshold / nothing) |
+| `music.resolve` | MA search + scoring for a named request | `music.media_type`, `music.stage`, `music.candidates`, `music.best_score`, `music.outcome` (exact / candidates / nothing / unreachable; winner / below_threshold before M61-step2) |
 | `music.pandora_station` | MA name lookup for a radio request | `outcome` (owned / created / not_pandora / no_item / ma_error) |
 | `music.genre_plan` | Taste-based picks for a genre request | `music.forced`, `music.picks`, `music.outcome` |
 | `music.play_verified` | HA `play_media` + the wait for the player to change | `music.outcome` (started / started_after_failure / same_item / failed / resolve_miss / no_start), `music.entity` (the target that started), `music.failure_kind` (resolve_miss / ha_unreachable / ha_websocket / ha_auth / ha_error), `music.failure` (HA's message; text, only with `TELEMETRY_RECORD_TEXT=true`) |

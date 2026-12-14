@@ -179,7 +179,8 @@ def stripped_env(genre_env):
             return genre_env.answer
         return None
 
-    with patch.object(ts, "ma_command", new=fake_ma):
+    with patch.object(ts, "ma_command", new=fake_ma), \
+         patch.object(ts, "_search_each", new=genre_env.real_search_each):
         yield genre_env
 
 
@@ -225,7 +226,8 @@ def test_a_weak_hint_is_not_named(stripped_env, guard_on):
 def test_ma_unreachable_still_refuses_plainly(genre_env, guard_on):
     async def down(command, _timeout=20, **args):
         raise ts.MAError("Music Assistant is unreachable (OSError).")
-    with patch.object(ts, "ma_command", new=down):
+    with patch.object(ts, "ma_command", new=down), \
+         patch.object(ts, "_search_each", new=genre_env.real_search_each):
         r = _post(query="music", said=CAPTURES[0])
     assert r.status_code == 422 and r.json()["detail"] == "I didn't catch what to play."
     assert genre_env.calls == []
