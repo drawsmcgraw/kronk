@@ -198,3 +198,20 @@ other write to Music Assistant, on dev or production, by any path; unit
 tests mock MA. No agent sends a play, pause or volume command to a
 player. The one real sync is the coordinator's, at promotion (criterion
 7).
+
+## Rulings on the build (coordinator, 2026-12-14)
+
+`M61-step4-build.md` (09ed37b). Suite at the build: `9804 passed, 3
+skipped, 34 xfailed`.
+
+- **Deviations 1 to 7: accepted.** `ToolResult.outcome` is optional and
+  set by this tool only; the 20 s code-default timeout bounds a route
+  whose own waits are 2 s per read and 10 s for the sync; the window
+  starting at the send is the safe side of the only write.
+- **Question 1 (refresh, then the same empty call again, ends the run on
+  M43's duplicate rule with "I didn't catch what to play."): no loop
+  change before the test.** Nothing is sent either way. The test's
+  ordinary-use asks (criterion 1) count how often the model repeats the
+  call; a repeat in ordinary use is a finding that happens (WORKFLOW.md,
+  "What a test is for"), and the fix round would exempt the no-argument
+  tool from the duplicate rule. Absent from the asks, it is a leftover.
