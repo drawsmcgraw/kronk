@@ -234,3 +234,20 @@ From `M58-step2-build.md`, "Not settled":
 - **The verify poll holds the loop up to 8 s per action:** accepted at
   six actions an hour.
 - **Phone width:** the test agent's, in a browser at phone width.
+
+## Rulings on the test (coordinator, 2026-12-13)
+
+`M58-step2-e2e.md`: PASSES, no blockers. No fix round.
+
+- **S1 (a hand-added track via MA's Play next / Add to queue reads as
+  autoplay or the station's pick):** should-fix by WORKFLOW point 2, not
+  a round. Nothing in the queue snapshot separates it from the fill
+  (`origin` null, `userid` null, not a source); Kronk never enqueues this
+  way; MA does not log the enqueue option, so there is no evidence of the
+  house using it. It contradicts Drew's "a specific ask should always
+  override" on that path, so it is stated in the feature doc (coordinator,
+  docs) and put to Drew in the promotion report before he turns the guard
+  on. The narrower half (a non-Pandora track inside a Pandora-only station
+  queue cannot be the station's pick) is a leftover.
+- **N4, N5:** stated in the feature doc beside S1.
+- **N1, N2, N3, N6, N7, N8:** leftovers.

@@ -191,6 +191,23 @@ or the seed track or album itself playing, or the name before " Endless
 Mix"). On "A Radio", A's tracks play; another blocked artist B on that
 station is acted on.
 
+**Stated limits: asks the queue cannot show** (`M58-step2-e2e.md` S1, N5;
+ruled 2026-12-13).
+
+- A track added by hand with Music Assistant's "Play next" or "Add to
+  queue" (MA's web UI, HA's media browser) has no origin, and MA does not
+  record it as a source: into an album or playlist it reads as autoplay
+  (skipped); into a station it reads as the station's pick (skipped, or
+  thumbed down if it is a Pandora track). Nothing in the queue tells it
+  from the fill. Kronk's own plays replace the queue and never add this
+  way. If the house uses those buttons for a blocked artist, the guard
+  overrides that ask.
+- A Pandora station seeded on a song ("Honey, I'm Good Radio") or an
+  endless mix seeded on a track or album does not protect the seed's
+  artist: the station-named rule matches artist names only.
+- A block made mid-track does not act on that track, but a pause and
+  resume of it reads the queue again and can.
+
 The artist matches when its key (`music_resolve.fold`) equals the key of
 any entry of the queue item's `media_item.artists`, or of HA's whole
 `media_artist`; HA's string is never split.
