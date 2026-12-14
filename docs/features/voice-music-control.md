@@ -401,8 +401,9 @@ The model had never been told which speakers exist. Now:
   `GET /music/players`). The room becomes the request's origin area; the
   own player is sent on `/music` as `origin_player`, the own-device rung by
   name. The music agent reads the user's sentence alone and one fact line
-  after the speaker lists ("This request was heard in the Kitchen." or
-  "… heard by the <player>."). A model that names no speaker gets
+  ("This request was heard in the Kitchen." or "… heard by the
+  <player>."), after the speaker lists until M61-step3 and in the time
+  message since (see "The house's music, as facts with every music run"). A model that names no speaker gets
   tool_service's origin rungs, so the play lands where the blueprint
   itself would have put it. A request carrying a `[kronk-origin]` stamp is
   never read this way (a hand-off cannot carry one; the stamp is where it
@@ -723,9 +724,9 @@ twice answered from an old play confirmation in its history with no tool
 call (`../incidents/INVESTIGATION_2026-12-13_now_playing_wrong.md`).
 Criteria: `../sprint/M60-criteria.md`; build: `../sprint/M60-build.md`.
 
-**The fact line.** Every coordinator and home run (`AgentConfig.playing_line`;
-home pinned directly too; not the music agent, research, coding, devops,
-assistant or Talkie) adds what every speaker plays to its time message,
+**The fact line.** Every coordinator, home and (since M61-step3) music run
+(`AgentConfig.playing_line`; home pinned directly too; not research,
+coding, devops, assistant or Talkie) adds what every speaker plays to its time message,
 after the time: `[The local time is 4:02 PM EST. Playing: Les professionnels
 by Air, on Groove Armada Radio, on the Kitchen speaker, from Pandora.]`, or
 "Nothing is playing on any speaker." The time message sits after the
@@ -1039,6 +1040,74 @@ round p50 2.03 s, p90 3.88 s (37 rows); rows with one round p50 4.34 s,
 p90 5.05 s (10 rows). A second search adds another round. All inside the
 Kronk tier's 15 to 25 s voice budget.
 
+## The house's music, as facts with every music run (work item M61-step3, 2026-12-14)
+
+The music agent knew the speakers (M56) and nothing about the music: not
+the stations the house owns, so "Nugivus Radio" could not be read as
+Nujabes Radio from a list. Criteria: `../sprint/M61-step3-criteria.md`;
+build: `../sprint/M61-step3-build.md`; design: `../sprint/M61-review.md`
+section 5.
+
+**The five facts.** tool_service's `GET /music/facts` answers five blocks,
+each with its own outcome (`built`, `empty`, `failed`) and count:
+
+| Block | Source | Where in the prompt |
+|---|---|---|
+| `stations` | every MA library radio (`music/radios/library_items`), name and provider from `provider_mappings` | system text |
+| `playlists` | every MA library playlist (`music/playlists/library_items`) | system text |
+| `taste` | `music_taste.yaml`'s love, never and genre words; the top 15 learned artists (`taste.top_artists`, `/music/taste/profile`'s order) | system text |
+| `recent` | `music/recently_played_items`, `limit` 10, `user_initiated_only` true: the household's asks (a station, an album), newest first; name, media type, provider | time message |
+| `services` | each music provider configured and enabled in MA (`config/providers`, never with values) with up or down from `providers` (`available`; configured but not loaded is down), by MA's provider name | time message |
+
+The speakers come from M56's read, what plays from M60's line; the music
+agent now carries `playing_line` and reuses a read the coordinator made in
+the same request. No artist or album lists (1,563 artists and 1,372 albums
+do not fit), and nothing is spelled for a particular mishearing.
+
+**Placement, and why: the prefix cache.** llama.cpp keeps the longest
+prefix equal to the last prompt. The system text holds what changes
+rarely, sorted so the same library gives the same bytes: the prompt,
+`kronk_facts`, the speaker block, then stations, playlists, taste. The time
+message, after the history, holds what changes by the minute: the time,
+what plays, the heard room (moved out of the speaker block, where a
+request from another room re-evaluated every fact after it and the tool
+block), recent plays, services. Each block opens with one bracketed line
+saying what it is ("[Radio stations in the house's Music Assistant
+library, by service]"), never an instruction; the music prompt is
+unchanged. Stations and playlists are one name per line under their
+provider's name: two live station names carry commas ("90s, 2000s,
+Today's Hits Radio"), and a name stands alone on its line with nothing
+after it (M56's lesson). Taste lists join with "; ".
+
+**The reads and their bounds.** `/music/facts` runs its reads concurrently,
+each on its own MA websocket (stations, playlists, recent, the two
+provider reads; taste off the event loop through `db_readonly`, so the
+facts read creates nothing), under 800 ms; a block whose read fails or has
+not answered by then is `failed` with its cause and the others still
+answer. Read live per request, no cache. The three MA commands it added
+to `MA_READ_COMMANDS` are reads (`LIBRARY_READ`, `PROVIDERS_READ`,
+`CONFIG_PROVIDERS_READ`), by exact name; `ma_read` refuses
+`config/providers` with `include_values`. On the orchestrator side the
+facts read, the speaker read and the playing read run together
+(`agents.music_reads`) under one 1 s bound, as M56 and M60.
+
+**Fails soft.** A failed block is left out of the prompt and logs one
+warning naming the block and its cause ("music facts: stations left out of
+the music agent's prompt: …"); an empty block adds nothing; the run goes
+on. With every read failed, an exact ask plays as before. Span attributes
+on `agent.music`: `music.facts.<block>` (`built`, `empty`, `failed`) and
+`music.facts.<block>_count` for the five blocks, `music.facts_ms`.
+
+**Measured on dev (2026-12-14).** Today 50 stations, 21 playlists, 10
+recent plays, taste 16 (one genre word, 15 artists), 5 services, all up.
+`/music/facts` answers in 21 to 39 ms; `music.facts_ms` 49 to 50 ms from
+the orchestrator. The system text grew from about 2,460 to 4,588
+characters; the time message by about 630. The music agent's round-1
+prompt: 2,271 tokens uncached (prompt evaluation 634 ms), against 1,343
+tokens (397 ms) for the uncached row of step 2's after-bench and 1,542 p50
+over its 46 rows: about +730 tokens, about +0.24 s when the cache misses.
+The after-bench's latency figures are the test's (criterion 5).
+
 ## Blog hooks
 
 - One decision-maker for music: a parser that reads rooms from the
@@ -1061,6 +1130,10 @@ Kronk tier's 15 to 25 s voice budget.
   history with no ages looks like the present. One live line of what each
   speaker plays, with every request, after the history, so the present is
   the newest fact in the prompt.
+- The facts the model needs, placed for the cache (M61-step3): what
+  changes rarely in the system text, sorted, what changes by the minute
+  after the history; one moved line (the heard room) keeps the system
+  text and the tool block the same bytes from one room to the next.
 - A threshold fails both ways (M61-step2): 0.75 played a title with the
   artist word ignored and refused a near miss the model would have
   caught. Code decides only what it can decide exactly; the model gets the
