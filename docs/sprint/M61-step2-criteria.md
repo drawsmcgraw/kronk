@@ -292,3 +292,54 @@ Assistant.
   offered Nujabes Radio first (0.697) and the model answered pick 0. The
   after-bench measures how often that happens; it is criterion 1's count,
   not a ruling here.
+
+## Rulings on the test (coordinator, 2026-12-14)
+
+`M61-step2-e2e.md` (3fa40bb): ITEM FAILS, criterion 1. W/X accepted after
+3 of 11 (bar 8); R/N not accepted after 9 of 36 (bar 1). The code does what
+the scope says; the model, offered eight with no floor, answered pick 0 in
+15 of 27 candidate rounds, 7 times with the accepted item first. The
+candidate text asks for pick 0 "if none of them is what the user named",
+and a misheard name ("Parapstellar") is, read literally, none of them.
+Fix round 1 is ordered for F1, F2, F4, F5 and F6.
+
+- **F1 (blocker): the model refuses the right item when it is first.**
+  The fix gives the model the facts it is deciding without, in the
+  candidate result (code text, not the prompt files): that a voice
+  request's words came through speech recognition and names are often
+  misheard, with the user's sentence as heard (`said`); and which
+  candidates are in the household's library. Pick 0 is for none that
+  could be what the user meant, not none spelled as said. No floor
+  returns and no code picks for the model (that would reverse Drew's
+  direction; if the retest still misses the bar, that choice goes to
+  Drew). The fix agent may try forms on dev on the failing rows (13, 14,
+  15, 16, 25, 33, 42, 44, 45), three tries each at most; the 47 are the
+  retest's.
+- **F2 (blocker): the not-found sentence contradicts itself** ("couldn't
+  find The Division Bell … closest … The Division Bell by Pink Floyd").
+  When a candidate's name folds equal to the asked name, the code sentence
+  names the same-named items as the ones it could not choose between
+  ("I found The Division Bell by Pink Floyd and by Amiteve and couldn't
+  tell which you meant"), never "couldn't find".
+- **F4 (blocker): a wrong play reported as success, new** (row 9, "play
+  some Asset Jazz.", `kind: genre`, the model picked the playlist
+  "Asset"). Scope says genre plays are unchanged. The fix finds why a
+  `kind: genre` call reached the candidate round and states whether that
+  predates the step; a genre call never ends in a named candidate pick it
+  did not before.
+- **F3 (should-fix): a two-part play sent to home, escalated by home's
+  model with "I can play …", answered by the coordinator** (1 of 3 tries;
+  no play, no "Playing" claim). Not fixed here: home's prompt still offers
+  playing, and the reply claims nothing. Leftover, with the trace.
+- **F5 (should-fix, in the fix): the merge misses "Jordan, Louis"** against
+  "Louis Jordan" (row 25, live library data). The merge reads an
+  inverted "Last, First" credit as "First Last".
+- **F6 (in the fix): the doc's latency** becomes the measured +2.1 s a
+  candidate round (`llm_music_round_2` p50 2,097 ms).
+- **N1** (row 34, the speaker "Sonos Move Dirt" refused, M56): model
+  variance on the speaker name, not this step; the retest states it
+  separately in the R count.
+- **N2, N3** predate the step. **N4, N5, N6**: noted.
+
+The retest (narrow, tier 3) re-runs the 47 (criterion 1 is what the fix
+touches), criterion 5's row 45, and the fix's diff; the bars stand.
