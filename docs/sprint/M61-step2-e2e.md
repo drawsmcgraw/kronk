@@ -3,6 +3,8 @@
 Test agent, 2026-12-14. Graded against `docs/sprint/M61-step2-criteria.md`
 (and its rulings B1 to B4) on the build in `docs/sprint/M61-step2-build.md`.
 
+**Verdict: ITEM FAILS.**
+
 ## Setup
 
 - The dev pair runs HEAD `4f10380` (code at `f45b8b5`). Every `.py` file in

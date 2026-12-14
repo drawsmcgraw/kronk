@@ -343,3 +343,20 @@ Fix round 1 is ordered for F1, F2, F4, F5 and F6.
 
 The retest (narrow, tier 3) re-runs the 47 (criterion 1 is what the fix
 touches), criterion 5's row 45, and the fix's diff; the bars stand.
+
+## Rulings on fix round 1 (coordinator, 2026-12-14)
+
+`M61-step2-fix1.md` (9a33455, report d97ecda).
+
+- **F2's reading accepted**: the same-name sentence is for the exact
+  rule's ties (name, and artist and type when given). "Sea Monster by
+  Jellyfish" keeps the not-found naming Joey Pecoraro's album, which is
+  true.
+- **F4 accepted**: the genre fall-through predates the step; a genre call
+  the plan does not read now gets no candidate round.
+- **The ranked fact stays for the retest.** If the retest shows it making
+  a wrong pick on a row whose right ending is a not-found (rows 20, 43),
+  that is graded there.
+- The suite's one failure at 9a33455 was `M61-step2-e2e.md`'s verdict
+  line outside the first 40 lines; the coordinator moved it (doc only, as
+  M62's b370b85).
