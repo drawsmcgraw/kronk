@@ -181,3 +181,22 @@ play, pause or volume command to a player, or any write to Music
 Assistant. The three new read commands are reads (`LIBRARY_READ`,
 `PROVIDERS_READ`, `CONFIG_PROVIDERS_READ`); `config/providers` is never
 asked for values, and no provider config value is printed or logged.
+
+## Rulings on the build (coordinator, 2026-12-14)
+
+`M61-step3-build.md` (6ada163). Suite at 7e43f1a: `1 failed, 9744 passed`;
+the failure was the coordinator's ROADMAP line for M61-step2 (its lead named
+M61-step2, its links read M61), fixed by folding step 2 into M61's Shipped
+entry as M58-step2 is folded into M58's.
+
+- **1 (no heard line on `/api/chat`)**: accepted. A heard line exists only
+  for a speech-mount hand-off (M56 fix round 1); criterion 4's `/api/chat`
+  half checks the five facts, and the heard room is checked on the voice
+  request.
+- **2 (one name per line under a provider line)**: accepted; two live
+  station names carry commas.
+- **3 (genre words, not the standing rules)**: accepted.
+- **4, 5, 7**: accepted.
+- **6 (learned artists not filtered by never or the AI-artist block)**:
+  none applies today (never is empty; the guard is off and nothing is
+  blocked in the top 15). A leftover, not a round.

@@ -155,19 +155,6 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
-- **Code plays only an exact music match** *(2026-12-14, work item
-  M61-step2, step 2 of 4)* — a named play is exact when one item matches
-  the model's query (name, and artist and type when given; radio ignores
-  a trailing "radio"/"station"); anything else goes to the music agent as
-  up to 8 ranked candidates with no score floor, the model told the words
-  were heard by speech recognition and which items the house owns. The
-  fuzzy auto-play, the threshold refusals and the Pandora fallback hit are
-  gone; home plays exact matches only and hands the rest back by code. On
-  the 47 graded production plays: right 34 → 33, wrong played as success
-  4 → 2, honest not-found 9 → 12; the criteria's bar was missed and Drew
-  ordered it promoted, step 3 re-measuring. `docs/features/voice-music-control.md`,
-  `docs/sprint/M61-step2-promote.md`.
-
 - **A delegated agent can hand an ask back** *(2026-12-14, work item M62)* —
   an agent the coordinator delegated to can end its turn with a note that
   its tools cannot do the ask; the coordinator picks again (another agent,
@@ -180,8 +167,19 @@ points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
   step 1 of 4)* — the shadow, `POST /music/say`, `POST /music/voice`,
   `MUSIC_SHADOW` and the `decision:` config block are gone; the
   `/settings` check of a `music.yaml` save runs the corpus through the
-  live resolver. What `/music` plays and says is unchanged. Steps 2 to 4
-  (M61-step2, -step3, -step4) follow M62. `docs/sprint/M61-promote.md`.
+  live resolver. What `/music` plays and says is unchanged. Step 2
+  (M61-step2, 2026-12-14): code plays only an exact match (one item
+  matches the model's query; name, and artist and type when given; radio
+  ignores a trailing "radio"/"station"); anything else goes to the music
+  agent as up to 8 ranked candidates with no score floor, the model told
+  the words were heard by speech recognition and which items the house
+  owns. The fuzzy auto-play, the threshold refusals and the Pandora
+  fallback hit are gone; home plays exact matches only and hands the rest
+  back by code. On the 47 graded production plays: right 34 → 33, wrong
+  played as success 4 → 2, honest not-found 9 → 12; the criteria's bar was
+  missed and Drew ordered it promoted, step 3 re-measuring. Steps 3 and 4
+  (M61-step3, -step4) follow. `docs/features/voice-music-control.md`,
+  `docs/sprint/M61-promote.md`, `docs/sprint/M61-step2-promote.md`.
 
 - **Nightly AI-artist review** *(2026-12-13, work item M58)* — each night
   at 04:20 Kronk reads the artists the house played from HA's history,
