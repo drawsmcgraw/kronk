@@ -155,6 +155,13 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **The M11 music decision path is retired** *(2026-12-14, work item M61,
+  step 1 of 4)* — the shadow, `POST /music/say`, `POST /music/voice`,
+  `MUSIC_SHADOW` and the `decision:` config block are gone; the
+  `/settings` check of a `music.yaml` save runs the corpus through the
+  live resolver. What `/music` plays and says is unchanged. Steps 2 to 4
+  (M61-step2, -step3, -step4) follow M62. `docs/sprint/M61-promote.md`.
+
 - **Nightly AI-artist review** *(2026-12-13, work item M58)* — each night
   at 04:20 Kronk reads the artists the house played from HA's history,
   gathers MusicBrainz and search facts, and a batch-only `artist_check`
