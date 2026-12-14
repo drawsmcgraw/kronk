@@ -391,12 +391,28 @@ def _name_key(name: str | None, media_type: str | None) -> str:
     return radio_key(name) if media_type == "radio" else fold(name)
 
 
+def artist_key(a: str | None) -> str:
+    """fold() of an artist credit, with an inverted "Last, First" read as
+    "First Last" (M61-step2 fix round 1, F5): the library holds "Beans and
+    Cornbread" credited both "Louis Jordan" and "Jordan, Louis". Only one
+    comma with words on both sides, and no "&" or "and" on either side, so a
+    band name with a comma ("Crosby, Stills & Nash", "Earth, Wind & Fire")
+    stays as it is."""
+    parts = (a or "").split(",")
+    if len(parts) == 2:
+        last, first = (fold(x) for x in parts)
+        if last and first and "and" not in last.split() + first.split():
+            return f"{first} {last}"
+    return fold(a)
+
+
 def _credits(c: Candidate) -> set[str]:
-    return {fold(a) for a in c.artists} | ({fold(c.artist)} if c.artist else set())
+    names = c.artists + ([c.artist] if c.artist else [])
+    return {fold(a) for a in names} | {artist_key(a) for a in names}
 
 
 def _merge_key(c: Candidate) -> tuple:
-    return (c.media_type, fold(c.name), tuple(sorted(fold(a) for a in c.artists)))
+    return (c.media_type, fold(c.name), tuple(sorted(artist_key(a) for a in c.artists)))
 
 
 def merged(cands: list[Candidate], provider: str | None = None) -> list[Candidate]:
@@ -474,6 +490,11 @@ class Resolution:
     n: int                            # candidates scored
     ranked: list = field(default_factory=list)
     searched: bool = True             # False: Music Assistant could not be searched
+    # No winner because two or more distinct items match the query exactly
+    # (exact_matches): the same-named items the music agent chooses between
+    # (M61-step2 fix round 1, F2: the sentence names them, never "couldn't
+    # find").
+    ties: list = field(default_factory=list)
 
 
 async def resolve_named(nq: Query, media_type: str | None, also: list[Query] | None = None, *,
@@ -514,7 +535,8 @@ async def resolve_named(nq: Query, media_type: str | None, also: list[Query] | N
         ranked = rank(list(cands.values()), nq, typed, also)
         winner = exact_match(ranked, nq, typed)
     best = ranked[0] if ranked else None
-    return Resolution(winner, best, stage, len(cands), ranked)
+    ties = exact_matches(ranked, nq, typed) if winner is None else []
+    return Resolution(winner, best, stage, len(cands), ranked, ties=ties if len(ties) > 1 else [])
 
 
 # ── the sentence parser (sprint M11) ─────────────────────────────────────────

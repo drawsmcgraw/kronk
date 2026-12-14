@@ -1906,14 +1906,26 @@ async def _play_music_live(req: MusicRequest):
         resolved = None
         if not nq.uri and station is None:
             ranked: list = []
+            ties: list = []
             resolved, best_guess, searched = await _resolve_named(
-                nq, media_type, also=[said_q] if said_q else [], ranked=ranked)
+                nq, media_type, also=[said_q] if said_q else [], ranked=ranked, ties=ties)
             if not searched:
                 raise HTTPException(status_code=503, detail=MA_SEARCH_FAILED_SENTENCE)
             if not resolved:
-                not_found = _not_found_sentence(nq, media_type, best_guess)
-                if req.candidates and (offer := _candidates(ranked, req.candidates, nq.provider)):
-                    return _undecided(label, offer, not_found)
+                not_found = (_same_name_sentence(ties) if ties
+                             else _not_found_sentence(nq, media_type, best_guess))
+                # A call the model marked genre, which the genre plan did not
+                # read as one (row 9, "play some Asset Jazz."), gets no
+                # candidate round: it plays an exact name or ends on the
+                # not-found, never a named pick from search hits (M61-step2
+                # fix round 1, F4). This fall-through to the named path is
+                # older than the step (the resolver, 4394732; the candidate
+                # round, M43): before it, the 0.70 floor offered row 9 two
+                # candidates and the model picked none; with eight and no
+                # floor it picked the playlist "Asset".
+                if req.candidates and kind != "genre" and (
+                        offer := _candidates(ranked, req.candidates, nq.provider)):
+                    return _undecided(label, offer, not_found, same_name=bool(ties))
                 raise HTTPException(status_code=502, detail=not_found)
             if is_radio and "pandora" in resolved.providers:
                 station = {"name": resolved.name, "uri": resolved.uri, "created": False}
@@ -1945,20 +1957,25 @@ def _candidates(ranked: list, limit: int, provider: str | None = None) -> list[d
     `limit` and CANDIDATE_CAP. No floor: no candidate is dropped for its
     score. The scores stay, for the order."""
     return [{"name": c.name, "artist": c.artist, "media_type": c.media_type, "uri": c.uri,
-             "providers": sorted(c.providers), "score": round(c.score, 3)}
+             "providers": sorted(c.providers), "library": c.in_library, "score": round(c.score, 3)}
             for c in music_resolve.merged(ranked, provider)][:min(limit, CANDIDATE_CAP)]
 
 
-def _undecided(label: str, offer: list[dict], not_found: str) -> dict:
+def _undecided(label: str, offer: list[dict], not_found: str, same_name: bool = False) -> dict:
     """A search that found candidates and no winner, asked for candidates
     (M43): nothing is played; the music agent picks one, or answers none of
     them, which ends on `not_found` (the 502's sentence, M43 fix round 1),
-    or says it could not tell."""
-    with telemetry.span("music.undecided", **{"music.candidates_offered": len(offer)}):
+    or says it could not tell. `library` on a candidate: the household's
+    library holds it. `same_name` (fix round 1, F2): two or more items match
+    the asked name exactly, and `not_found` names them (_same_name_sentence)
+    rather than saying nothing was found."""
+    with telemetry.span("music.undecided", **{"music.candidates_offered": len(offer),
+                                              "music.same_name": same_name}):
         pass
     logger.info("music undecided: %d candidates offered: %s", len(offer),
                 "; ".join(f"{c['media_type']} {telemetry.text(c['name'], 80)!r} ({c['score']:.2f})" for c in offer))
-    return {"status": "undecided", "player": label, "candidates": offer, "not_found": not_found}
+    return {"status": "undecided", "player": label, "candidates": offer, "not_found": not_found,
+            "same_name": same_name}
 
 
 async def _play_pick(client: httpx.AsyncClient, headers: dict, entities: list[str], label: str,
@@ -2088,6 +2105,25 @@ def _dry_run_play(label: str, entities: list[str], service_data: dict, shuffle: 
     return _dry_run_result("play", label, entities,
                            f"Dry run: would play {what} on {label}{shuffled}. Nothing was sent to the speaker.",
                            **extra)
+
+
+def _same_name_sentence(ties: list["music_resolve.Candidate"]) -> str:
+    """The ending when two or more items match the asked name exactly and
+    none was chosen (M61-step2 fix round 1, F2): "I found The Division Bell
+    by Pink Floyd and by Amiteve and couldn't tell which you meant." Never
+    "couldn't find": the name was found, more than once. Up to three named."""
+    shown = ties[:3]
+    first = shown[0]
+    if all(music_resolve.fold(c.name) == music_resolve.fold(first.name) and c.media_type == first.media_type
+           and c.artist for c in shown):
+        head, parts = f"{first.name} ", [f"by {c.artist}" for c in shown]
+    else:
+        head, parts = "", [f"the {c.media_type} {c.name}" + (f" by {c.artist}" if c.artist else "")
+                           for c in shown]
+    if len(ties) > 3:
+        parts.append(f"{len(ties) - 3} more")
+    what = parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
+    return f"I found {head}{what}, and couldn't tell which you meant."
 
 
 def _not_found_sentence(nq: "music_resolve.Query", media_type: str | None,
@@ -2560,18 +2596,21 @@ async def _library_items(media_type: str) -> dict | None:
 
 async def _resolve_named(nq: "music_resolve.Query", media_type: str | None,
                          also: list["music_resolve.Query"] | None = None,
-                         ranked: list | None = None,
+                         ranked: list | None = None, ties: list | None = None,
                          ) -> tuple["music_resolve.Candidate | None", "music_resolve.Candidate | None", bool]:
     """(exact match to play, top ranked candidate, searched). The match is
     None unless the model's query names exactly one item
     (music_resolve.exact_match, M61-step2); both are None when nothing was
     found; searched is False when Music Assistant answered no search.
     `ranked`, when given, is filled with every candidate scored, best first
-    (the candidate answer)."""
+    (the candidate answer); `ties`, with the items that match the query
+    exactly when two or more do (music_resolve.Resolution.ties)."""
     with telemetry.span("music.resolve", **{"music.media_type": media_type}) as sp:
-        winner, best, stage, n, order, searched = await _resolve_named_inner(nq, media_type, also)
+        winner, best, stage, n, order, searched, tied = await _resolve_named_inner(nq, media_type, also)
         if ranked is not None:
             ranked.extend(order)
+        if ties is not None:
+            ties.extend(tied)
         sp.set(**{"music.stage": stage, "music.candidates": n,
                   "music.best_score": round(best.score, 3) if best else None,
                   "music.outcome": ("unreachable" if not searched else "exact" if winner
@@ -2585,14 +2624,14 @@ async def _resolve_named_inner(nq, media_type, also):
         library_scored=_LIBRARY_SCORED, all_types=RESOLVE_TYPES,
         search_limit=RESOLVE_SEARCH_LIMIT, artist_limit=RESOLVE_ARTIST_LIMIT)
     if not r.searched:
-        return None, None, 1, 0, [], False
+        return None, None, 1, 0, [], False, []
     best, winner = r.best, r.winner
     logger.info("music resolve %r [%s] stage %d, %d candidates -> %s",
                 telemetry.text(nq.text, 120), media_type, r.stage, r.n,
                 (f"EXACT {winner.media_type} {winner.name!r} by {winner.artist!r} {winner.uri}" if winner else
                  f"not exact; top {best.media_type} {best.name!r} by {best.artist!r} {best.uri} ({best.score:.2f})"
                  if best else "nothing"))
-    return winner, best, r.stage, r.n, r.ranked, True
+    return winner, best, r.stage, r.n, r.ranked, True, r.ties
 
 
 # ── Household taste: the told half (MUSIC_TASTE_AGENT_PLAN step 3) ───────────

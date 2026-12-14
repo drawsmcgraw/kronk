@@ -951,7 +951,11 @@ read whole ("Stand by Me"). The check runs on the model's query; the name
 cut from the user's sentence (`said`) is searched too and only adds
 candidates, never vetoes an exact match. Two items of one name (a title
 by two artists, "Pulse" as album and artist with no type) are not exact:
-the model chooses.
+the model chooses. The merge reads an inverted "Last, First" credit as
+"First Last" (`music_resolve.artist_key`; fix round 1, F5): the library
+holds "Beans and Cornbread" credited both "Louis Jordan" and "Jordan,
+Louis". One comma with words on both sides and no "and" or "&" on either,
+so "Crosby, Stills & Nash" stays a band.
 
 **No floor.** Anything not exact answers `undecided` with the top eight
 ranked candidates (`tools.MAX_CANDIDATES` and tool_service's
@@ -972,6 +976,34 @@ Assistant not answering any search is a 503, "Music Assistant could not
 be searched: it did not answer, so nothing was played." The resolver span
 `music.resolve`'s `music.outcome` reads `exact`, `candidates`, `nothing`
 or `unreachable` (it read `winner` / `below_threshold` / `nothing`).
+
+**What the model is told with the list** (fix round 1, F1). With eight
+candidates and no floor, the first test's model answered pick 0 in 15 of
+27 rounds, 7 times with the right item first: "Parapstellar Radio" is,
+spelled as heard, none of them. The candidate result now carries facts,
+in code text (`tools.candidates_text`), then the numbered list, then the
+ask: on a voice request (`origin.voice`), that the request came through
+speech recognition, which often mishears names, with the sentence as
+heard (`origin.said`); "in the household's library" on each candidate the
+library holds (tool_service's `library` field, `Candidate.in_library`);
+and that the list is ranked, number 1 closest to the name asked. Pick 0
+is "none of them could be what the user meant". No floor and no code pick:
+the model still chooses.
+
+**Same-named items are named, never "couldn't find"** (fix round 1, F2).
+When two or more items match the asked name exactly
+(`music_resolve.Resolution.ties`), the not-found is
+`_same_name_sentence`: "I found The Division Bell by Pink Floyd and by
+Amiteve, and couldn't tell which you meant." It is the 502's detail, the
+undecided answer's `not_found` (with `same_name: true`), and what the
+music agent says after pick 0 or any undecided ending, as written.
+
+**A genre call gets no candidate round** (fix round 1, F4). A call the
+model marks `kind: genre` that the genre plan does not read as a genre
+falls through to the named resolver (it has since the resolver,
+4394732). It plays an exact name, else ends on the not-found: never a
+named pick from search hits. "play some Asset Jazz." played the ytmusic
+playlist "Asset" that way in the first test.
 
 **Two searches a turn.** The first candidate list tells the model it may
 pick by number, pick 0, or call `play_music` once more with another query
@@ -998,8 +1030,10 @@ naming the closest. Home's menu text (`AGENTS["home"]`) offers
 drops "play music, songs, albums".
 
 **Latency.** An exact play costs what a play cost before. A candidate
-round adds a model round and a second `/music` call: expected about
-+1.6 s a round. The before-bench (47 graded plays, dev,
+round adds a model round and a second `/music` call: about +2.1 s a round
+(`llm_music_round_2` p50 2,097 ms; the 17 rows that went from no round to
+one added a median 2.09 s; `../sprint/M61-step2-e2e.md`, criterion 6).
+The before-bench (47 graded plays, dev,
 `docs/bench/music_stages_2026-12-14_m61s2-pre.md`): rows with no candidate
 round p50 2.03 s, p90 3.88 s (37 rows); rows with one round p50 4.34 s,
 p90 5.05 s (10 rows). A second search adds another round. All inside the

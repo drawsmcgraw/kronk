@@ -472,7 +472,7 @@ def test_music_candidates_when_nothing_is_exact(search_env):
     assert body["status"] == "undecided" and search_env.calls == []          # nothing played
     assert [c["uri"] for c in body["candidates"]] == ["ytmusic://track/S1", "ytmusic://track/S2"]   # no floor
     assert body["candidates"][0]["uri"] == "ytmusic://track/S1"
-    assert set(body["candidates"][0]) == {"name", "artist", "media_type", "uri", "providers", "score"}
+    assert set(body["candidates"][0]) == {"name", "artist", "media_type", "uri", "providers", "library", "score"}
 
 
 def test_music_without_candidates_answers_as_before(search_env):

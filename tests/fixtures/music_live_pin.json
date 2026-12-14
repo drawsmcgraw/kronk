@@ -2349,7 +2349,7 @@
   },
   "status": 502,
   "answer": {
-   "detail": "I couldn't find an album called Toys in the Attic in Music Assistant. The closest I found was Toys In The Attic by Aerosmith."
+   "detail": "I found Toys In The Attic by Aerosmith, by Moonalice, by Treehouse and 6 more, and couldn't tell which you meant."
   },
   "ma_reads": [
    [

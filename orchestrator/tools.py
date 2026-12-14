@@ -606,6 +606,9 @@ class Turn:
     undecided: int = 0                      # undecided searches this turn (MAX_UNDECIDED)
     closing: str | None = None
     not_found: str | None = None
+    # M61-step2 fix round 1, F2: not_found names two or more items that
+    # carry the asked name; every undecided ending says it as written.
+    same_name: bool = False
     player: str | None = None
     shuffle: bool = False
     # Work item M56. speakers_listed: set by the run when the house's
@@ -861,15 +864,30 @@ async def _tool_query_hottub(client: httpx.AsyncClient, args: dict) -> str | Too
 UNDECIDED_SENTENCE = "I couldn't tell which one you meant."
 MAX_CANDIDATES = 8
 MAX_UNDECIDED = 2
-CANDIDATES_FIRST_TEXT = (
-    "[Music candidates: no exact match; nothing is playing. Call play_music again with pick set to "
-    "the number of the one the user meant, or pick 0 if none of them is what the user named. If none "
-    "is, and you know another spelling or the name the user meant, you may instead call play_music "
-    "once more with that as the query.]")
-CANDIDATES_LAST_TEXT = (
-    "[Music candidates, second search (the last this turn): no exact match; nothing is playing. Call "
-    "play_music again with pick set to the number of the one the user meant, or pick 0 if none of "
-    "them is what the user named.]")
+CANDIDATES_FIRST_TEXT = "[Music candidates: no exact match; nothing is playing.]"
+CANDIDATES_LAST_TEXT = "[Music candidates, second search (the last this turn): no exact match; nothing is playing.]"
+# What the model is asked, after the facts and the list (a small model
+# weighs what it read last).
+CANDIDATES_FIRST_ASK = (
+    "Call play_music again with pick set to the number of the one the user meant, or pick 0 if none "
+    "of them could be what the user meant. If none could be, and you know another spelling or the "
+    "name the user meant, you may instead call play_music once more with that as the query.")
+CANDIDATES_LAST_ASK = (
+    "Call play_music again with pick set to the number of the one the user meant, or pick 0 if none "
+    "of them could be what the user meant.")
+# Fix round 1, F1: the facts the model decides without. With eight
+# candidates and no floor it answered pick 0 in 15 of 27 rounds, 7 times
+# with the right item first: "Parapstellar Radio" is, spelled as heard, none
+# of them. The words of a voice request came through speech recognition;
+# the list says which items the household owns. Facts, not a rule: the
+# model still chooses, and code plays only what it picks.
+CANDIDATES_HEARD_FACT = (
+    "This request was spoken, and speech recognition heard \"{said}\" It often mishears names, so the "
+    "name the user meant may sound like the name heard and be spelled differently; that name is "
+    "still the one the user meant.")
+CANDIDATES_LIBRARY_FACT = "Items marked \"in the household's library\" are ones the household owns."
+CANDIDATES_RANKED_FACT = "The list is ranked: number 1 is the closest match to the name asked for."
+LIBRARY_MARK = "in the household's library"
 
 # Work item M61-step2: home's play_music plays an exact match and nothing
 # else. A play that is not exact, in a run the coordinator delegated and
@@ -934,12 +952,34 @@ def undecided_sentence(candidates: list[dict] | None) -> str:
 
 
 def _undecided_end(turn: "Turn | None") -> ToolResult:
+    if turn is not None and turn.same_name and turn.not_found:
+        # Two or more items carry the asked name (fix round 1, F2):
+        # tool_service's sentence names them, and is spoken as written.
+        return failure(f"[Music undecided: {turn.not_found}]")
     return failure(f"[Music undecided: {undecided_sentence(turn.candidates if turn else None)}]")
 
 
 def _cand_line(c: dict) -> str:
     return (f"{c.get('media_type')} {_cand_label(c)}"
             + (f" ({', '.join(c['providers'])})" if c.get("providers") else ""))
+
+
+def candidates_text(head: str, cands: list[dict]) -> str:
+    """The candidate round's tool result: the head, the facts (fix round 1,
+    F1: on a voice request the sentence as speech recognition heard it; the
+    library mark when any candidate carries it) and the numbered list."""
+    facts = []
+    said = origin.said.get()
+    if origin.voice.get() and said:
+        facts.append(CANDIDATES_HEARD_FACT.format(said=said.strip()))
+    owned = any(c.get("library") for c in cands)
+    if owned:
+        facts.append(CANDIDATES_LIBRARY_FACT)
+    facts.append(CANDIDATES_RANKED_FACT)
+    lines = [f"{i}. {_cand_line(c)}" + (f"; {LIBRARY_MARK}" if c.get("library") else "")
+             for i, c in enumerate(cands, 1)]
+    ask = CANDIDATES_FIRST_ASK if head == CANDIDATES_FIRST_TEXT else CANDIDATES_LAST_ASK
+    return "\n".join([head, *facts, *lines, ask])
 
 
 def home_handback_note(args: dict, query: str, cands: list[dict]) -> str:
@@ -995,9 +1035,13 @@ async def _tool_play_music(client: httpx.AsyncClient, args: dict, turn: "Turn | 
             return _undecided_end(turn)
         if int(pick) == 0:
             # None of them (fix round 1, F1): the search's own not-found
-            # sentence, as when /music answers 502 outside a candidate round.
+            # sentence, as when /music answers 502 outside a candidate round;
+            # when two or more items carry the asked name, the sentence that
+            # names them (M61-step2 fix round 1, F2).
             emit("music_pick_none", offered=len(cands))
-            return _play_failed(turn.not_found) if turn.not_found else _undecided_end(turn)
+            if turn.not_found and not turn.same_name:
+                return _play_failed(turn.not_found)
+            return _undecided_end(turn)
         chosen = cands[int(pick) - 1]
         query = query or chosen.get("name") or "pick"
         # The room and shuffle the search was asked with, when the pick
@@ -1070,12 +1114,12 @@ async def _tool_play_music(client: httpx.AsyncClient, args: dict, turn: "Turn | 
                 turn.candidates = cands or turn.candidates
                 return _undecided_end(turn)
             turn.candidates = cands
-            turn.closing = undecided_sentence(cands)
             turn.not_found = info.get("not_found") or None
+            turn.same_name = bool(info.get("same_name")) and bool(turn.not_found)
+            turn.closing = turn.not_found if turn.same_name else undecided_sentence(cands)
             turn.player, turn.shuffle = args.get("player") or None, bool(args.get("shuffle"))
-            lines = [f"{i}. {_cand_line(c)}" for i, c in enumerate(cands, 1)]
             head = CANDIDATES_FIRST_TEXT if turn.undecided < MAX_UNDECIDED else CANDIDATES_LAST_TEXT
-            return ToolResult(head + "\n" + "\n".join(lines), continue_turn=True)
+            return ToolResult(candidates_text(head, cands), continue_turn=True)
         if info.get("dry_run"):
             # tool_service's MUSIC_DRY_RUN (the dev path): nothing played.
             # Its sentence says so; never render this as "Music playing".
