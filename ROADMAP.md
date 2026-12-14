@@ -160,9 +160,12 @@ points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
   gathers MusicBrainz and search facts, and a batch-only `artist_check`
   agent decides the artists with a signal; suspects are listed on
   `/ai-artists` for Drew to block or dismiss, and a blocked artist is kept
-  out of Kronk's own picks. Sends nothing to Music Assistant. The guard
-  that acts on stations is M58-step2. `docs/features/ai-artist-review.md`,
-  `docs/sprint/M58-promote.md`.
+  out of Kronk's own picks. The review sends nothing to Music Assistant.
+  The guard (M58-step2, 2026-12-13), off until Drew switches it on at
+  `/ai-artists`, thumbs down and skips a blocked artist's track when a
+  Pandora station or autoplay picked it, never one someone asked for.
+  `docs/features/ai-artist-review.md`, `docs/sprint/M58-promote.md`,
+  `docs/sprint/M58-step2-promote.md`.
 
 - **"What's playing" is answered from the speakers** *(2026-12-13, work
   item M60)* — every coordinator and home-agent request carries one line
