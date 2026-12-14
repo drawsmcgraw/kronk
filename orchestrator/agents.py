@@ -213,33 +213,39 @@ def _names(items) -> list[str]:
 
 
 def _by_service(header: str, items) -> str | None:
-    """A header, then one line per provider: "Pandora: A Radio, B Radio".
-    A name stands alone in its list, with nothing after it (M56's lesson:
-    a bracketed note beside a name was copied into the tool call)."""
+    """A header, then each provider's name on a line of its own with a colon
+    and its items one per line under it. One name per line: station names
+    carry commas ("90s, 2000s, Today's Hits Radio"), so a comma list would
+    split them. A name stands alone on its line, with nothing after it
+    (M56's lesson: a bracketed note beside a name was copied into the tool
+    call)."""
     groups: dict[str, list[str]] = {}
     for it in items or []:
         if isinstance(it, dict) and str(it.get("name") or "").strip():
             groups.setdefault(str(it.get("provider") or "library"), []).append(it["name"])
     if not groups:
         return None
-    return "\n".join([header] + [f"{p}: {', '.join(_names(groups[p]))}" for p in sorted(groups, key=_fold_key)])
+    lines = [header]
+    for p in sorted(groups, key=_fold_key):
+        lines += [f"{p}:"] + _names(groups[p])
+    return "\n".join(lines)
 
 
 def taste_block(b: dict) -> str | None:
+    """Names are joined with "; ", which no artist or genre name here
+    carries (a comma can be inside a name)."""
     love, never = _names(b.get("love")), _names(b.get("never"))
     genres = b.get("genres") or {}
     artists = [str(a).strip() for a in b.get("artists") or [] if str(a).strip()]
     if not (love or never or genres or artists):
         return None
     lines = [TASTE_HEADER,
-             f"Loves: {', '.join(love) or 'none'}",
-             f"Never picked by Kronk: {', '.join(never) or 'none'}"]
-    if genres:
-        lines.append("Genre words: " + "; ".join(
-            f"{w} means {', '.join(str(g) for g in genres[w])}" for w in sorted(genres, key=_fold_key)))
+             f"Loves: {'; '.join(love) or 'none'}",
+             f"Never picked by Kronk: {'; '.join(never) or 'none'}"]
+    lines += [f"Genre word {w}: {'; '.join(str(g) for g in genres[w])}" for w in sorted(genres, key=_fold_key)]
     if artists:
         # Ranked by the taste build's score, so the order is a fact too.
-        lines.append(f"Artists Kronk has learned the household likes, most first: {', '.join(artists)}")
+        lines.append(f"Artists Kronk has learned the household likes, most first: {'; '.join(artists)}")
     return "\n".join(lines)
 
 

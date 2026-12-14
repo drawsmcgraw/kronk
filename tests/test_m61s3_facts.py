@@ -39,8 +39,9 @@ LINE = "The Kitchen speaker is playing Air by Moon Safari."
 LINE_2 = "The Office speaker is paused on Teardrop by Massive Attack."
 
 FACTS = {
-    "stations": {"outcome": "built", "count": 3, "items": [
+    "stations": {"outcome": "built", "count": 4, "items": [
         {"name": "Nujabes Radio", "provider": "Pandora"},
+        {"name": "90s, 2000s, Today's Hits Radio", "provider": "Pandora"},
         {"name": "anime pop Radio", "provider": "Pandora"},
         {"name": "Orbital Radio", "provider": "Pandora"}]},
     "playlists": {"outcome": "built", "count": 2, "items": [
@@ -60,15 +61,21 @@ RECENT_2 = {"outcome": "built", "count": 1, "items": [
     {"name": "Protection", "media_type": "album", "provider": "library"}]}
 
 STATIONS = ("[Radio stations in the house's Music Assistant library, by service]\n"
-            "Pandora: anime pop Radio, Nujabes Radio, Orbital Radio")
+            "Pandora:\n"
+            "90s, 2000s, Today's Hits Radio\n"
+            "anime pop Radio\n"
+            "Nujabes Radio\n"
+            "Orbital Radio")
 PLAYLISTS = ("[Playlists in the house's Music Assistant library, by service]\n"
-             "Music Assistant: Starred\n"
-             "YouTube Music: Neo soul chill h hop")
+             "Music Assistant:\n"
+             "Starred\n"
+             "YouTube Music:\n"
+             "Neo soul chill h hop")
 TASTE = ("[The household's music taste, from its taste file and what Kronk has learned]\n"
          "Loves: none\n"
          "Never picked by Kronk: none\n"
-         "Genre words: chill means deep house, downtempo\n"
-         "Artists Kronk has learned the household likes, most first: Pink Floyd, Parov Stelar, Orbital")
+         "Genre word chill: deep house; downtempo\n"
+         "Artists Kronk has learned the household likes, most first: Pink Floyd; Parov Stelar; Orbital")
 RECENT = ("[What the household asked to play lately, newest first: type, source: name]\n"
           "radio, library: Nujabes Radio\n"
           "album, library: The Division Bell")
@@ -270,7 +277,7 @@ def test_the_three_reads_run_together(monkeypatch):
     t0 = time.monotonic()
     speakers, facts, (playing, here) = asyncio.run(agents.music_reads(True))
     assert time.monotonic() - t0 < 0.6
-    assert speakers[0] == BLOCK and facts.blocks["stations"]["count"] == 3 and playing.line == LINE and here
+    assert speakers[0] == BLOCK and facts.blocks["stations"]["count"] == 4 and playing.line == LINE and here
 
 
 def test_an_empty_block_adds_nothing_and_reads_empty(spans):
@@ -284,7 +291,7 @@ def test_the_span_carries_each_outcome_count_and_the_time(spans):
     _run(Svc())
     attrs = _music_span(spans)
     assert {b: (attrs[f"music.facts.{b}"], attrs[f"music.facts.{b}_count"]) for b in agents.FACTS_BLOCKS} == {
-        "stations": ("built", 3), "playlists": ("built", 2), "recent": ("built", 2),
+        "stations": ("built", 4), "playlists": ("built", 2), "recent": ("built", 2),
         "taste": ("built", 4), "services": ("built", 2)}
     assert isinstance(attrs["music.facts_ms"], int)
     assert attrs["kronk.playing"] == "built" and isinstance(attrs["kronk.playing_ms"], int)
@@ -334,7 +341,8 @@ PLAYLISTS_MA = [{"name": "Starred", "provider": "library", "provider_mappings": 
                 {"name": "Neo soul chill h hop", "provider": "library",
                  "provider_mappings": [{"provider_domain": "ytmusic"}]}]
 RECENT_MA = [{"name": "Nujabes Radio", "media_type": "radio", "provider": "library", "uri": "library://radio/1"},
-             {"name": "The Division Bell", "media_type": "album", "provider": "library"}]
+             {"name": "The Division Bell", "media_type": "album", "provider": "library"},
+             {"name": "Neo soul chill h hop", "media_type": "playlist", "provider": "ytmusic--kGmHoQDn"}]
 CONFIGS = [
     {"type": "music", "domain": "pandora", "instance_id": "pandora", "name": None, "default_name": "Pandora",
      "enabled": True, "values": {}},
@@ -398,9 +406,10 @@ def test_the_route_answers_the_five_blocks(taste_files):
     assert got["playlists"] == {"outcome": "built", "count": 2, "items": [
         {"name": "Neo soul chill h hop", "provider": "YouTube Music"},
         {"name": "Starred", "provider": "Music Assistant"}]}
-    assert got["recent"] == {"outcome": "built", "count": 2, "items": [
+    assert got["recent"] == {"outcome": "built", "count": 3, "items": [        # newest first, as MA answers
         {"name": "Nujabes Radio", "media_type": "radio", "provider": "library"},
-        {"name": "The Division Bell", "media_type": "album", "provider": "library"}]}
+        {"name": "The Division Bell", "media_type": "album", "provider": "library"},
+        {"name": "Neo soul chill h hop", "media_type": "playlist", "provider": "YouTube Music"}]}
     assert got["taste"] == {"outcome": "built", "count": 6, "love": ["Portishead"], "never": [],
                             "genres": {"chill": ["deep house", "downtempo"]},
                             "artists": ["Pink Floyd", "Parov Stelar", "Orbital", "Moby"]}
@@ -504,7 +513,7 @@ def test_the_route_answer_renders_as_the_orchestrator_expects(taste_files):
     facts = agents.MusicFacts({b: got[b] for b in agents.FACTS_BLOCKS}, got["ms"])
     fixed, by_minute = agents.facts_parts(facts)
     assert fixed[0] == ("[Radio stations in the house's Music Assistant library, by service]\n"
-                        "Pandora: anime pop Radio, Nujabes Radio")
+                        "Pandora:\nanime pop Radio\nNujabes Radio")
     assert by_minute[1] == "[Music services in Music Assistant]\nUp: Pandora\nDown: Local files, YouTube Music"
 
 

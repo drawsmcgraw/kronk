@@ -2736,6 +2736,13 @@ _PROVIDER_LABELS = {"pandora": "Pandora", "ytmusic": "YouTube Music", "spotify":
                     "ambient_sounds": "Ambient Sounds"}
 
 
+def _provider_label(provider: str) -> str:
+    """A provider domain or instance id ("ytmusic--kGmHoQDn") as MA's
+    default name for its domain; "library" and unknown ones as they are."""
+    domain = provider.split("--", 1)[0]
+    return _PROVIDER_LABELS.get(domain, provider)
+
+
 def _item_provider(it: dict) -> str:
     """The provider a library item comes from: its provider_mappings'
     domains other than the library itself (as /music/stations reads them),
@@ -2744,7 +2751,7 @@ def _item_provider(it: dict) -> str:
                       if isinstance(m, dict) and m.get("provider_domain")} - {"library"})
     if not domains and it.get("provider") and it.get("provider") != "library":
         domains = [it["provider"]]
-    return _PROVIDER_LABELS.get(domains[0], domains[0]) if domains else "library"
+    return _provider_label(domains[0]) if domains else "library"
 
 
 def _named_items(items) -> list[dict]:
@@ -2772,7 +2779,7 @@ async def _facts_recent() -> dict:
     got = await ma_read("music/recently_played_items", limit=MUSIC_FACTS_RECENT_LIMIT,
                         user_initiated_only=True)
     items = [{"name": it["name"].strip(), "media_type": str(it.get("media_type") or ""),
-              "provider": str(it.get("provider") or "")}
+              "provider": _provider_label(str(it.get("provider") or ""))}
              for it in got or [] if isinstance(it, dict) and str(it.get("name") or "").strip()]
     return {"items": items, "count": len(items)}
 
