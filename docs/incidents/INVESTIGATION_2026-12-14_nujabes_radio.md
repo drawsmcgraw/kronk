@@ -50,35 +50,51 @@ One of four.
    decision pending since M13, `docs/features/voice-pipeline.md`, "The
    dev Whisper instance"). The dev instance's nightly prompt does carry
    "Nujabes" (`~/services/wyoming-whisper/dev-prompt.env`).
-4. **Kronk gave the model no chance to pick.** Yes, a second cause. The
-   M43 path that answers "undecided" with ranked candidates, so the music
-   agent can pick from what exists, covers track and album only; radio
-   is not in it yet (leftover #122, rollout stage 2). The 0.74 candidate
-   was refused by code with no model step. Leftover #140 is the same
-   shape (Lo-Fi Chill Radio at 0.74).
+4. **Kronk gave the model no chance to pick.** First written as "radio
+   has no M43 candidate step"; **wrong** (corrected the same morning, on
+   Drew's question "I thought we were passing music requests to the music
+   agent"). Radio is not excluded: `orchestrator/tools.py` asks for
+   candidates on every music-agent play, and `tool_service/main.py`
+   `/music` offers them for radio too. What happened per request:
+   - **Request 1 never reached the music agent.** The music rule's
+     pattern is `(?:play|start)\b…radio` (`orchestrator/routing.py`);
+     "playing" fails the `\b`, so it fell to `direct/default`, and the
+     coordinator picked `ask_home`. Home keeps `play_music` without the
+     candidate round by design (M43 fix round 1, F3), so the resolver's
+     502 was the answer.
+   - **Request 2 reached the music agent** (`route_shortcut music`), which
+     asked for candidates. The live resolver scored Nujabes Radio **0.45**
+     against "Nugida"; the candidate floor is `max(hint_min_score 0.5,
+     candidate_min_score 0.70)`, so nothing was offered and the 502 went
+     back. The **0.74** in the log is the M11 decision order running in
+     shadow (`music_decide`, `music shadow … both fail`), which plays
+     nothing. The near miss was the shadow's, not the live path's.
 
 ## Root cause
 
 A Japanese artist name that production Whisper, with no vocabulary
-prompt, transcribes differently every time; and a radio path where only a
-fixed score threshold decides, with no step that offers the household's
-own stations to the model.
+prompt, transcribes differently every time, so far from the name that
+the live resolver scores it 0.42 to 0.45: under the floor at which the
+music agent is shown candidates. And a mangled verb ("playing") that
+misses the music rule, so the coordinator sends the play to home, which
+has no candidate round.
 
-## Options (Drew's decision, recorded as a decision in work.py)
+## Options (Drew's decision #196, recorded in work.py)
 
-1. **Radio candidates for the music agent** (#122's radio stage, M43's
-   mechanism): on a station name below threshold, the music agent gets
-   the closest owned stations and picks, code checks the pick is one of
-   them. Fixes any misheard station name, not just this one; tenet 5.
-   Tier 3 (music path).
-2. **The vocabulary prompt on production Whisper.** Fixes the hearing at
-   the source, for every name in the prompt. Its known costs on synthetic
-   speech (M13): sentences joined with commas, a player name replacing a
-   verb 2 of 714 clips, "Kronk" on 2 of 40 non-speech clips. Needs the
-   M12 real-clip check first, and a Whisper restart.
-3. **Lower `strong_min_score`.** Not recommended: 0.74 would have played
-   here, but the threshold guards every radio play against the wrong
-   station.
+1. **The vocabulary prompt on production Whisper.** The only option that
+   reaches the cause: "Nujabes" is in the dev prompt. Known costs on
+   synthetic speech (M13): sentences joined with commas, a player name
+   replacing a verb 2 of 714 clips, "Kronk" on 2 of 40 non-speech clips.
+   Needs the M12 real-clip check first, and a Whisper restart.
+2. **Give the music agent the owned station list** with a radio play
+   (M56's pattern: facts with the request, the model picks, code checks
+   the pick is on the list), so a mangled name the resolver scores at
+   0.45 can still be matched by the model. Tier 3.
+3. **Lower `candidate_min_score` for radio.** Not recommended: at 0.45
+   the candidates are near noise (Anime Pop Radio scored 0.65 against
+   "Nugida's" in the shadow).
+4. Separately, the music rule missing "playing …" is a small routing
+   question; one capture, so no new rule (Drew's stopping rule).
 
 ## What would have caught it sooner
 
