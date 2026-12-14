@@ -201,7 +201,9 @@ def test_a_hand_off_end_to_end_on_the_voice_mount(client, caplog, monkeypatch): 
                                                   "messages": [{"role": "user", "content": text}]})
     assert r.status_code == 200
     assert model.calls[0]["messages"][-1] == {"role": "user", "content": "Play some jazz on the sonos."}
-    assert _system(model).endswith(BLOCK + "\nThis request was heard in the Kitchen.")
+    # M61-step3: the heard room moved from the speaker block to the time message.
+    assert _system(model).endswith(BLOCK) and "request was heard" not in _system(model)
+    assert _time_message(model).endswith("]\nThis request was heard in the Kitchen.")
     sent = svc.posts[0][1]
     assert sent["origin_area"] == "Kitchen" and sent["said"] == "Play some jazz on the sonos."
     assert sent["player"] == "Sonos Move Derp"
@@ -222,11 +224,18 @@ def _run_from(o, model, svc):
     return asyncio.run(go())
 
 
-def test_the_heard_room_is_one_line_after_the_lists_and_travels_as_the_origin():
+def _time_message(model):
+    return model.calls[0]["messages"][-2]["content"]
+
+
+def test_the_heard_room_is_one_line_after_the_time_and_travels_as_the_origin():
+    """M61-step3: the line moved from after the speaker lists (the system
+    text) to the time message, so another room keeps the system text's bytes."""
     model = Model([_call("play_music", {"query": "jazz", "kind": "genre"})])
     svc = _ListService(PLAYED)
     _run_from(origin.Origin(None, "Kitchen", clause=" in the Kitchen"), model, svc)
-    assert _system(model).endswith("\n\n" + BLOCK + "\nThis request was heard in the Kitchen.")
+    assert _system(model).endswith("\n\n" + BLOCK)
+    assert _time_message(model).endswith("]\nThis request was heard in the Kitchen.")
     assert svc.posts[0][1]["origin_area"] == "Kitchen" and "origin_device" not in svc.posts[0][1]
 
 
@@ -234,7 +243,8 @@ def test_the_own_player_travels_as_origin_player():
     model = Model([_call("play_music", {"query": "jazz", "kind": "genre"})])
     svc = _ListService(PLAYED)
     _run_from(origin.Origin(None, None, player="Home Assistant Voice 0ac919", clause=" on the Home Assistant Voice 0ac919"), model, svc)
-    assert _system(model).endswith(BLOCK + "\nThis request was heard by the Home Assistant Voice 0ac919.")
+    assert _system(model).endswith(BLOCK)
+    assert _time_message(model).endswith("]\nThis request was heard by the Home Assistant Voice 0ac919.")
     assert svc.posts[0][1]["origin_player"] == "Home Assistant Voice 0ac919"
     assert "origin_area" not in svc.posts[0][1]
 
@@ -243,6 +253,7 @@ def test_a_stamped_request_gets_no_fact_line():
     model = Model([_call("play_music", {"query": "jazz", "kind": "genre"})])
     _run_from(origin.Origin("dev", "Kitchen"), model, _ListService(PLAYED))
     assert _system(model).endswith("\n\n" + BLOCK)
+    assert "heard" not in _time_message(model)
 
 
 def _target(player=None, **kw):

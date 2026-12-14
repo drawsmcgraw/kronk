@@ -135,18 +135,198 @@ async def speaker_context() -> tuple[str, int] | None:
     """(speaker block, player count) from a live read, or None when the read
     failed (never raises): the run then goes without the block and the
     strict check, as before M56. A hand-off's heard room or player
-    (origin.heard_line, M56 fix round 1) is one fact line after the lists,
-    so the lists keep their bytes from one request to the next."""
+    (origin.heard_line, M56 fix round 1) is not in it: it goes in the time
+    message (M61-step3), so the system text keeps its bytes from one room
+    to the next."""
     listing = await speaker_listing()
     if listing is None:
         return None
-    block = speaker_block(listing)
-    if (line := origin.heard_line(origin.current.get())):
-        block += "\n" + line
-    return block, len(listing["players"])
+    return speaker_block(listing), len(listing["players"])
 
 
-# What every speaker plays, for the coordinator and home (work item M60):
+# The house's music, for the music agent (work item M61-step3): tool_service's
+# GET /music/facts answers five blocks, each with its own outcome (built,
+# empty, failed). Read live on every music-agent run with a Turn, together
+# with the speaker list and the playing line, all three under one bound
+# (MUSIC_READS_TIMEOUT_S, as M56 and M60). The blocks that change rarely
+# (stations, playlists, taste) go in the system text after the speaker
+# block, sorted, so the same library gives the same bytes and llama.cpp
+# keeps the prefix cached; the ones that change by the minute (recent
+# plays, services) go in the time message, with the playing line and the
+# heard room (M61-review.md section 5). A failed block is left out with one
+# warning; an empty one adds nothing. Each block opens with one line saying
+# what it is: facts, not instructions (tenet 5).
+MUSIC_READS_TIMEOUT_S = 1.0
+FACTS_BLOCKS = ("stations", "playlists", "recent", "taste", "services")
+FACTS_OUTCOMES = frozenset({"built", "empty", "failed"})
+
+STATIONS_HEADER = "[Radio stations in the house's Music Assistant library, by service]"
+PLAYLISTS_HEADER = "[Playlists in the house's Music Assistant library, by service]"
+TASTE_HEADER = "[The household's music taste, from its taste file and what Kronk has learned]"
+RECENT_HEADER = "[What the household asked to play lately, newest first: type, source: name]"
+SERVICES_HEADER = "[Music services in Music Assistant]"
+
+
+@dataclass(frozen=True)
+class MusicFacts:
+    # block name -> GET /music/facts' answer for it: {"outcome", "count",
+    # ...its items} or {"outcome": "failed", "cause"}.
+    blocks: dict
+    ms: int                 # the read's time (music.facts_ms)
+
+
+def _facts_failed(cause: str, ms: int) -> MusicFacts:
+    return MusicFacts({b: {"outcome": "failed", "count": 0, "cause": cause} for b in FACTS_BLOCKS}, ms)
+
+
+async def read_music_facts() -> MusicFacts:
+    """GET /music/facts, within MUSIC_READS_TIMEOUT_S. Never raises: a failed
+    read is every block failed with its cause."""
+    t0 = time.monotonic()
+    try:
+        async with httpx.AsyncClient(timeout=MUSIC_READS_TIMEOUT_S) as client:
+            resp = await asyncio.wait_for(client.get(f"{tools.TOOL_SERVICE_URL}/music/facts"),
+                                          timeout=MUSIC_READS_TIMEOUT_S)
+        if resp.status_code != 200:
+            raise RuntimeError(f"HTTP {resp.status_code}")
+        body = resp.json()
+        if not isinstance(body, dict):
+            raise ValueError("the answer is not an object")
+    except Exception as e:
+        return _facts_failed(f"{type(e).__name__}: {e}"[:200] if str(e) else type(e).__name__,
+                             round((time.monotonic() - t0) * 1000))
+    blocks = {}
+    for name in FACTS_BLOCKS:
+        b = body.get(name)
+        if not isinstance(b, dict) or b.get("outcome") not in FACTS_OUTCOMES:
+            b = {"outcome": "failed", "count": 0, "cause": "missing from the answer"}
+        blocks[name] = b
+    return MusicFacts(blocks, round((time.monotonic() - t0) * 1000))
+
+
+def _fold_key(s: str) -> tuple[str, str]:
+    return (s.casefold(), s)
+
+
+def _names(items) -> list[str]:
+    return sorted({str(x).strip() for x in items or [] if str(x).strip()}, key=_fold_key)
+
+
+def _by_service(header: str, items) -> str | None:
+    """A header, then one line per provider: "Pandora: A Radio, B Radio".
+    A name stands alone in its list, with nothing after it (M56's lesson:
+    a bracketed note beside a name was copied into the tool call)."""
+    groups: dict[str, list[str]] = {}
+    for it in items or []:
+        if isinstance(it, dict) and str(it.get("name") or "").strip():
+            groups.setdefault(str(it.get("provider") or "library"), []).append(it["name"])
+    if not groups:
+        return None
+    return "\n".join([header] + [f"{p}: {', '.join(_names(groups[p]))}" for p in sorted(groups, key=_fold_key)])
+
+
+def taste_block(b: dict) -> str | None:
+    love, never = _names(b.get("love")), _names(b.get("never"))
+    genres = b.get("genres") or {}
+    artists = [str(a).strip() for a in b.get("artists") or [] if str(a).strip()]
+    if not (love or never or genres or artists):
+        return None
+    lines = [TASTE_HEADER,
+             f"Loves: {', '.join(love) or 'none'}",
+             f"Never picked by Kronk: {', '.join(never) or 'none'}"]
+    if genres:
+        lines.append("Genre words: " + "; ".join(
+            f"{w} means {', '.join(str(g) for g in genres[w])}" for w in sorted(genres, key=_fold_key)))
+    if artists:
+        # Ranked by the taste build's score, so the order is a fact too.
+        lines.append(f"Artists Kronk has learned the household likes, most first: {', '.join(artists)}")
+    return "\n".join(lines)
+
+
+def recent_block(b: dict) -> str | None:
+    lines = [f"{it.get('media_type') or 'item'}, {it.get('provider') or 'library'}: {str(it['name']).strip()}"
+             for it in b.get("items") or [] if isinstance(it, dict) and str(it.get("name") or "").strip()]
+    return "\n".join([RECENT_HEADER] + lines) if lines else None
+
+
+def services_block(b: dict) -> str | None:
+    items = [it for it in b.get("items") or [] if isinstance(it, dict) and str(it.get("name") or "").strip()]
+    if not items:
+        return None
+    up = _names(it["name"] for it in items if it.get("up"))
+    down = _names(it["name"] for it in items if not it.get("up"))
+    return f"{SERVICES_HEADER}\nUp: {', '.join(up) or 'none'}\nDown: {', '.join(down) or 'none'}"
+
+
+def facts_parts(facts: MusicFacts) -> tuple[list[str], list[str]]:
+    """(system text blocks, time message blocks) from one read: stations,
+    playlists and taste for the system text, recent plays and services for
+    the time message. A failed block is left out with one warning naming it
+    and its cause; an empty one adds nothing."""
+    render = {"stations": lambda b: _by_service(STATIONS_HEADER, b.get("items")),
+              "playlists": lambda b: _by_service(PLAYLISTS_HEADER, b.get("items")),
+              "taste": taste_block, "recent": recent_block, "services": services_block}
+    text: dict[str, str | None] = {}
+    for name in FACTS_BLOCKS:
+        b = facts.blocks[name]
+        if b["outcome"] == "failed":
+            logger.warning("music facts: %s left out of the music agent's prompt: %s",
+                           name, str(b.get("cause") or "no cause given")[:200])
+            text[name] = None
+        else:
+            text[name] = render[name](b)
+    return ([t for t in (text["stations"], text["playlists"], text["taste"]) if t],
+            [t for t in (text["recent"], text["services"]) if t])
+
+
+def facts_span_attrs(facts: MusicFacts) -> dict:
+    attrs = {"music.facts_ms": facts.ms}
+    for name in FACTS_BLOCKS:
+        b = facts.blocks[name]
+        attrs[f"music.facts.{name}"] = b["outcome"]
+        attrs[f"music.facts.{name}_count"] = int(b.get("count") or 0) if b["outcome"] != "failed" else 0
+    return attrs
+
+
+async def music_reads(with_playing: bool):
+    """The music agent's three reads, run together under MUSIC_READS_TIMEOUT_S:
+    (speaker_context(), read_music_facts(), playing_for_run() or (None,
+    False)). A read with no answer by then is cancelled and counts as
+    failed, with a warning. Never raises."""
+    async def no_playing():
+        return None, False
+    t0 = time.monotonic()
+    tasks = [asyncio.create_task(speaker_context()), asyncio.create_task(read_music_facts()),
+             asyncio.create_task(playing_for_run() if with_playing else no_playing())]
+    try:
+        await asyncio.wait(tasks, timeout=MUSIC_READS_TIMEOUT_S)
+    finally:
+        for t in tasks:
+            if not t.done():
+                t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+    ms = round((time.monotonic() - t0) * 1000)
+    late = f"no answer within {round(MUSIC_READS_TIMEOUT_S * 1000)} ms"
+
+    def got(t, what):
+        # what None: the caller logs (facts_parts warns once per block).
+        if t.cancelled() or t.exception() is not None:
+            if what:
+                e = t.exception() if not t.cancelled() else None
+                logger.warning("%s unavailable; the music agent runs without it: %s", what,
+                               f"{type(e).__name__}: {e}"[:200] if e else late)
+            return None
+        return t.result()
+    speakers = got(tasks[0], "speaker list")
+    facts = got(tasks[1], None) or _facts_failed(late, ms)
+    playing = got(tasks[2], "what the speakers play")
+    if playing is None:
+        playing = (PlayingRead("failed", None, 0, ms), True) if with_playing else (None, False)
+    return speakers, facts, playing
+
+
+# What every speaker plays, for the coordinator, home and music (work item
+# M60; music since M61-step3):
 # tool_service's GET /music/playing gives one sentence per player playing,
 # paused or buffering from Music Assistant's queue (now_playing's own
 # words), or "Nothing is playing on any speaker.", and the run adds it to
@@ -437,7 +617,7 @@ class AgentConfig:
     tools_required: bool = False
     no_answer: str = ""
     # Work item M60: the run's time message carries what every speaker
-    # plays (read_playing). The coordinator and home only.
+    # plays (read_playing). The coordinator, home and music (M61-step3).
     playing_line: bool = False
 
     def __post_init__(self):
@@ -501,6 +681,9 @@ AGENTS: dict[str, AgentConfig] = {
         terminal_tools=frozenset({"play_music"}),
         tools_required=True,
         no_answer=STRIPPED_REFUSAL,
+        # M61-step3: with the facts (music_reads); a run under the
+        # coordinator reuses the coordinator's read (PlayingScope).
+        playing_line=True,
     ),
     "assistant": AgentConfig(
         name="assistant",
@@ -907,12 +1090,15 @@ def _clock(instant: datetime) -> str:
 TIME_MESSAGE_TEXT = "[The local time is {clock}.{playing}]"
 
 
-def time_message(instant: datetime | None = None, playing: str | None = None) -> dict:
+def time_message(instant: datetime | None = None, playing: str | None = None,
+                 extra: list[str] | None = None) -> dict:
     """The time message for one run, from the run's instant; `playing`, the
-    speakers' line (M60), follows the time inside the brackets."""
-    return {"role": "system",
-            "content": TIME_MESSAGE_TEXT.format(clock=_clock(instant or _utc_now()),
-                                                playing=f" {playing}" if playing else "")}
+    speakers' line (M60), follows the time inside the brackets. `extra`:
+    the music agent's facts that change by the minute (M61-step3: the heard
+    room, recent plays, services), one per line after it."""
+    content = TIME_MESSAGE_TEXT.format(clock=_clock(instant or _utc_now()),
+                                       playing=f" {playing}" if playing else "")
+    return {"role": "system", "content": "\n".join([content] + [x for x in extra or [] if x])}
 
 
 def kronk_facts(instant: datetime | None = None) -> str:
@@ -1119,24 +1305,34 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
         wx_ctx = await weather_context()
         if wx_ctx:
             system_content += "\n\n" + wx_ctx
-    # The house's speakers, for the agent that picks one (M56). Only a run
-    # with a Turn carries the flag, so play_music's check follows the block.
-    speakers = None
+    # The house's speakers, for the agent that picks one (M56), and its
+    # music (M61-step3), read together with the playing line under one
+    # bound. Only a run with a Turn carries the flag, so play_music's check
+    # follows the block.
+    speakers = facts = None
+    time_extra: list[str] = []
     if agent.name == "music" and turn is not None:
-        speakers = await speaker_context()
+        speakers, facts, (playing, read_here) = await music_reads(agent.playing_line)
         if speakers:
             system_content += "\n\n" + speakers[0]
             turn.speakers_listed = True
-    # What every speaker plays (M60), read once per request, before the
-    # first LLM call; it goes in the time message, after the history.
-    playing, read_here = (await playing_for_run()) if agent.playing_line else (None, False)
+        fixed, by_minute = facts_parts(facts)
+        for block in fixed:
+            system_content += "\n\n" + block
+        # The heard room (M56 fix round 1) sits after the time, so a request
+        # from another room keeps the system text's bytes (M61-step3).
+        time_extra = [origin.heard_line(origin.current.get())] + by_minute
+    else:
+        # What every speaker plays (M60), read once per request, before the
+        # first LLM call; it goes in the time message, after the history.
+        playing, read_here = (await playing_for_run()) if agent.playing_line else (None, False)
 
     messages: list[dict] = [{"role": "system", "content": system_content}]
     if history_messages:
         messages.extend(history_messages)
     # Once, before the loop: later rounds append after the request, and the
     # forced final round reuses this list, so it is never sent twice.
-    messages.append(time_message(now, playing.line if playing else None))
+    messages.append(time_message(now, playing.line if playing else None, time_extra))
     messages.append({"role": "user", "content": task})
 
     seen_calls: set[str] = set()
@@ -1157,7 +1353,8 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
     )
     if agent.name == "music" and turn is not None:
         agent_span.set(**{"music.speaker_list": "built" if speakers else "failed",
-                          "music.player_count": speakers[1] if speakers else 0})
+                          "music.player_count": speakers[1] if speakers else 0,
+                          **facts_span_attrs(facts)})
     if playing is not None:
         # kronk.playing_ms only on the run that read: a reuse is marked.
         agent_span.set(**{"kronk.playing": playing.outcome, "kronk.playing_count": playing.count,

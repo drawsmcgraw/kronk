@@ -512,6 +512,7 @@ def no_network(monkeypatch):
 # `playing_read` and gets the real function (tests/test_m60_playing.py).
 def pytest_configure(config):
     config.addinivalue_line("markers", "playing_read: run agents.read_playing for real (M60)")
+    config.addinivalue_line("markers", "facts_read: run agents.read_music_facts for real (M61-step3)")
 
 
 @_pytest.fixture(autouse=True)
@@ -522,4 +523,22 @@ def _no_playing_read(request, monkeypatch):
         async def no_line():
             return agents.PlayingRead("failed", None, 0, 0)
         monkeypatch.setattr(agents, "read_playing", no_line)
+    yield
+
+
+# ── the music agent's facts (work item M61-step3) ─────────────────────────────
+# Every music-agent run reads tool_service's GET /music/facts
+# (agents.read_music_facts). As with the playing read above, by default the
+# read answers every block empty without a request: no fact block in the
+# prompt, no warning, and the run's prompt is what it was before the facts.
+# A test of the read itself is marked `facts_read` and gets the real
+# function (tests/test_m61s3_facts.py).
+@_pytest.fixture(autouse=True)
+def _no_facts_read(request, monkeypatch):
+    if request.node.get_closest_marker("facts_read") is None:
+        import agents
+
+        async def no_facts():
+            return agents.MusicFacts({b: {"outcome": "empty", "count": 0} for b in agents.FACTS_BLOCKS}, 0)
+        monkeypatch.setattr(agents, "read_music_facts", no_facts)
     yield

@@ -305,7 +305,8 @@ def test_home_pinned_directly_carries_it():
     assert _time_messages(model) == [TIME_WITH_LINE]
 
 
-@pytest.mark.parametrize("name", ["music", "research", "coding", "devops", "assistant", "talkie"])
+# Music carries it since M61-step3, read with its facts (tests/test_m61s3_facts.py).
+@pytest.mark.parametrize("name", ["research", "coding", "devops", "assistant", "talkie"])
 def test_other_agents_never_read_it(name):
     agent = agents.AGENTS[name]
     assert agent.playing_line is False
