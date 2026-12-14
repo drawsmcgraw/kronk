@@ -264,3 +264,22 @@ files both carry `decision:` (line 82, prod and dev); HA's config holds
 4. **M61-step4**: `refresh_music_library`; the live sync at promotion.
 
 Each step's criteria file is written from this file before its build.
+
+## Rulings on the step 1 test (coordinator, 2026-12-14)
+
+`M61-e2e.md`: PASSES, no blockers. No fix round.
+
+- **S1** (a threshold-only `music.yaml` save meets reads the snapshot
+  never recorded, and the row reads "newly failing" where it is "not
+  judged"): carried into M61-step2's criteria, which moves those
+  thresholds. A snapshot miss reports as "not judged", never as newly
+  failing, and step 2 records the reads its new branches make.
+- **N1** (`voice_tracer/convert.py:673` falls back to the retired
+  `music.decide` span for a failed Kronk-path play's media type): a
+  leftover; the `music.resolve` span carries it.
+- **N2**: production's block is lines 79 to 135 of
+  `kronk-config/prod/music.yaml`; removed before the deploy.
+- **N3** (YouTube Music's search moved: Sea Monster, Just Like Fire by an
+  AI-credited album at 1.01): step 2's exact rule and the 47-row bench.
+- **N4** (pre-existing coordinator claim with no tool call): already an
+  xfail row; nothing for M61.
