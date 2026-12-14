@@ -360,3 +360,28 @@ touches), criterion 5's row 45, and the fix's diff; the bars stand.
 - The suite's one failure at 9a33455 was `M61-step2-e2e.md`'s verdict
   line outside the first 40 lines; the coordinator moved it (doc only, as
   M62's b370b85).
+
+## Rulings on the retest (coordinator, 2026-12-14)
+
+`M61-step2-e2e2.md` (8a2e3cb): ITEM FAILS, criterion 1. W/X accepted 2 of
+11 (bar 8); R/N not accepted 5 of 36 (bar 1; 4 without row 34's speaker
+refusal, 3 if row 32's owned ".mp3" copy counts as right). Against the
+before-bench: accepted 34 → 33, wrong played as success 4 → 2, honest
+not-found 9 → 12. Fix round 1 moved the model (pick 0 with the right item
+first: 7 → 3 rounds) and every fix does what its ruling says.
+
+- **The bar of 8 was out of reach at this step**, the coordinator's error
+  in the criteria: rows 9 (ruling F4), 18 (no play call), 39 and 40 (the
+  item is never offered) cannot be accepted by any pick, so W/X tops out at
+  7. Rows 14, 42, 45 and 46 (misheard stations listed first, refused) are
+  what step 3's station list is aimed at.
+- **F7, F8 go to Drew** as the ruling on the test said: no third round is
+  ordered. The choice: (a) accept step 2 on these figures and promote,
+  measuring the 47 again at step 3 against a bar set on the reachable
+  rows; (b) a code rule for a sole library-owned first candidate, which
+  reverses "no code picks"; (c) the floor back on what is offered.
+  Coordinator's recommendation: (a).
+- **S1** (row 32, the owned copy tagged ".mp3" picked over the ytmusic
+  copy): a leftover; the merge could drop a file-extension suffix.
+- **N2** (row 26's same-name sentence lists 17 items' worth, long for
+  speech): a leftover with the trace.
