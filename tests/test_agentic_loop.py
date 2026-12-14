@@ -398,9 +398,10 @@ async def test_run_stream_escalation_is_terminal():
 
 @pytest.mark.asyncio
 async def test_escalate_tool_only_offered_on_top_level_runs():
-    """The escalate tool is injected ONLY when allow_escalation=True —
-    delegated (ask_*) runs and the coordinator never see it, so escalation
-    is structurally once-per-request."""
+    """The escalate tool is injected ONLY when allow_escalation=True: a
+    pinned run, or a delegated run its coordinator offers the hand-back
+    (work item M62, tests/test_m62_handback.py). A run without the flag
+    never sees it."""
     import agents
 
     captured_tools: list = []

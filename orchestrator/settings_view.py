@@ -103,7 +103,10 @@ def tools_table() -> list[dict]:
     for agent in [agents.COORDINATOR, *agents.AGENTS.values()]:
         for d in agent.tool_defs():
             offered.setdefault(d["function"]["name"], []).append(agent.name)
-    offered.setdefault("escalate", []).append("any pinned specialist (top-level runs only)")
+    offered.setdefault("escalate", []).extend([
+        "any pinned specialist",
+        "any specialist the coordinator asks through ask_*, except one with no_answer "
+        "(music, artist_check), until one hands the request back (the hand-back, M62)"])
     defs = {d["function"]["name"]: d for d in tools.TOOL_DEFINITIONS}
     for d in agents.COORDINATOR.tool_defs():
         defs.setdefault(d["function"]["name"], d)
@@ -119,7 +122,9 @@ def tools_table() -> list[dict]:
 def code_text() -> list[dict]:
     out = [
         {"name": "Escalation guidance", "where": "orchestrator/agents.py ESCALATION_GUIDANCE",
-         "text": agents.ESCALATION_GUIDANCE, "note": "Added to a pinned specialist's system text"},
+         "text": agents.ESCALATION_GUIDANCE,
+         "note": "Added to the system text of every run offered escalate: a pinned "
+                 "specialist, or one the coordinator asks while it may still hand back (M62)"},
         {"name": "Time message", "where": "orchestrator/agents.py TIME_MESSAGE_TEXT",
          "text": agents.TIME_MESSAGE_TEXT,
          "note": "A system message of its own just before the request, every run; "
@@ -137,6 +142,16 @@ def code_text() -> list[dict]:
          "text": agents.BUDGET_EXHAUSTED_TEXT, "note": "Sent before the forced final answer"},
         {"name": "No such specialist", "where": "orchestrator/agents.py NO_SUCH_SPECIALIST_TEXT",
          "text": agents.NO_SUCH_SPECIALIST_TEXT, "note": "Tool result for an unknown ask_* tool"},
+        {"name": "Hand-back", "where": "orchestrator/agents.py HANDBACK_RESULT_TEXT",
+         "text": agents.HANDBACK_RESULT_TEXT,
+         "note": "The coordinator's ask_* result when the specialist called escalate (M62); never spoken"},
+        {"name": "Hand-back refused", "where": "orchestrator/agents.py HANDBACK_REFUSED_TEXT",
+         "text": agents.HANDBACK_REFUSED_TEXT,
+         "note": "Tool result when the coordinator re-sends to the specialist that handed back"},
+        {"name": "No answer after a hand-back", "where": "orchestrator/agents.py HANDBACK_NO_ANSWER_TEXT",
+         "text": agents.HANDBACK_NO_ANSWER_TEXT,
+         "note": "Ends the reply when the coordinator gives none after a hand-back; spoken as "
+                 "FRIENDLY_HANDBACK_NO_ANSWER: " + agents.FRIENDLY_HANDBACK_NO_ANSWER},
         {"name": "Friendly tool phrasing", "where": "orchestrator/errors.py FRIENDLY_TOOL_PHRASING",
          "text": errors.FRIENDLY_TOOL_PHRASING, "note": "Appended to a failed tool result in the friendly style"},
     ]

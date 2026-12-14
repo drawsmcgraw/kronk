@@ -265,8 +265,8 @@ def test_tool_round_text_is_never_streamed():
 
 
 def test_delegated_no_answer_is_relayed_verbatim():
-    text, terminal, failed = _run(MUSIC, Model("I'll play it."), ToolService(), delegated=True)
-    assert (text, terminal, failed) == ("I didn't catch what to play.", True, False)
+    text, terminal, failed, handback = _run(MUSIC, Model("I'll play it."), ToolService(), delegated=True)
+    assert (text, terminal, failed, handback) == ("I didn't catch what to play.", True, False, None)
 
 
 # ── candidates (scope 3, rulings 3, 5, 6) ────────────────────────────────────
@@ -777,7 +777,7 @@ def test_home_play_music_asks_for_no_candidates_and_its_miss_is_terminal():
 
 
 def test_a_play_delegated_to_home_plays():
-    text, terminal, failed = _run(HOME, Model([_call("play_music", {"query": "Spirit on the Water"})]),
+    text, terminal, failed, _ = _run(HOME, Model([_call("play_music", {"query": "Spirit on the Water"})]),
                                   ToolService(PLAYED), delegated=True)
     assert text.startswith("Dry run: would play the track Spirit on the Water") and terminal and not failed
 

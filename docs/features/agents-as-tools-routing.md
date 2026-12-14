@@ -27,6 +27,10 @@
 > **Update 2026-11-26 (work item M36):** how each agent is given the
 > earlier turns. See "Conversation history" below.
 
+> **Update 2026-12-14 (work item M62):** a specialist asked through
+> `ask_*` can hand an ask its tools cannot do back to the coordinator,
+> once per request. See "The hand-back" below.
+
 ## What it does
 
 When the phase-1 router (gemma-3-4b) sends an ambiguous query down the
@@ -112,11 +116,101 @@ Gotchas:
   checked live by `scripts/voice_replay.py --history`
   (`voice-regression-corpus.md`).
 
+## The hand-back (work item M62)
+
+Before M62 a delegated run had no way out: whatever the specialist ended
+on was the coordinator's tool result, and a terminal result was relayed to
+the user verbatim. "Check the configuration of the calendar widget on the
+magic mirror" sent to `ask_home` ended on home's "I don't have the ability"
+(rid `86b3012e`) although devops holds the mirror's config.
+
+Now a run through `ask_*` may be offered `escalate`, the same tool a pinned
+run gets (`agents.ESCALATE_TOOL`, one definition; its comment states both
+uses). Calling it ends the specialist's run; `run_delegated` returns the
+note distinctly (`Delegated.handback`), and the coordinator reads it as the
+`ask_*` tool's result:
+
+    [HANDED BACK by the home specialist, not an answer: "<note>". Pick another
+    specialist for the part it cannot do, or answer yourself; ask_home is not
+    available again in this request.]
+
+The coordinator then picks again as a model decision: another `ask_*`, an
+answer of its own, or "I can't". No code maps a note to an agent.
+
+Rules (`docs/sprint/M62-criteria.md`, rulings R2, R7 to R10):
+
+- **Never spoken.** The hand-back result is not terminal and not failed:
+  `terminal_passthrough` does not fire, and the friendly "this tool failed"
+  rider is not appended. The note enters the coordinator's messages as a
+  tool result and is never yielded as a token; the delegated run's own
+  text is dropped (it was never streamed).
+- **Once per request, by code.** State lives in the coordinator's run:
+  `run_stream(..., handback=True)` lets its delegations be offered the
+  hand-back, and a run-local `handed_back_by` records the first one. While
+  it is unset, every `ask_*` run is offered `escalate` (and
+  `ESCALATION_GUIDANCE`, appended by code; no per-agent prompt carries
+  it); after it is set, none is. `main.py` passes
+  `handback=agent_escalation is None`: a pinned run that escalated used up
+  the request's one hand-back, a pinned run that errored did not. A model
+  that calls `escalate` when it was not offered is rejected by the loop's
+  `offered` check.
+- **No re-send to the agent that handed back.** The coordinator's next call
+  to that `ask_*` (in the same round or a later one) is refused by code
+  with `HANDBACK_REFUSED_TEXT`, naming the agent and why; the agent is not
+  run. The ban does not follow a pinned escalation: there the coordinator
+  is told `ask_<agent>` still answers its own domain. To keep the ban
+  cheap, `escalate`'s `note` asks for what the agent found, figures its
+  tools returned included, and the part it cannot do.
+- **No hand-back for an agent with `no_answer`** (music, artist_check):
+  music is `tools_required`, and an always-legal exit would compete with
+  its candidate round. Pinned music's `escalate` is unchanged.
+- **Offered on every round** of the delegated run, including the round
+  after a tool result that continues the turn (`ToolResult.continue_turn`):
+  the tool list is built once per run and sent every round. Not in the
+  forced synthesis round, which has no tools.
+- **Order within a round.** Calls run in order: a terminal tool before
+  `escalate` ends the run first; a non-terminal tool before it runs and
+  its result reaches the coordinator only through the note; a call after
+  `escalate` never runs. A hand-back on the coordinator's last tool round
+  leaves only its forced synthesis round.
+- **Code-written endings name the ask.** When the coordinator gives no
+  answer after a hand-back (an empty reply, an empty or scrubbed forced
+  synthesis), the reply is `HANDBACK_NO_ANSWER_TEXT` (spoken form
+  `FRIENDLY_HANDBACK_NO_ANSWER`): the query that was handed back and that
+  no other agent answered. The coordinator's own reply after a hand-back is
+  a model's, and is read in the item's live tries, not checked by code.
+
+Cost: the delegated run's prompt grows by the tool and the guidance (about
+250 tokens of prefill). A hand-back costs the specialist's round, one
+coordinator round, and the second specialist.
+
+### Finding a hand-back
+
+On the coordinator's `tool.ask_<agent>` span: `kronk.handback = true`,
+`kronk.handback.from = <agent>`, and the note in `kronk.handback.note` only
+with `TELEMETRY_RECORD_TEXT` on. On the coordinator's `agent.coordinator`
+span, at its end, `kronk.handback.next`: what it did first after the
+hand-back, `ask_<name>` (or another tool's name), `answered`, `refused` (a
+re-send to the agent that handed back; that `tool.ask_*` span carries
+`kronk.handback.refused = true`), `forced` (the round budget ran out), or
+`none` (the run ended first). Events: `handback`, `handback_refused`,
+`handback_next`, `handback_no_answer`.
+
+Tempo (TraceQL), every hand-back, with or without recorded text:
+
+    { span.kronk.handback = true }
+
+With what the coordinator did next:
+
+    { span.kronk.handback.next != "" }
+
 ## Known remaining gap
 
 A multi-domain query routed to a **specialist** still gets a single-domain
 answer — specialists have no peer-delegation tools. On the roadmap as "peer
-agent handoffs" (Later); attack when it bites in practice.
+agent handoffs" (Later); attack when it bites in practice. Since M62 a
+specialist can hand the ask back to the coordinator instead (above), which
+is the route Drew chose over peer calls.
 
 ## Blog hooks
 
@@ -125,5 +219,8 @@ agent handoffs" (Later); attack when it bites in practice.
 - "Play that album": the history was there all along, written into the
   system prompt where a 4B model never looked. Same words as chat turns,
   0 of 6 became 6 of 6.
+- The hand-back: a 4B specialist that can't do the ask says so to the
+  coordinator, not to the user, and code makes sure it happens once and
+  never reaches a speaker.
 - The agent that announced its tool call instead of making it (already in
   `../BLOG_TOPICS.md` — the budget-cliff story is a sibling of this work).

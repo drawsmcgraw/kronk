@@ -494,6 +494,9 @@ async def _run_pipeline(
                 await held.enter_async_context(model_lock.held(_llm_lock, "pipeline"))
 
             # ── Phase 2: specialist agent (if routed to one) ──────────────
+            # A pinned run's escalation is the request's one hand-back
+            # (work item M62): the coordinator below then offers none.
+            agent_escalation: str | None = None
             if agent_name in agents.AGENTS:
                 agent_cfg = agents.AGENTS[agent_name]
                 yield _stage(f"fetching_delegate_{agent_name}")
@@ -502,7 +505,6 @@ async def _run_pipeline(
 
                 agent_first_token_t: float | None = None
                 agent_error: str | None = None
-                agent_escalation: str | None = None
                 agent_model_used = agent_cfg.model
                 stage_sent = False
                 reply_mark = len(assistant_reply)
@@ -629,6 +631,9 @@ async def _run_pipeline(
                     system_extra="\n\n".join(coordinator_extra) or None,
                     history_messages=history,
                     error_style=error_style,
+                    # The hand-back (M62): its ask_* runs may hand back
+                    # once, unless a pinned run escalated already.
+                    handback=agent_escalation is None,
                 )) as run:
                 async for ev in run:
                     etype = ev.get("type")

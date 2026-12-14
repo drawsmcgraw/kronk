@@ -13,6 +13,7 @@ from contextlib import aclosing
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
+from typing import NamedTuple
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
@@ -635,16 +636,30 @@ def agent_tool_defs() -> list[dict]:
     ]
 
 
-# ── Escalation terminal (Phase 2, COORDINATOR_ROUTING_PLAN) ─────────────────
-# A shortcut-pinned specialist can't answer the out-of-domain half of a
-# composite ("how much money did my SOLAR PANELS make" pins to home, which
-# has no rates — trace 02e8b817). The escalate terminal lets it hand the
-# whole request back: the loop yields an `escalated` event and the pipeline
-# re-enters at the coordinator, note attached. NOT a peer tool — the
-# specialist never learns other agents exist; it only declines. Offered
-# ONLY on top-level pinned runs (run_stream allow_escalation=True): the
-# coordinator and ask_*-delegated runs never see it, so escalation is
-# structurally once-per-request.
+# ── Escalation terminal: escalate and the hand-back (Phase 2, M62) ─────────
+# A specialist can't answer the out-of-domain half of a composite ("how much
+# money did my SOLAR PANELS make" pins to home, which has no rates — trace
+# 02e8b817), or an ask its tools cannot do at all (the mirror's calendar
+# config sent to home, rid 86b3012e). The escalate terminal lets it hand the
+# request back with a note. NOT a peer tool — the specialist never learns
+# other agents exist; it only declines. One tool, two consumers:
+#
+# - Pinned run (run_stream allow_escalation=True from main.py): the loop
+#   yields `escalated`; the pipeline re-enters at the coordinator with the
+#   note, and that coordinator run is not allowed a hand-back (handback=False).
+# - Delegated run (work item M62, the hand-back): the coordinator's run
+#   (handback=True) offers it to an ask_* run through run_delegated while no
+#   hand-back has happened in this run and the agent has no no_answer
+#   (music, artist_check). run_delegated returns the note distinctly; the
+#   coordinator gets it as a code-marked, non-terminal, non-failed tool
+#   result (HANDBACK_RESULT_TEXT), never spoken, and picks again. A
+#   re-send to the agent that handed back is refused (HANDBACK_REFUSED_TEXT).
+#
+# So a request hands back at most once: a pinned escalation uses it up, a
+# pinned error does not. Calls in one round run in order: a terminal tool
+# before escalate ends the run first; a call after escalate never runs.
+# A model that calls escalate when it was not offered is rejected by the
+# `offered` check like any other tool.
 
 ESCALATE_TOOL = {
     "type": "function",
@@ -662,8 +677,9 @@ ESCALATE_TOOL = {
                 "note": {
                     "type": "string",
                     "description": (
-                        "One sentence: what you CAN provide, and which part "
-                        "you cannot."
+                        "One sentence: what you found, with any figures "
+                        "your tools returned, and the part of the request "
+                        "you cannot do."
                     ),
                 },
             },
@@ -761,6 +777,31 @@ BUDGET_EXHAUSTED_TEXT = (
     "calls are possible. Using ONLY the information gathered above, "
     "give your best final answer now. If parts are missing, say which "
     "parts you could not look up. Do not write tool-call syntax.]"
+)
+# The hand-back (work item M62). The coordinator's tool result when a
+# delegated agent called escalate: code-marked, never spoken, so the
+# coordinator picks again with the note in front of it.
+HANDBACK_RESULT_TEXT = (
+    "[HANDED BACK by the {agent} specialist, not an answer: \"{note}\". "
+    "Pick another specialist for the part it cannot do, or answer yourself; "
+    "ask_{agent} is not available again in this request.]"
+)
+# The coordinator's tool result for a re-send to the agent that handed back.
+HANDBACK_REFUSED_TEXT = (
+    "[TOOL: ask_{agent} — REFUSED: the {agent} specialist already handed this "
+    "request back as outside its tools. It was not run. Pick another "
+    "specialist or answer yourself.]"
+)
+# The code-written ending when the coordinator gives no answer after a
+# hand-back (empty reply, empty or scrubbed forced synthesis): it names the
+# ask and says no agent did it (tenets 6, 7). Debug and friendly forms.
+HANDBACK_NO_ANSWER_TEXT = (
+    "[no answer after a hand-back: the {agent} agent handed back \"{ask}\" "
+    "and no other agent answered it]"
+)
+FRIENDLY_HANDBACK_NO_ANSWER = (
+    "Sorry, I couldn't do that: \"{ask}\". The {agent} agent couldn't, "
+    "and no other agent answered."
 )
 
 
@@ -970,12 +1011,35 @@ def _empty_reply(agent: "AgentConfig", style: str) -> str:
                                style, errors.FRIENDLY_EMPTY_REPLY)
 
 
+def _handback_next(round_tool_calls: list[dict], handed_back_by: str) -> str:
+    """The coordinator's first move after a hand-back (M62): "answered"
+    (no tool call), "refused" (a re-send to the agent that handed back),
+    else the name of the tool it called first."""
+    if not round_tool_calls:
+        return "answered"
+    name = round_tool_calls[0]["function"]["name"]
+    return "refused" if name == f"ask_{handed_back_by}" else name
+
+
+def _handback_ending(handed_back_by: str, ask: str, style: str) -> str:
+    """The code-written ending when the coordinator gives no answer after a
+    hand-back (M62): names the ask and says no agent did it, never silent
+    and never a claimed success (tenets 6, 7)."""
+    ask = " ".join(str(ask).split())[:200]
+    emit("handback_no_answer", handed_back_by=handed_back_by,
+         ask=telemetry.text(ask, 120))
+    return errors.failure_text(
+        HANDBACK_NO_ANSWER_TEXT.format(agent=handed_back_by, ask=ask), style,
+        FRIENDLY_HANDBACK_NO_ANSWER.format(agent=handed_back_by, ask=ask))
+
+
 async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                      system_extra: str | None = None,
                      history_messages: list[dict] | None = None,
                      error_style: str | None = None,
                      allow_escalation: bool = False,
-                     delegated: bool = False):
+                     delegated: bool = False,
+                     handback: bool = False):
     """Run an agent's tool-calling loop with unified streaming.
 
     Used by specialists AND the coordinator (which carries ask_* agent-tools
@@ -1001,6 +1065,11 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                                                         request back (allow_escalation only)
       {"type": "done",      "model": str, "ok": bool} — terminal
 
+    handback (work item M62; the coordinator's run): its ask_* delegations
+    may be offered escalate, the hand-back, until one of them hands back.
+    main.py passes False after a pinned run escalated (the request's one
+    hand-back is used). See the ESCALATE_TOOL comment.
+
     One streaming LLM call per round. Tokens stream as they arrive; tool_calls
     are accumulated from the stream and executed at end-of-round. A round with
     no accumulated tool_calls terminates the loop.
@@ -1020,8 +1089,8 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
     user_style = errors.DEBUG if delegated else error_style
     agent_tool_defs = agent.tool_defs() or None
     if allow_escalation:
-        # Top-level pinned specialist runs only (see ESCALATE_TOOL comment) —
-        # ask_*-delegated runs and the coordinator never get this tool.
+        # A pinned run, or a delegated run its coordinator offers the
+        # hand-back (see ESCALATE_TOOL comment). The coordinator never gets it.
         agent_tool_defs = (agent_tool_defs or []) + [ESCALATE_TOOL]
     # The tools this run offered the model. A call to anything else is
     # rejected below without running it: the tool list sent to the LLM is a
@@ -1092,6 +1161,13 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                           **({"kronk.playing_ms": playing.ms} if read_here
                              else {"kronk.playing_reused": True})})
     last_round_text = ""
+    # The hand-back (M62), coordinator runs only: who handed back (one per
+    # run, so one per request), the query it handed back, the round it
+    # happened in, and what the coordinator did next (kronk.handback.next).
+    handed_back_by: str | None = None
+    handed_back_ask = ""
+    handback_round = -1
+    handback_next: str | None = None
 
     try:
         # Tool-using rounds: up to max_rounds streaming calls with tools enabled.
@@ -1166,6 +1242,9 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                 eval_duration_ns=0,
             )
 
+            if handed_back_by and handback_next is None and round_idx > handback_round:
+                handback_next = _handback_next(round_tool_calls, handed_back_by)
+
             if not round_tool_calls and agent.no_answer:
                 last_round_text = _no_answer(agent, turn, "no_tool_call", "".join(round_content))
                 yield {"type": "token", "text": last_round_text}
@@ -1188,7 +1267,9 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                         yield {"type": "retract", "chars": len(tail), "preview": tail[:160]}
                 if not round_content:
                     # "empty" tells run_delegated the text is a failure marker.
-                    yield {"type": "token", "text": _empty_reply(agent, user_style)}
+                    last_round_text = (_handback_ending(handed_back_by, handed_back_ask, user_style)
+                                       if handed_back_by else _empty_reply(agent, user_style))
+                    yield {"type": "token", "text": last_round_text}
                     yield {"type": "done", "model": agent.model, "ok": True, "empty": True}
                     return
                 yield {"type": "done", "model": agent.model, "ok": True}
@@ -1244,6 +1325,23 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                     })
                     continue
 
+                if handed_back_by and fn_name == f"ask_{handed_back_by}":
+                    # The agent that handed this request back is not asked
+                    # again (M62, R2): refused by code, not run.
+                    emit("handback_refused", agent=agent.name, tool=fn_name)
+                    agent_span.child_span(f"tool.{fn_name}", input=fn_args,
+                                          metadata={"handback.refused": True}).end(
+                        status_message=f"refused: the {handed_back_by} specialist "
+                                       "handed this request back")
+                    logger.info("Agent '%s' re-sent to %s after its hand-back; refused",
+                                agent.name, fn_name)
+                    messages.append({
+                        "role":         "tool",
+                        "tool_call_id": call["id"],
+                        "content":      HANDBACK_REFUSED_TEXT.format(agent=handed_back_by),
+                    })
+                    continue
+
                 key = _args_key(fn_name, fn_args)
                 # failed: set by the code that produced the result (a tool
                 # handler via tools.execute, or the delegation below), never
@@ -1279,8 +1377,23 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                                     result = NO_SUCH_SPECIALIST_TEXT.format(name=fn_name[4:])
                                     failed = True
                                 else:
-                                    result, delegated_terminal, failed = await run_delegated(
-                                        sub, fn_args.get("query") or task, [])
+                                    # The hand-back (M62): offered while this
+                                    # run may hand back and none has, never to
+                                    # an agent that speaks no model text.
+                                    query = fn_args.get("query") or task
+                                    offer = handback and handed_back_by is None and not sub.no_answer
+                                    result, delegated_terminal, failed, note = await run_delegated(
+                                        sub, query, [], allow_escalation=offer)
+                                    if note is not None:
+                                        handed_back_by, handed_back_ask = sub.name, query
+                                        handback_round = round_idx
+                                        result = HANDBACK_RESULT_TEXT.format(agent=sub.name, note=note)
+                                        emit("handback", agent=agent.name, handed_back_by=sub.name,
+                                             note=telemetry.text(note, 120))
+                                        tool_span.set(**{
+                                            "kronk.handback": True,
+                                            "kronk.handback.from": sub.name,
+                                            "kronk.handback.note": telemetry.text(note, 300)})
                             else:
                                 # The run's Turn goes only to the tools that read it
                                 # (tools.TAKES_TURN: play_music).
@@ -1375,6 +1488,8 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
         #   1. Tell the model what just happened and what to do instead.
         #   2. Buffer the output (this path is rare; streaming matters less
         #      than correctness) and scrub leaked tool-call syntax.
+        if handed_back_by and handback_next is None:
+            handback_next = "forced"
         messages.append({
             "role": "user",
             "content": BUDGET_EXHAUSTED_TEXT,
@@ -1414,6 +1529,8 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                 "I ran out of research steps before completing every lookup. "
                 "Here is what I confirmed so far — ask me to continue for the rest."
             )
+            if handed_back_by:
+                final_text = _handback_ending(handed_back_by, handed_back_ask, user_style)
         if final_text:
             yield {"type": "token", "text": final_text}
         final_content = [final_text] if final_text else []
@@ -1440,33 +1557,58 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
 
         last_round_text = "".join(final_content)
         if not final_content:
-            yield {"type": "token", "text": _empty_reply(agent, user_style)}
+            last_round_text = (_handback_ending(handed_back_by, handed_back_ask, user_style)
+                               if handed_back_by else _empty_reply(agent, user_style))
+            yield {"type": "token", "text": last_round_text}
             yield {"type": "done", "model": agent.model, "ok": True, "empty": True}
         else:
             yield {"type": "done", "model": agent.model, "ok": True}
     finally:
+        if handed_back_by:
+            # What the coordinator did after the hand-back (M62, R11):
+            # ask_<name> | <other tool> | answered | refused | forced, or
+            # "none" when the run ended first (an error, the deadline).
+            handback_next = handback_next or "none"
+            agent_span.set(**{"kronk.handback.next": handback_next})
+            emit("handback_next", agent=agent.name, handed_back_by=handed_back_by,
+                 next=handback_next)
         # Covers normal returns, error returns above, and client disconnects
         # (GeneratorExit) — _Obs.end() is idempotent via the .ended flag.
         agent_span.end(output=last_round_text or None)
 
 
-async def run_delegated(agent: AgentConfig, task: str,
-                        context: list[dict]) -> tuple[str, bool, bool]:
+class Delegated(NamedTuple):
+    """What run_delegated hands the delegating loop."""
+    text: str
+    terminal: bool          # ended on a terminal tool: relay verbatim
+    failed: bool            # no answer: errored before any text, or empty
+    handback: str | None    # the escalate note when it handed back (M62)
+
+
+async def run_delegated(agent: AgentConfig, task: str, context: list[dict],
+                        allow_escalation: bool = False) -> Delegated:
     """Run a specialist for a delegating agent:
-    (text, ended_on_terminal_tool, failed).
+    (text, ended_on_terminal_tool, failed, handback).
 
     The terminal flag is how a terminal result (spoken verbatim by the
     specialist) survives the hop back to the coordinator without a
     synthesis round. failed is True when the specialist produced no answer
     — it errored before any text, or returned nothing — so the delegating
-    loop treats the text as a failed tool result (M2 fix 2)."""
+    loop treats the text as a failed tool result (M2 fix 2).
+
+    allow_escalation (M62): the run is offered escalate, the hand-back.
+    When it calls it, handback is the note and the rest is empty: the
+    text it collected is dropped, and it is neither terminal nor failed."""
     text = ""
     error: str | None = None
     terminal = False
     empty = False
-    async with aclosing(run_stream(agent, task, context, delegated=True)) as run:
+    async with aclosing(run_stream(agent, task, context, delegated=True,
+                                   allow_escalation=allow_escalation)) as run:
         async for ev in run:
             t = ev.get("type")
+            if t == "escalated":
+                return Delegated("", False, False, ev["note"])
             if t == "token":
                 text += ev["text"]
             elif t == "retract":
@@ -1478,16 +1620,15 @@ async def run_delegated(agent: AgentConfig, task: str,
                 terminal = terminal or bool(ev.get("terminal"))
                 empty = empty or bool(ev.get("empty"))
     if error and not text:
-        return error, False, True
+        return Delegated(error, False, True, None)
     if not text:
-        return f"[{agent.name} agent returned no response]", False, True
-    return text, terminal, empty
+        return Delegated(f"[{agent.name} agent returned no response]", False, True, None)
+    return Delegated(text, terminal, empty, None)
 
 
 async def run(agent: AgentConfig, task: str, context: list[dict]) -> str:
     """Non-streaming convenience wrapper — collects all tokens from run_stream."""
-    text, _, _ = await run_delegated(agent, task, context)
-    return text
+    return (await run_delegated(agent, task, context)).text
 
 
 def roster() -> list[dict]:

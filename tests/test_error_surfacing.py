@@ -549,8 +549,8 @@ async def test_run_delegated_reports_terminal_flag():
         return agents.tools.ToolResult("[Music playing: x on the Office speaker]")
 
     with patch("agents.llm.stream", new=fake_stream), patch("agents.tools.execute", new=fake_execute):
-        text, terminal, failed = await agents.run_delegated(agents.AGENTS["music"], "play x", [])
-    assert terminal is True and failed is False and text.startswith("Now playing x")
+        text, terminal, failed, handback = await agents.run_delegated(agents.AGENTS["music"], "play x", [])
+    assert terminal is True and failed is False and handback is None and text.startswith("Now playing x")
     # run() keeps its old contract
     with patch("agents.llm.stream", new=fake_stream), patch("agents.tools.execute", new=fake_execute):
         assert await agents.run(agents.AGENTS["music"], "play x", []) == text

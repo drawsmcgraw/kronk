@@ -109,8 +109,8 @@ async def test_direct_answer_is_never_retracted():
 @pytest.mark.asyncio
 async def test_delegated_result_excludes_the_leak():
     with patch("agents.llm.stream", new=_leaky_then_answer()), patch("agents.tools.execute", new=_fake_execute):
-        text, terminal, failed = await agents.run_delegated(agents.AGENTS["home"], "weather?", [])
-    assert text == "Sunny, 72." and terminal is False and failed is False
+        text, terminal, failed, handback = await agents.run_delegated(agents.AGENTS["home"], "weather?", [])
+    assert text == "Sunny, 72." and terminal is False and failed is False and handback is None
 
 
 @pytest.mark.asyncio

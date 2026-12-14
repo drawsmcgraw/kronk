@@ -73,6 +73,12 @@ config.js and module settings such as the calendar
 are not regenerated; _pre_m48_tools puts the old clause back before
 comparing, and fails if the description changed in any other way.
 
+Work item M62 (the hand-back) changed the escalate tool's `note`
+description, on every menu that offers escalate (one tool definition for
+the pinned and the delegated run; docs/sprint/M62-criteria.md, ruling R2).
+The fixtures are not regenerated; _pre_m62_tools puts the old description
+back before comparing, and fails if escalate changed in any other way.
+
 Retargeted in M21 step 2 (criterion 20). What these pins hold is the
 shipped defaults: the repo's config/ (tests/conftest.py points every test
 at it) and the loaders' built-in defaults, which must equal it
@@ -248,9 +254,29 @@ def _pre_m48_tools(menu):
     return menu
 
 
+# ── work item M62's delta (module docstring) ─────────────────────────────────
+
+M62_NOTE_BEFORE = "One sentence: what you CAN provide, and which part you cannot."
+M62_NOTE_AFTER = ("One sentence: what you found, with any figures your tools returned, "
+                  "and the part of the request you cannot do.")
+
+
+def _pre_m62_tools(menu):
+    """A tool menu with escalate's note description as it was before M62."""
+    if not menu:
+        return menu
+    menu = json.loads(json.dumps(menu))
+    for t in menu:
+        if t["function"]["name"] == "escalate":
+            note = t["function"]["parameters"]["properties"]["note"]
+            assert note["description"] == M62_NOTE_AFTER, "escalate's note changed beyond M62"
+            note["description"] = M62_NOTE_BEFORE
+    return menu
+
+
 def _pinned_tools(menu):
-    """A tool menu with every stated delta (M43, M48) taken back out."""
-    return _pre_m48_tools(_pre_m43_tools(menu))
+    """A tool menu with every stated delta (M43, M48, M62) taken back out."""
+    return _pre_m62_tools(_pre_m48_tools(_pre_m43_tools(menu)))
 
 
 # ── work item M58's delta ────────────────────────────────────────────────────
