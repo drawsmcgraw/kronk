@@ -188,3 +188,79 @@ play, pause or volume command to a player, and no agent sends
 `music/sync` or any other write to Music Assistant (the guard rails'
 "read commands only" stands): under `MUSIC_DRY_RUN=1`
 `refresh_music_library` logs what it would have synced and syncs nothing.
+
+## Rulings on the design review (coordinator, 2026-12-14)
+
+`docs/sprint/M61-review.md` (e3ae0b9). Checked: the live `music.yaml`
+files both carry `decision:` (line 82, prod and dev); HA's config holds
+`rest_command.kronk_music` (`/config/rest_command.yaml`) and nothing in
+`/config` or `.storage` calls it, so `/music/voice` has no caller.
+
+- **1.1 Latency: accepted.** Criterion 7 reads: exact asks no more than
+  +0.6 s p50 over the before-bench; a non-exact ask's added round stated.
+  Shadow removal is not counted as a saving.
+- **1.2 Accept sets: accepted.** Each of the 47 rows carries its accept
+  set (one uri, a set, or "honest not-found") in the corpus row before
+  the first run; one try per row; the rate is over the 47.
+- **1.3 / 2.3 A pick from the facts is an exact query.** No second pick
+  mechanism; a numbered pick outside the turn's list keeps M43's refusal.
+- **1.4 / 3 Home keeps `play_music`, exact only.** F3's reason holds
+  (1 of 8 coordinator plays went to `ask_home` since 12-01). Home's menu
+  text (`description`, `routing_hint`) drops "playing music"; home's
+  `play_music` plays an exact match and nothing else; a non-exact play
+  in home is **handed back** to the coordinator through M62's hand-back
+  (Drew, 2026-12-14: "Handing the ask back is the right route"), which
+  then sends it to `ask_music`. Scope C3 is replaced by this. M62 is
+  promoted before step 2.
+- **1.5 / 4 The M11 retirement**: as the review lists it. The `/settings`
+  corpus check's music half is **replaced** by a resolver layer (each
+  corpus play row through `/music`'s resolver offline on the snapshot:
+  the exact rule plays the expected item, or the expected item is among
+  the candidates), the corpus's offline music check from then on.
+  `parse_sentence` stays. The coordinator removes `decision:` (and any
+  retired `resolver` key) from both live `music.yaml` files at the
+  deploy, dev first.
+- **1.6 One cap: 8** candidates.
+- **1.7 Round budget**: music `max_rounds` 4 (refresh, play, pick,
+  refusal); the coordinator sets it in live `tuning.yaml` at step 4's
+  deploy.
+- **1.8 / 8.4 Recent plays and services are gated on one dev read**
+  (step 3): `music/recently_played_items` added to `MA_READ_COMMANDS` and
+  read once with Kronk's token (`user_initiated_only`, the HA user's
+  id); kept if it shows the house's plays, else Kronk's own play record,
+  else dropped with the reason. The services line kept if `MA_TOKEN`'s
+  scopes read provider availability; else dropped with the reason.
+  Commands added to `MA_READ_COMMANDS` by exact name only.
+- **1.10 / 5 Placement**: as section 5; the heard-room line moves to the
+  time message. #129/#131 stay separate (leftover with the review's
+  figure).
+- **2.1 The exact rule**: as section 2.1 (exactly one item after folding
+  and provider merge; radio compares with one trailing "radio",
+  "station" or "radio station" removed; M43 F7's artist rule kept; the
+  model's query decides, `said` adds candidates and never vetoes).
+- **2.2 Hidden fuzzy plays are in scope**: `_pandora_station` keeps only
+  its library-exact branch; the literal play is for links and URIs only.
+- **2.4** A station the account lacks: refresh once, then the not-found
+  sentence naming the closest.
+- **2.5 `/music/voice` retires** with M11 (no caller). HA's dead
+  `rest_command.kronk_music` entry stays until an HA-side cleanup
+  (leftover; a reload, never a restart, and its own step).
+- **6 Refresh**: providers named (`pandora` for radio; `ytmusic` and
+  `spotify` for playlists; never `filesystem_local`, which rescans the
+  whole NAS); once per request, once per 10 minutes, skipped while a sync
+  runs; 10 s wait bound.
+- **8.1 `search_music` is dropped.** With no score floor `play_music` is
+  the search: exact plays, anything else returns ranked candidates. The
+  refresh is the new tool. Told to Drew.
+
+## Step plan (one build each, in order)
+
+1. **M61** (this item): retire the M11 path, the resolver layer for the
+   `/settings` corpus check, `/music/voice`. No change to what `/music`
+   plays.
+2. **M61-step2**, after M62: code ranks, the model judges (C1, C2, the
+   rulings above); the 47 rows into the corpus; bench before and after.
+3. **M61-step3**: the facts (scope A), with the two gated reads.
+4. **M61-step4**: `refresh_music_library`; the live sync at promotion.
+
+Each step's criteria file is written from this file before its build.
