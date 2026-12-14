@@ -143,7 +143,7 @@ config.
 4. **Live on dev**: one music request through each shim
    (`/voice/api/chat`, `/api/chat`) with a heard room: the `agent.music`
    span carries all five `music.facts.*` as `built` with counts matching
-   the library (50 stations, 21 playlists, 10 recent, 5 services today),
+   a direct read made beside it (today 50 stations, 21 playlists, 10 recent),
    and the heard room in the time message, not the system text.
 5. **Latency** (M61 ruling 1.1): rows that end exact in both the
    before-bench and the after-bench, p50 within +0.4 s of the before
