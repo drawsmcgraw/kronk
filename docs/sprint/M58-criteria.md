@@ -256,3 +256,39 @@ Every one of these is a pass criterion and a guard rail in every brief:
     timer's reference copy in `systemd/`; README's timer list and agent
     table.
 11. **Suite.** `./scripts/run_tests.sh` passes.
+
+## Rulings on the test (coordinator, 2026-12-13, `M58-e2e.md`, 0ba16c2)
+
+Graded **fail**: finding 1 happens in the dev night's live data.
+
+- **Finding 1, blocker, to fix round 1.** In the night, 3 of 12 agent runs
+  wrote prose as a source; on a re-run two artists with no MusicBrainz
+  entry came back *likely AI* on a bare absence and passed the check. The
+  fix is structural, in `record_verdict`'s validation, which hands a bad
+  call back to the model (`continue_turn`) as it does for a bad enum:
+  - every entry of `sources` must be an http(s) URL; prose is refused;
+  - a *likely_ai* verdict needs positive evidence: a source URL the sheet
+    marks as an AI-naming search result, or a URL from one of the agent's
+    own tool results this run, or a MusicBrainz AI tag on the sheet, or the
+    burst figure in its reasons. An absence ("no MusicBrainz entry", no
+    label, no Wikipedia) alone is refused with a sentence saying so; the
+    model then answers *unsure* or *human*, or looks further with its tools.
+  - URL comparison in the verdict check normalises scheme, a leading
+    `www.` and a trailing slash (The Beatles' discard: the model added
+    `www.`).
+  Test: the night's three shapes (prose sources; likely_ai on absence only;
+  a `www.` variant of a sheet URL) as unit cases.
+- **Finding 2, to fix round 1.** It is the whole page after the dev night
+  (1 of 1 flagged): "Bitter Sweet Symphony" AI covers counted for the duo
+  Bitter:Sweet. `names_artist` stops counting a match where the artist's
+  name runs straight on into more words of a title (the fix agent picks the
+  rule), checked against the night's five web-signal artists (Aerosmith,
+  Aether, BABYMETAL, Blazo, Bitter:Sweet) and the calibration AI acts'
+  snippets, which must all still count. Facts-only re-checks, paced.
+- **Finding 3, leftover.** A legacy act can trip the burst signal on real
+  1960s release groups (The Beatles); with finding 1's URL normalisation
+  its discard would not recur. Recorded.
+- **Findings 4 and 5, leftovers** (the MusicBrainz link shown twice on the
+  page; the span attribute is `kronk.ai.artist`, which the feature doc
+  should name).
+- Criterion 2's estimate: 12.9 minutes for 60 artists, measured.
