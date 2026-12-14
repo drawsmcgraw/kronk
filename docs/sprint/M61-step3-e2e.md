@@ -4,7 +4,7 @@ Test agent, 2026-12-14. Graded against `docs/sprint/M61-step3-criteria.md`
 (with the coordinator's rulings on the build) on the build in
 `docs/sprint/M61-step3-build.md`.
 
-**Verdict: ITEM FAILS** (criteria 1 and 5)
+**Verdict: ITEM FAILS.** Criteria 1 and 5.
 
 | # | Criterion | Verdict |
 |---|---|---|
