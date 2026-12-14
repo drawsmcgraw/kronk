@@ -2713,6 +2713,146 @@ async def list_stations(provider: str = Query("pandora", pattern=r"^[a-z0-9_]{1,
     return {"provider": provider, "stations": out}
 
 
+# ── The music agent's facts (work item M61-step3) ───────────────────────────
+# GET /music/facts: the house's music as five blocks, each with its own
+# outcome (built, empty, failed), read live on every call (no cache). The
+# orchestrator reads it once per music-agent run and puts stations,
+# playlists and taste in the system text, recent plays and services in the
+# time message. The reads run concurrently, each on its own MA websocket;
+# a block whose read fails or has not answered when MUSIC_FACTS_TIMEOUT_S
+# runs out is `failed` with its cause, and the others still answer. Reads
+# only: the three commands added to MA_READ_COMMANDS for it are
+# LIBRARY_READ, PROVIDERS_READ and CONFIG_PROVIDERS_READ, and config/
+# providers is always asked without values.
+MUSIC_FACTS_TIMEOUT_S = 0.8
+MUSIC_FACTS_BLOCKS = ("stations", "playlists", "recent", "taste", "services")
+MUSIC_FACTS_RECENT_LIMIT = 10
+MUSIC_FACTS_TOP_ARTISTS = 15
+# MA's default names for the provider domains a library item maps to, so a
+# station or playlist names its provider the way the services block does.
+# An unknown domain is shown as it is.
+_PROVIDER_LABELS = {"pandora": "Pandora", "ytmusic": "YouTube Music", "spotify": "Spotify",
+                    "filesystem_local": "Local files", "builtin": "Music Assistant",
+                    "ambient_sounds": "Ambient Sounds"}
+
+
+def _item_provider(it: dict) -> str:
+    """The provider a library item comes from: its provider_mappings'
+    domains other than the library itself (as /music/stations reads them),
+    the first by name when there are several."""
+    domains = sorted({m.get("provider_domain") for m in it.get("provider_mappings") or []
+                      if isinstance(m, dict) and m.get("provider_domain")} - {"library"})
+    if not domains and it.get("provider") and it.get("provider") != "library":
+        domains = [it["provider"]]
+    return _PROVIDER_LABELS.get(domains[0], domains[0]) if domains else "library"
+
+
+def _named_items(items) -> list[dict]:
+    """[{name, provider}] sorted by folded name, then name, then provider."""
+    out = [{"name": it["name"].strip(), "provider": _item_provider(it)}
+           for it in items or [] if isinstance(it, dict) and str(it.get("name") or "").strip()]
+    out.sort(key=lambda x: (music_resolve.fold(x["name"]), x["name"], x["provider"]))
+    return out
+
+
+async def _facts_stations() -> dict:
+    items = _named_items(await taste._paged(ma_read, "music/radios/library_items"))
+    return {"items": items, "count": len(items)}
+
+
+async def _facts_playlists() -> dict:
+    items = _named_items(await taste._paged(ma_read, "music/playlists/library_items"))
+    return {"items": items, "count": len(items)}
+
+
+async def _facts_recent() -> dict:
+    """The household's own asks, newest first, as MA orders them: with
+    user_initiated_only the answer is what was asked for (a station, an
+    album), not every track a station played (M61-step3 criteria, gate 1.8)."""
+    got = await ma_read("music/recently_played_items", limit=MUSIC_FACTS_RECENT_LIMIT,
+                        user_initiated_only=True)
+    items = [{"name": it["name"].strip(), "media_type": str(it.get("media_type") or ""),
+              "provider": str(it.get("provider") or "")}
+             for it in got or [] if isinstance(it, dict) and str(it.get("name") or "").strip()]
+    return {"items": items, "count": len(items)}
+
+
+def _taste_facts() -> dict:
+    doc = taste.TASTE.load(create=False)
+    artists = taste.top_artists(MUSIC_FACTS_TOP_ARTISTS)
+    love = sorted(doc.get("love") or [], key=lambda s: (music_resolve.fold(s), s))
+    never = sorted(doc.get("never") or [], key=lambda s: (music_resolve.fold(s), s))
+    genres = {w: list(m) for w, m in sorted((doc.get("genres") or {}).items())}
+    return {"love": love, "never": never, "genres": genres, "artists": artists,
+            "count": len(love) + len(never) + len(genres) + len(artists)}
+
+
+async def _facts_taste() -> dict:
+    # The yaml read never writes (create=False); the database is opened
+    # read-only (taste.top_artists -> db_readonly). Off the event loop so
+    # the route's bound holds it too.
+    return await asyncio.to_thread(_taste_facts)
+
+
+async def _facts_services() -> dict:
+    """Each music provider MA has configured and enabled, up when MA has it
+    loaded and available. A provider that failed to load is absent from
+    `providers` (MA lists only initialized ones), so configured but not
+    loaded reads down. config/providers is never asked for values."""
+    configs, loaded = await asyncio.gather(
+        ma_read("config/providers", provider_type="music", include_values=False),
+        ma_read("providers", provider_type="music"))
+    available = {p.get("instance_id"): bool(p.get("available")) for p in loaded or []
+                 if isinstance(p, dict)}
+    names = {p.get("instance_id"): p.get("name") for p in loaded or [] if isinstance(p, dict)}
+    items = []
+    for c in configs or []:
+        if not isinstance(c, dict) or c.get("type", "music") != "music" or not c.get("enabled", True):
+            continue
+        iid = c.get("instance_id")
+        name = names.get(iid) or c.get("name") or c.get("default_name") or c.get("domain") or str(iid)
+        items.append({"name": str(name), "up": available.get(iid, False)})
+    items.sort(key=lambda x: (music_resolve.fold(x["name"]), x["name"]))
+    return {"items": items, "count": len(items)}
+
+
+_FACTS_READS = {"stations": _facts_stations, "playlists": _facts_playlists, "recent": _facts_recent,
+                "taste": _facts_taste, "services": _facts_services}
+
+
+def _facts_cause(e: BaseException) -> str:
+    return (f"{type(e).__name__}: {e}" if str(e) else type(e).__name__)[:200]
+
+
+@app.get("/music/facts")
+async def music_facts():
+    """The music agent's facts (M61-step3): stations, playlists, recent
+    plays, taste and services, each {"outcome", "count", ...} with its items,
+    or {"outcome": "failed", "cause"}. Always 200: a failed block is one
+    block's outcome, never the route's."""
+    t0 = time.monotonic()
+    tasks = {name: asyncio.create_task(_FACTS_READS[name]()) for name in MUSIC_FACTS_BLOCKS}
+    await asyncio.wait(tasks.values(), timeout=MUSIC_FACTS_TIMEOUT_S)
+    out: dict = {}
+    for name, task in tasks.items():
+        if not task.done():
+            task.cancel()
+            out[name] = {"outcome": "failed", "count": 0,
+                         "cause": f"no answer within {round(MUSIC_FACTS_TIMEOUT_S * 1000)} ms"}
+        elif task.exception() is not None:
+            out[name] = {"outcome": "failed", "count": 0, "cause": _facts_cause(task.exception())}
+        else:
+            block = task.result()
+            out[name] = {"outcome": "built" if block["count"] else "empty", **block}
+        if out[name]["outcome"] == "failed":
+            logger.warning("music facts: %s failed: %s", name, out[name]["cause"])
+    pending = [t for t in tasks.values() if t.cancelled() or not t.done()]
+    if pending:
+        await asyncio.gather(*pending, return_exceptions=True)
+    out["ms"] = round((time.monotonic() - t0) * 1000)
+    return out
+
+
 # ── Playback control ─────────────────────────────────────────────────────────
 # action → (HA service, states that prove it worked, spoken word).
 # "stop" is deliberately media_pause: pause keeps the queue so "resume"
@@ -2771,6 +2911,11 @@ MA_READ_COMMANDS = frozenset({
     "music/albums/library_items", "music/artists/library_items", "music/tracks/library_items",
     # One player's queue, for the station it was started from (work item M60).
     "player_queues/get",
+    # The music agent's facts (work item M61-step3, GET /music/facts): the
+    # household's recent asks (LIBRARY_READ), the loaded providers
+    # (PROVIDERS_READ) and the configured ones (CONFIG_PROVIDERS_READ;
+    # always asked with include_values false).
+    "music/recently_played_items", "providers", "config/providers",
 })
 
 
@@ -2778,6 +2923,9 @@ async def ma_read(command: str, _timeout: float = 20, **args) -> object:
     """ma_command for a read-only command; any other command raises MAError."""
     if command not in MA_READ_COMMANDS:
         raise MAError(f"refused: {command} is not a read command")
+    if command == "config/providers" and args.get("include_values"):
+        # Provider config values hold logins and tokens (M61-step3).
+        raise MAError("refused: config/providers is read without values")
     return await ma_command(command, _timeout=_timeout, **args)
 
 

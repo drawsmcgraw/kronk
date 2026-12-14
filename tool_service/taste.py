@@ -716,16 +716,36 @@ def last_build(path: Path | None = None) -> dict | None:
     return json.loads(r["v"]) if r else None
 
 
+def _ranked_artists(con: sqlite3.Connection) -> list[dict]:
+    """Every learned artist with its score (the build's score plus feedback),
+    highest first."""
+    fb = feedback_totals(con)
+    rows = con.execute("SELECT * FROM artists").fetchall()
+    return sorted(({"name": r["name"], "score": round(r["score"] + fb.get("artist:" + r["key"], 0.0), 2),
+                    "genres": json.loads(r["genres"]), "genre_source": r["genre_source"]} for r in rows),
+                  key=lambda a: a["score"], reverse=True)
+
+
 def profile(limit: int = 30, path: Path | None = None) -> dict:
     """Top of the learned profile, for GET /music/taste/profile."""
     with db(path) as con:
-        fb = feedback_totals(con)
-        rows = con.execute("SELECT * FROM artists").fetchall()
+        arts = _ranked_artists(con)
         stations = con.execute("SELECT name, plays FROM stations ORDER BY plays DESC, name LIMIT 20").fetchall()
-    arts = sorted(({"name": r["name"], "score": round(r["score"] + fb.get("artist:" + r["key"], 0.0), 2),
-                    "genres": json.loads(r["genres"]), "genre_source": r["genre_source"]} for r in rows),
-                  key=lambda a: a["score"], reverse=True)
     return {"last_build": last_build(path), "artists": arts[:limit], "stations": [dict(r) for r in stations]}
+
+
+def top_artists(limit: int = 15, path: Path | None = None) -> list[str]:
+    """The names of the top `limit` learned artists, in /music/taste/profile's
+    order, read through db_readonly (work item M61-step3: the music agent's
+    facts read creates nothing). Equal scores order by name, so the same
+    database gives the same list. Raises sqlite3.Error as db_readonly does."""
+    con = db_readonly(path)
+    try:
+        arts = _ranked_artists(con)
+    finally:
+        con.close()
+    arts.sort(key=lambda a: (-a["score"], music_resolve.fold(a["name"]), a["name"] or ""))
+    return [a["name"] for a in arts if (a["name"] or "").strip()][:limit]
 
 
 def _next_build_time(now: datetime) -> datetime:
