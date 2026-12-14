@@ -89,6 +89,10 @@ retired the resolver's play_min_score and coverage_min (no score decides a
 play): effective_values no longer reads them, and _pre_m61s2_values puts
 their pinned values back, so every other value is compared unchanged.
 
+Work item M61-step4 added refresh_music_library, the music agent's (not in
+the pinned set), to TOOL_DEFINITIONS; like M58's tools it gains a timeout
+(20 s, the code default), which _pre_m61s4_values takes back out.
+
 Retargeted in M21 step 2 (criterion 20). What these pins hold is the
 shipped defaults: the repo's config/ (tests/conftest.py points every test
 at it) and the loaders' built-in defaults, which must equal it
@@ -309,6 +313,18 @@ def _pre_m61s2_values(v: dict) -> dict:
     v = dict(v)
     assert not set(M61S2_RETIRED_VALUES) & set(v)
     v.update(M61S2_RETIRED_VALUES)
+    return v
+
+
+# ── work item M61-step4's delta (module docstring) ──────────────────────────
+
+M61S4_NEW_TOOLS = {"refresh_music_library"}
+
+
+def _pre_m61s4_values(v: dict) -> dict:
+    v = dict(v)
+    assert M61S4_NEW_TOOLS <= set(v["tools.timeout_s"])
+    v["tools.timeout_s"] = {k: t for k, t in v["tools.timeout_s"].items() if k not in M61S4_NEW_TOOLS}
     return v
 
 
@@ -580,7 +596,7 @@ def test_tool_menus_are_identical(rendered):
 
 
 def test_tuning_values_are_identical():
-    assert _pre_m61s2_values(_pre_m43_values(effective_values())) == _load("values.json")
+    assert _pre_m61s4_values(_pre_m61s2_values(_pre_m43_values(effective_values()))) == _load("values.json")
 
 
 def test_builtin_defaults_render_the_pinned_prompts_and_values(tmp_path, monkeypatch):
@@ -598,7 +614,7 @@ def test_builtin_defaults_render_the_pinned_prompts_and_values(tmp_path, monkeyp
         prompts, menus = render_prompts(tmp_path)
         assert prompts == _load("prompts.json")
         assert menus == _load("menus.json")
-        assert _pre_m61s2_values(_pre_m43_values(effective_values())) == _load("values.json")
+        assert _pre_m61s4_values(_pre_m61s2_values(_pre_m43_values(effective_values()))) == _load("values.json")
     finally:
         monkeypatch.setenv("KRONK_CONFIG_DIR", good)
         config_loader.start()

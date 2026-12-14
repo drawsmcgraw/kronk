@@ -1113,6 +1113,95 @@ a cache miss about 200 ms of prompt evaluation, and the rest is the model
 writing a little more before its call. Round-1 prompt tokens p50 1,542 to
 2,273; cached share 72.1 % to 70.4 %; `music.facts_ms` p50 48 ms.
 
+## Refreshing the stations and playlists (work item M61-step4, 2026-12-14)
+
+Music Assistant re-reads the house's Pandora stations and YouTube Music
+playlists on its own every 12 hours, so a station made this morning is on
+neither list in the facts. The music agent can ask for that re-read now.
+Criteria: `../sprint/M61-step4-criteria.md`; build:
+`../sprint/M61-step4-build.md`; design: `../sprint/M61-criteria.md`
+rulings 1.7, 2.4 and 6.
+
+**The tool.** `refresh_music_library`, the music agent's only (home and
+the coordinator do not get it): no arguments, not terminal. Its
+description states what it does as facts (re-reads the Pandora stations
+and YouTube Music playlists the accounts have; MA otherwise does it every
+12 hours; it does not search and plays nothing). The result is one block:
+what was refreshed and how long it took, the station and playlist names
+added (or "none"), the counts after; or `[No refresh: <reason>.]`; or
+`[refresh_music_library error: <cause>]` (flagged failed). The system text
+is not rewritten mid-run, so the cached prefix stays; the added names
+reach the model in the tool result. The music prompt is unchanged; the
+music round budget is 4 (ruling 1.7: refresh, play, pick, refusal).
+
+**The route.** tool_service `POST /music/refresh`, no body, always 200
+with an `outcome`:
+
+1. The cap (below): `capped_busy` or `capped_window`, answered at once.
+2. Targets from `providers`: each loaded, available provider whose
+   **domain** is in `MUSIC_REFRESH_TARGETS` (`pandora` → radio, `ytmusic`
+   and `spotify` → playlist), by instance id. None: `no_provider`.
+3. If a target's sync task (`music_sync_<instance_id>_<type>`, read with
+   `tasks/get`) is pending or running: `skipped_running`, nothing sent.
+4. Read the station and playlist lists (step 3's readers), send
+   `music/sync` once with the targets' media types and instance ids, poll
+   `tasks/get` every 0.25 s until no returned task is pending or running,
+   at most 10 s, read both lists again.
+5. Answer `synced` (or `timeout` when the 10 s ran out; the lists are
+   read anyway and say what MA had by then), the targets, each task's final
+   status, `ms`, and for stations and playlists the count after and the
+   names added and removed (compared folded, as the facts sort).
+
+A read or the sync failing answers `failed` with its cause. Each MA read's
+reply wait is 2 s, so the route answers inside the tool's 20 s timeout
+(`tool_timeouts.per_tool.refresh_music_library`, a code default).
+
+**Why not the NAS.** A sync of `filesystem_local` rescans the whole music
+share (M61 ruling 6), so it is not in the table and is never sent, loaded
+or not. MA syncs every media type listed for every provider listed,
+skipping a pair the provider does not support: Pandora declares library
+radios only, YouTube Music and Spotify library playlists only, so the
+cross product is the table. `music/sync` is sent from one function,
+`_send_music_sync`, which builds its arguments from the targets and
+refuses an empty or foreign list (MA reads no `providers` as every
+provider). `ma_read` stays reads: `tasks/get` joined `MA_READ_COMMANDS`
+by exact name (`SYSTEM_READ`); `music/sync`, `tasks/run`, `tasks/cancel`
+and every other `tasks/*` write are refused there.
+
+**The cap**, in tool_service's memory (tenet 4): one refresh at a time
+(`capped_busy`), and one per 600 s, counted from the last call that sent a
+sync, or in dry run would have (`capped_window`, with the minutes since
+and the time it frees). Refusals, skips and `no_provider` do not start the
+window; a sync that was sent and then failed does. A tool_service restart
+clears it; MA's own 12-hour schedule bounds the cost. **Once per request**
+is the orchestrator's: the run's `tools.Turn` holds the first call's
+outcome, and a second call answers from it without a request to
+tool_service. The same call repeated exactly (no arguments both times)
+meets the loop's M43 duplicate rule first and ends the run on the music
+agent's no-answer sentence.
+
+**Dry run.** Under `MUSIC_DRY_RUN=1` the route makes every read and sends
+no `music/sync`: it logs the sync it would have sent ("music refresh: dry
+run, would send music/sync media_types=['playlist', 'radio']
+providers=['ytmusic--kGmHoQDn', 'pandora']") and answers `dry_run` with
+the lists as read. The cap applies, so tests on dev see it. On dev
+(2026-12-14): `dry_run`, 50 stations, 21 playlists, 36 ms; the second
+call `capped_window`.
+
+**Telemetry.** A `music.refresh` span in tool_service:
+`music.refresh.outcome`, `music.refresh.targets` ("Pandora/radio"),
+`music.refresh.ms`, `music.refresh.stations_added`,
+`music.refresh.playlists_added`. The orchestrator's `tool_complete` event
+for the call carries `outcome`, and its `tool.refresh_music_library` span
+`kronk.tool.outcome`. A refused or failed refresh logs one warning naming
+the reason ("music refresh: capped_window: …").
+
+**Latency (estimate, until the after-bench measures it).** Only a run
+that calls the tool pays: one more music round (about +1.6 s p50,
+`llm_music_round_2`), the sync (0.1 to 0.4 s by MA's own task timings)
+and two list reads (about 20 ms). Every music run's tool block grows by
+the one definition, cached after the first request.
+
 ## Blog hooks
 
 - One decision-maker for music: a parser that reads rooms from the
@@ -1139,6 +1228,9 @@ writing a little more before its call. Round-1 prompt tokens p50 1,542 to
   changes rarely in the system text, sorted, what changes by the minute
   after the history; one moved line (the heard room) keeps the system
   text and the tool block the same bytes from one room to the next.
+- The one write, kept narrow (M61-step4): the agent may refresh MA's
+  library, but the providers come from a constant table, the call from one
+  function, and the cap from code; the model only decides when.
 - A threshold fails both ways (M61-step2): 0.75 played a title with the
   artist word ignored and refused a near miss the model would have
   caught. Code decides only what it can decide exactly; the model gets the

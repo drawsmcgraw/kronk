@@ -445,6 +445,8 @@ def _tool_narration(name: str, args: dict) -> str:
         return f"{verb} {q}" if q else "starting the music..."
     if name == "now_playing":
         return "checking what's playing..."
+    if name == "refresh_music_library":
+        return "refreshing the station and playlist lists..."
     if name == "remember_music_preference":
         return "noting that..."
     if name == "rate_music":
@@ -683,7 +685,9 @@ AGENTS: dict[str, AgentConfig] = {
         probe="tools",
         # system prompt: config/prompts/music.md
         # round budget: config/tuning.yaml agent_loop.max_rounds.music (4)
-        tool_names=["play_music"],
+        # refresh_music_library (M61-step4): not terminal, once per run
+        # (tools.Turn); the run goes on with the added names in its result.
+        tool_names=["play_music", "refresh_music_library"],
         terminal_tools=frozenset({"play_music"}),
         tools_required=True,
         no_answer=STRIPPED_REFUSAL,
@@ -1575,6 +1579,7 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                     tool_span = agent_span.child_span(f"tool.{fn_name}", input=fn_args)
                     delegated_terminal = False
                     handback_note = None
+                    tool_outcome = None
                     try:
                         with tool_span.current():   # tool_service joins via traceparent
                             if fn_name.startswith("ask_"):
@@ -1611,6 +1616,9 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                                 result, failed = outcome.text, outcome.failed
                                 continue_turn = outcome.continue_turn
                                 handback_note = outcome.handback
+                                tool_outcome = outcome.outcome
+                                if tool_outcome is not None:
+                                    tool_span.set(**{"kronk.tool.outcome": tool_outcome})
                     except (asyncio.CancelledError, GeneratorExit):
                         tool_span.end(status_message="stopped: the request ended (deadline or client gone)")
                         raise
@@ -1623,6 +1631,7 @@ async def run_stream(agent: AgentConfig, task: str, context: list[dict],
                         agent=agent.name,
                         tool=fn_name,
                         duration_s=round(time.monotonic() - t_tool, 2),
+                        **({"outcome": tool_outcome} if tool_outcome is not None else {}),
                     )
                     seen_calls.add(key)
                     if (log := tool_log.get()) is not None:

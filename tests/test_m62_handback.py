@@ -39,7 +39,7 @@ def _who(tool_defs) -> str:
         return "home"
     if "remote_exec" in names:
         return "devops"
-    if names <= {"play_music", "escalate"}:
+    if names <= {"play_music", "refresh_music_library", "escalate"}:       # M61-step4: refresh
         return "music"
     return "other"
 
@@ -192,7 +192,7 @@ def test_an_agent_with_no_answer_is_not_offered_the_handback():
     _drive(model, execute=AsyncMock(return_value=tools.ToolResult(
         "[Music playing: jazz on the Office speaker]")))
     assert agents.AGENTS["music"].no_answer
-    assert model.offered("music")[0] == {"play_music"}
+    assert model.offered("music")[0] == {"play_music", "refresh_music_library"}        # no escalate
 
 
 def test_a_round_two_handback_after_continue_turn_reaches_the_coordinator():

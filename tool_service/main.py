@@ -2860,6 +2860,192 @@ async def music_facts():
     return out
 
 
+# ── Refreshing the stations and playlists (work item M61-step4) ─────────────
+# POST /music/refresh asks Music Assistant to re-read the radio stations and
+# playlists the house's provider accounts hold (MA does it on its own every
+# 12 hours), waits for it, bounded, and answers what was added. It is the
+# only Kronk route that writes to MA's library, and the write is narrow:
+# music/sync, sent only by _send_music_sync, for the providers in
+# MUSIC_REFRESH_TARGETS by domain, never filesystem_local (a sync of it
+# rescans the whole NAS; M61 ruling 6). MA syncs every listed media type for
+# every listed provider, skipping a pair the provider does not support
+# (LIBRARY_RADIOS, LIBRARY_PLAYLISTS): Pandora supports radios only, YouTube
+# Music and Spotify playlists only, so the cross product is the table.
+#
+# The cap, in this process's memory (tenet 4): one refresh at a time
+# (capped_busy) and one per MUSIC_REFRESH_WINDOW_S, counted from the last
+# call that sent a sync, or in dry run would have (capped_window). A
+# restart clears it; MA's own 12-hour schedule bounds what that costs.
+# Once per request is the orchestrator's (tools.Turn). Under MUSIC_DRY_RUN
+# every read is made and no music/sync is sent.
+MUSIC_REFRESH_TARGETS = {"pandora": "radio", "ytmusic": "playlist", "spotify": "playlist"}
+MUSIC_REFRESH_WINDOW_S = 600
+MUSIC_REFRESH_WAIT_S = 10.0
+MUSIC_REFRESH_POLL_S = 0.25
+# Each MA read's reply wait, so the route answers inside the orchestrator's
+# tool timeout (tuning tool_timeouts.per_tool.refresh_music_library, 20 s).
+MUSIC_REFRESH_READ_TIMEOUT_S = 2.0
+_REFRESH_ACTIVE = ("pending", "running")
+
+
+class _RefreshCap:
+    """The refresh cap's state: when the last sync went (monotonic and wall
+    clock) and whether a refresh is under way."""
+    last_mono: float | None = None
+    last_wall: float | None = None
+    busy: bool = False
+
+
+_refresh_cap = _RefreshCap()
+
+
+def _refresh_window(now_mono: float) -> dict | None:
+    """capped_window's answer when the last sync is under the window old, else None."""
+    if _refresh_cap.last_mono is None or now_mono - _refresh_cap.last_mono >= MUSIC_REFRESH_WINDOW_S:
+        return None
+    since = now_mono - _refresh_cap.last_mono
+    frees = datetime.fromtimestamp(_refresh_cap.last_wall + MUSIC_REFRESH_WINDOW_S, ZoneInfo(taste.TASTE_TZ))
+    return {"outcome": "capped_window", "minutes_since": round(since / 60, 1),
+            "frees_in_s": round(MUSIC_REFRESH_WINDOW_S - since),
+            "frees_at": frees.strftime("%-I:%M %p"),
+            "reason": (f"the last refresh was asked for {round(since / 60, 1)} minutes ago; "
+                       f"one refresh per {MUSIC_REFRESH_WINDOW_S // 60} minutes, next at "
+                       f"{frees.strftime('%-I:%M %p')}")}
+
+
+def _refresh_targets(loaded) -> list[dict]:
+    """Each loaded, available provider whose domain is in MUSIC_REFRESH_TARGETS,
+    with its instance id, name and media type; nothing else, ever."""
+    out = []
+    for p in loaded or []:
+        if not isinstance(p, dict) or not p.get("available"):
+            continue
+        media_type = MUSIC_REFRESH_TARGETS.get(p.get("domain"))
+        iid = p.get("instance_id")
+        if media_type and iid:
+            out.append({"instance_id": str(iid), "provider": str(p.get("name") or _provider_label(str(iid))),
+                        "media_type": media_type})
+    out.sort(key=lambda t: (t["media_type"], t["instance_id"]))
+    return out
+
+
+def _sync_task_id(target: dict) -> str:
+    """MA's deterministic id for a provider sync (music controller _get_sync_task_id)."""
+    return f"music_sync_{target['instance_id']}_{target['media_type']}"
+
+
+def _sync_args(targets: list[dict]) -> dict:
+    return {"media_types": sorted({t["media_type"] for t in targets}),
+            "providers": [t["instance_id"] for t in targets]}
+
+
+async def _send_music_sync(targets: list[dict]) -> list:
+    """The one place music/sync is sent: arguments from the table's targets
+    only, never a provider outside MUSIC_REFRESH_TARGETS, never None (which
+    MA reads as every provider and every media type)."""
+    args = _sync_args(targets)
+    if not args["providers"] or not set(args["media_types"]) <= set(MUSIC_REFRESH_TARGETS.values()):
+        raise MAError(f"refused: music/sync with {args}")
+    return await ma_command("music/sync", _timeout=MUSIC_REFRESH_READ_TIMEOUT_S, **args) or []
+
+
+async def _task_status(task_id: str) -> str | None:
+    """A task's status, lowercase; None when MA has no such task (it never ran)."""
+    try:
+        task = await ma_read("tasks/get", _timeout=MUSIC_REFRESH_READ_TIMEOUT_S, task_id=task_id)
+    except MAError as e:
+        if "not found" in str(e).lower():
+            return None
+        raise
+    return str((task or {}).get("status") or "unknown").lower()
+
+
+async def _refresh_lists() -> tuple[dict, dict]:
+    stations, playlists = await asyncio.wait_for(
+        asyncio.gather(_facts_stations(), _facts_playlists()), timeout=MUSIC_REFRESH_READ_TIMEOUT_S * 2)
+    return stations, playlists
+
+
+def _list_change(before: dict, after: dict) -> dict:
+    """Count after, names added and removed, compared folded (as the facts sort)."""
+    was = {music_resolve.fold(i["name"]) for i in before["items"]}
+    now = {music_resolve.fold(i["name"]) for i in after["items"]}
+    return {"count": after["count"],
+            "added": [i["name"] for i in after["items"] if music_resolve.fold(i["name"]) not in was],
+            "removed": [i["name"] for i in before["items"] if music_resolve.fold(i["name"]) not in now]}
+
+
+async def _music_refresh() -> dict:
+    if _refresh_cap.busy:
+        return {"outcome": "capped_busy", "reason": "a refresh is already running"}
+    if refused := _refresh_window(time.monotonic()):
+        return refused
+    _refresh_cap.busy = True
+    try:
+        targets = _refresh_targets(await ma_read("providers", _timeout=MUSIC_REFRESH_READ_TIMEOUT_S,
+                                                 provider_type="music"))
+        if not targets:
+            return {"outcome": "no_provider", "targets": [],
+                    "reason": "no Pandora, YouTube Music or Spotify provider is loaded in Music Assistant"}
+        named = [{"provider": t["provider"], "media_type": t["media_type"]} for t in targets]
+        status = await asyncio.gather(*(_task_status(_sync_task_id(t)) for t in targets))
+        running = [_sync_task_id(t) for t, s in zip(targets, status) if s in _REFRESH_ACTIVE]
+        if running:
+            return {"outcome": "skipped_running", "targets": named, "running": running,
+                    "reason": "Music Assistant is already syncing " + ", ".join(running)}
+        before = await _refresh_lists()
+        sync = _sync_args(targets)
+        _refresh_cap.last_mono, _refresh_cap.last_wall = time.monotonic(), time.time()
+        if MUSIC_DRY_RUN:
+            logger.info("music refresh: dry run, would send music/sync media_types=%s providers=%s",
+                        sync["media_types"], sync["providers"])
+            return {"outcome": "dry_run", "targets": named, "sync": sync, "tasks": [],
+                    "stations": _list_change(before[0], before[0]),
+                    "playlists": _list_change(before[1], before[1])}
+        started = await _send_music_sync(targets)
+        final = {str(t.get("id")): str(t.get("status") or "unknown").lower()
+                 for t in started if isinstance(t, dict) and t.get("id")}
+        deadline = time.monotonic() + MUSIC_REFRESH_WAIT_S
+        while any(s in _REFRESH_ACTIVE for s in final.values()) and time.monotonic() < deadline:
+            await asyncio.sleep(MUSIC_REFRESH_POLL_S)
+            active = [i for i, s in final.items() if s in _REFRESH_ACTIVE]
+            for i, s in zip(active, await asyncio.gather(*(_task_status(i) for i in active))):
+                final[i] = s or "unknown"
+        timed_out = any(s in _REFRESH_ACTIVE for s in final.values())
+        after = await _refresh_lists()
+        return {"outcome": "timeout" if timed_out else "synced", "targets": named, "sync": sync,
+                "tasks": [{"id": i, "status": s} for i, s in sorted(final.items())],
+                "stations": _list_change(before[0], after[0]),
+                "playlists": _list_change(before[1], after[1])}
+    except (MAError, asyncio.TimeoutError) as e:
+        cause = _facts_cause(e) if str(e) else f"no answer from Music Assistant ({type(e).__name__})"
+        return {"outcome": "failed", "cause": cause}
+    finally:
+        _refresh_cap.busy = False
+
+
+@app.post("/music/refresh")
+async def music_refresh():
+    """Refresh MA's stations and playlists from the house's provider accounts
+    (M61-step4). Always 200: a refusal or failure is the answer's outcome,
+    with `reason` or `cause`."""
+    t0 = time.monotonic()
+    with telemetry.span("music.refresh") as span:
+        out = await _music_refresh()
+        out["ms"] = round((time.monotonic() - t0) * 1000)
+        span.set(**{"music.refresh.outcome": out["outcome"],
+                    "music.refresh.targets": [f"{t['provider']}/{t['media_type']}" for t in out.get("targets", [])],
+                    "music.refresh.ms": out["ms"],
+                    "music.refresh.stations_added": len((out.get("stations") or {}).get("added", [])),
+                    "music.refresh.playlists_added": len((out.get("playlists") or {}).get("added", []))})
+    if out["outcome"] not in ("synced", "dry_run"):
+        logger.warning("music refresh: %s: %s", out["outcome"],
+                       out.get("reason") or out.get("cause") or
+                       "tasks still running at the bound: " + ", ".join(
+                           t["id"] for t in out.get("tasks", []) if t["status"] in _REFRESH_ACTIVE))
+    return out
+
+
 # ── Playback control ─────────────────────────────────────────────────────────
 # action → (HA service, states that prove it worked, spoken word).
 # "stop" is deliberately media_pause: pause keeps the queue so "resume"
@@ -2923,6 +3109,10 @@ MA_READ_COMMANDS = frozenset({
     # (PROVIDERS_READ) and the configured ones (CONFIG_PROVIDERS_READ;
     # always asked with include_values false).
     "music/recently_played_items", "providers", "config/providers",
+    # A sync task's status, for POST /music/refresh (work item M61-step4;
+    # SYSTEM_READ). tasks/run, tasks/cancel and every other tasks/* write
+    # stay out; music/sync is sent only by _send_music_sync.
+    "tasks/get",
 })
 
 

@@ -393,6 +393,19 @@ TOOL_DEFINITIONS = [
     {
         "type": "function",
         "function": {
+            "name": "refresh_music_library",
+            "description": (
+                "Ask Music Assistant to re-read the Pandora radio stations and YouTube Music "
+                "playlists the house's accounts have. Music Assistant does this on its own every "
+                "12 hours, so a station or playlist made since may be on neither list. The result "
+                "names what the refresh added. It does not search and plays nothing."
+            ),
+            "parameters": {"type": "object", "properties": {}},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "now_playing",
             "description": (
                 "Report what is playing right now on a speaker: song, artist, "
@@ -583,6 +596,10 @@ class ToolResult:
     failed: bool = False
     continue_turn: bool = False
     handback: str | None = None
+    # outcome (M61-step4): the tool's own outcome word, carried on the
+    # loop's tool_complete event and tool span when set. Only
+    # refresh_music_library sets it (the route's outcome).
+    outcome: str | None = None
 
 
 @dataclass
@@ -619,6 +636,9 @@ class Turn:
     # first goes back to the model; the second ends the turn on it.
     speakers_listed: bool = False
     refusals: int = 0
+    # M61-step4: the outcome of this run's refresh_music_library call, once
+    # made. A second call answers from it and sends nothing.
+    refreshed: str | None = None
 
 
 def failure(text: str) -> ToolResult:
@@ -1233,6 +1253,66 @@ async def _tool_remember_music_preference(client: httpx.AsyncClient, args: dict)
     )
 
 
+REFRESH_DONE = ("synced", "timeout", "dry_run")
+
+
+def _refresh_names(names: list[str]) -> str:
+    return "; ".join(names) if names else "none"
+
+
+def refresh_text(got: dict) -> str:
+    """The model's view of a /music/refresh answer: one short block."""
+    outcome = got.get("outcome")
+    if outcome not in REFRESH_DONE:
+        return f"[No refresh: {got.get('reason') or outcome}.]"
+    what = " and ".join(f"{t['provider']} {'radio stations' if t['media_type'] == 'radio' else 'playlists'}"
+                        for t in got.get("targets") or [])
+    st, pl = got.get("stations") or {}, got.get("playlists") or {}
+    secs = f"{(got.get('ms') or 0) / 1000:.1f} s"
+    head = {"synced": f"Refreshed {what} in {secs}.",
+            "timeout": f"Refreshed {what}; Music Assistant had not finished after {secs}, "
+                       "so these are the lists as it had them then.",
+            "dry_run": f"Dry run: would have refreshed {what}; nothing was sent to Music "
+                       f"Assistant ({secs}). The lists as they are:"}[outcome]
+    return (f"[{head} Stations added: {_refresh_names(st.get('added') or [])}. "
+            f"Playlists added: {_refresh_names(pl.get('added') or [])}. "
+            f"Now {_count(st.get('count', 0), 'station')} and {_count(pl.get('count', 0), 'playlist')}.]")
+
+
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}" + ("" if n == 1 else "s")
+
+
+async def _tool_refresh_music_library(client: httpx.AsyncClient, args: dict,
+                                      turn: "Turn | None" = None) -> str | ToolResult:
+    """POST /music/refresh, once per run (M61-step4): a second call in the
+    run's Turn answers from the first and sends nothing."""
+    if turn is not None and turn.refreshed is not None:
+        first = turn.refreshed
+        text = ("[No refresh: the stations and playlists were already refreshed in this request; "
+                "the first result stands.]" if first in REFRESH_DONE else
+                f"[No refresh: refresh_music_library was already called in this request ({first}).]")
+        return ToolResult(text, outcome="once_per_request")
+    if turn is not None:
+        turn.refreshed = "error"
+    resp = await client.post(f"{TOOL_SERVICE_URL}/music/refresh")
+    if resp.status_code != 200:
+        try:
+            detail = resp.json().get("detail") or resp.text[:200]
+        except ValueError:
+            detail = resp.text[:200]
+        return ToolResult(f"[refresh_music_library error: HTTP {resp.status_code}: {detail}]",
+                          failed=True, outcome="error")
+    got = resp.json()
+    outcome = str(got.get("outcome") or "unknown")
+    if turn is not None:
+        turn.refreshed = outcome
+    if outcome == "failed":
+        return ToolResult(f"[refresh_music_library error: {got.get('cause') or 'no cause given'}]",
+                          failed=True, outcome=outcome)
+    return ToolResult(refresh_text(got), outcome=outcome)
+
+
 async def _tool_now_playing(client: httpx.AsyncClient, args: dict) -> str | ToolResult:
     payload: dict = {}
     if args.get("player"):
@@ -1466,6 +1546,7 @@ _HANDLERS = {
     "rate_music":           _tool_rate_music,
     "remember_music_preference": _tool_remember_music_preference,
     "now_playing":          _tool_now_playing,
+    "refresh_music_library": _tool_refresh_music_library,
     "update_magicmirror":   _tool_update_magicmirror,
     "remote_exec":          _tool_remote_exec,
     "http_check":           _tool_http_check,
@@ -1490,8 +1571,9 @@ READ_ONLY_TOOLS = frozenset({
 })
 
 
-# Handlers that take the run's Turn (M43). Every other handler is (client, args).
-TAKES_TURN = frozenset({"play_music"})
+# Handlers that take the run's Turn (M43; refresh_music_library's once per
+# request, M61-step4). Every other handler is (client, args).
+TAKES_TURN = frozenset({"play_music", "refresh_music_library"})
 
 
 async def execute(name: str, args: dict, turn: Turn | None = None) -> ToolResult:

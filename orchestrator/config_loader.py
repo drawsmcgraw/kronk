@@ -203,6 +203,8 @@ class PerToolTimeouts(_Strict):
     rate_music: float | None = Field(25, **_SECONDS)
     remember_music_preference: float | None = Field(None, **_SECONDS)
     now_playing: float | None = Field(15, **_SECONDS)
+    # M61-step4: tool_service waits up to 10 s for MA's sync, plus its reads.
+    refresh_music_library: float | None = Field(20, **_SECONDS)
     update_magicmirror: float | None = Field(30, **_SECONDS)
     remote_exec: float | None = Field(35, **_SECONDS)
     http_check: float | None = Field(10, **_SECONDS)

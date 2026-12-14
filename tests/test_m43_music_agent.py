@@ -152,7 +152,9 @@ def _events(caplog, name):
 # ── the agent ────────────────────────────────────────────────────────────────
 
 def test_music_agent_shape():
-    assert MUSIC.tool_names == ["play_music"] and MUSIC.terminal_tools == frozenset({"play_music"})
+    # M61-step4: refresh_music_library joins, not terminal.
+    assert MUSIC.tool_names == ["play_music", "refresh_music_library"]
+    assert MUSIC.terminal_tools == frozenset({"play_music"})
     assert MUSIC.tools_required is True and MUSIC.no_answer == "I didn't catch what to play."
     assert MUSIC.model == agents.AGENTS["home"].model                 # COORDINATOR_MODEL
     # 3 since M56: a refusal round and a candidate round both fit (was 2);
@@ -181,7 +183,9 @@ def test_music_prompt_is_the_shipped_file_and_short():
 def test_music_menu_is_play_music_and_escalate_when_pinned():
     model = Model([_call("play_music", {"query": "jazz", "kind": "genre"})])
     _run(MUSIC, model, ToolService(PLAYED), allow_escalation=True)
-    assert [t["function"]["name"] for t in model.calls[0]["tools"]] == ["play_music", "escalate"]
+    # M61-step4: refresh_music_library sits between them.
+    assert [t["function"]["name"] for t in model.calls[0]["tools"]] == \
+        ["play_music", "refresh_music_library", "escalate"]
     props = model.calls[0]["tools"][0]["function"]["parameters"]["properties"]
     assert set(props) >= {"query", "artist", "media_type", "kind", "shuffle", "player", "pick"}
     assert props["pick"]["type"] == "integer" and "never the artist" in props["query"]["description"]

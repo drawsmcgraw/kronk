@@ -51,6 +51,7 @@ READ_COMMANDS = frozenset({
     "player_queues/get",      # the station of a queue (work item M60)
     # GET /music/facts (work item M61-step3); the resolver never sends them.
     "music/recently_played_items", "providers", "config/providers",
+    "tasks/get",              # POST /music/refresh (work item M61-step4); never the resolver's
 })
 
 # The satellites (scripts/voice_replay.py DEVICES): HA device id and the key

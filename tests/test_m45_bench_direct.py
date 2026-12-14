@@ -61,7 +61,8 @@ def _fake_streamer(script, seen=None):
 def test_music_request_is_run_streams_pinned_round_one():
     req = bench.capture_round1("music", "play some jazz", allow_escalation=True)
     assert req["tool_choice"] == "required"
-    assert [d["function"]["name"] for d in req["tools"]] == ["play_music", "escalate"]
+    assert [d["function"]["name"] for d in req["tools"]] == \
+        ["play_music", "refresh_music_library", "escalate"]                          # M61-step4
     play = req["tools"][0]["function"]["parameters"]["properties"]
     assert "pick" in play                     # the music agent keeps its candidate round
     assert req["max_tokens"] is None
