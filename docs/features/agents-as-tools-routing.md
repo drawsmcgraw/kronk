@@ -202,7 +202,7 @@ Tempo (TraceQL), every hand-back, with or without recorded text:
 
 With what the coordinator did next:
 
-    { span.kronk.handback.next != "" }
+    { span.kronk.handback.next != nil }
 
 ## Known remaining gap
 
