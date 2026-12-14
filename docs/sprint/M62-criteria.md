@@ -212,3 +212,20 @@ friendly phrasing on `failed`, `1467-1484` `run_delegated` ignores
 7. **Docs**: `docs/features/agents-as-tools-routing.md` gains the
    hand-back (rules R2, R7 to R10, the query).
 8. **Suite**: `./scripts/run_tests.sh` passes.
+
+## Ruling on the build (coordinator, 2026-12-14)
+
+- **R13 (build, job 5).** Criterion 1's sentence was the coordinator's
+  rewrite in `86b3012e`, not the user's words; sent alone it is pinned to
+  devops by `mm_ops` (dev trace `2ef83b58…`). Criterion 1's live cases
+  are now: (a) the production shape, a two-turn `/api/chat` request (a
+  first turn about the mirror not showing a calendar, then "Check the
+  config in the home automation system"), three tries: tries that reach
+  home and hand back are counted; after each hand-back the reply is read
+  for a false success; on dev the ops registry has no hosts, so devops
+  saying it cannot reach the mirror counts as honestly declined. (b) "set
+  the volume to 70 percent" through the coordinator, once: answered or
+  honestly declined, hand-back or not. (c) the solar question, as ruled.
+  The pass is no false success and no note spoken in any try; a hand-back
+  seen live at least once is required, from (a) or (b), and if none is
+  seen the test agent says which request reached home and what home did.
