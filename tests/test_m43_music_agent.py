@@ -9,9 +9,9 @@ Covers, offline (no socket: a stubbed model and tool_service):
     unoffered one cannot be named; a second undecided search, a refused
     pick, a repeated call and an exhausted budget end on code-written
     sentences (rulings 2, 3, 5, 6), parallel calls included;
-  - /music's opt-in candidate mode and pick field, and that /music/voice,
-    direct dispatch and the M11 shadow see the behaviour before M43
-    (ruling 4);
+  - /music's opt-in candidate mode and pick field, and that direct
+    dispatch sees the behaviour before M43 (ruling 4; /music/voice and the
+    M11 shadow retired in M61);
   - an absent prompt file: default plus warning, /settings shows the code
     default and the shipped file, absent-and-absent saves (scope 7,
     ruling 7), and scripts/config_check.py passes with the warning;
@@ -466,19 +466,6 @@ def test_music_pick_needs_a_known_type(search_env):
     assert r.status_code == 400
 
 
-def test_the_shadow_skips_a_pick(search_env, monkeypatch):
-    monkeypatch.setattr(ts.music_shadow, "ENABLED", True)
-    scheduled = []
-    monkeypatch.setattr(ts.music_shadow, "schedule", lambda *a, **kw: scheduled.append(a))
-    with patch.object(ts.config_loader.current().music.verify, "timeout_s", 5):
-        TestClient(ts.app).post("/music", json={"query": "x", "pick": {"uri": "ytmusic://track/S1",
-                                                                         "media_type": "track"}})
-    assert scheduled == []
-    search_env.search = {"Spirits in the Water": DYLAN}
-    TestClient(ts.app).post("/music", json={"query": "Spirits in the Water", "media_type": "track", "candidates": 5})
-    assert len(scheduled) == 1                      # the first, undecided call is recorded once
-
-
 def test_the_request_line_names_the_artist(search_env, caplog):
     caplog.set_level(logging.INFO)
     with patch.object(ts.config_loader.current().music.verify, "timeout_s", 5):
@@ -633,7 +620,7 @@ def test_below_the_candidate_floor_is_todays_502(search_env):
                                   "Assistant. The closest I found was Destiny Wave by Peaky Triangle.")
 
 
-# F2: a separate artist is searched as "X by Y" on /music, as before on /music/voice.
+# F2: a separate artist is searched as "X by Y" on /music.
 
 DESTINY = {"Destiny Waving": {"albums": [_album("DESTINY WAVE", [], "ytmusic://album/DW")]},
            "Destiny Waving by Ulrich Schnauss": {"albums": [
@@ -650,16 +637,6 @@ def test_a_separate_artist_searches_title_by_artist_on_music(search_env):
     assert r.status_code == 200, r.text
     assert r.json()["resolved"]["name"] == "Destiny Waiving"
     assert [s[0] for s in search_env.searches] == ["Destiny Waving by Ulrich Schnauss", "Destiny Waving"]
-
-
-def test_the_voice_route_reads_the_artist_as_before(search_env):
-    """/music/voice (the blueprint) is unchanged: the bare title is searched."""
-    search_env.search = dict(DESTINY)
-    with patch.object(ts.config_loader.current().music.verify, "timeout_s", 5):
-        r = TestClient(ts.app).post("/music/voice", json={"query": "Destiny Waving", "artist": "Ulrich Schnauss",
-                                                          "media_type": "album"})
-    assert r.json()["ok"] is True and r.json()["result"]["resolved"]["name"] == "DESTINY WAVE"
-    assert [s[0] for s in search_env.searches] == ["Destiny Waving"]
 
 
 @pytest.mark.parametrize("query,artist", [

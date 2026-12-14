@@ -1,15 +1,27 @@
 """The voice corpus's offline music layer, as one module for the test suite
-and the running service (sprint M21 step 2, criterion 12).
+and the running service (sprint M21 step 2, criterion 12; the resolver
+layer since M61).
 
-tests/test_voice_corpus.py runs every play_music row of
-tests/voice_corpus.jsonl through the M11 path offline: the sentence parser
-and the decision order (main.decide_sentence), with Music Assistant and
-Home Assistant replayed from tests/fixtures/music_snapshot.json, dry run
-on, every HA service call refused. Until step 2 that machinery lived in
-tests/music_snapshot.py; it lives here now so the /settings page can run
-the same check against a candidate music.yaml before a save. The test
-suite imports it from here (tests/music_snapshot.py re-exports it), so the
-check the page runs is the check the suite runs.
+The resolver layer runs every named play_music row of
+tests/voice_corpus.jsonl through POST /music's own code (main.play_music)
+offline: Music Assistant and Home Assistant replayed from
+tests/fixtures/music_snapshot.json, dry run on, every HA service call
+refused. The request is what the music agent sends: the row's item as the
+query, its type and kind, the sentence as `said`, the origin, and the
+candidate round on (`candidates`, the orchestrator's MAX_CANDIDATES). A row
+passes when /music would play the row's expected item ("played"), or
+answers undecided with the expected item among the ranked candidates it
+offers ("candidate"). A row tagged no-such-item passes when nothing plays
+("not_found"). Where it plays is not this layer's question (the live pin,
+tests/test_music_live_pin.py, holds that): the row's player is left out.
+Genre and "another" rows go the genre plan, not the resolver, and are not
+in this layer.
+
+Until M61 this module ran the M11 sentence parser and decision order
+(retired). It lives in tool_service so the /settings page can run the same
+check against a candidate music.yaml before a save; the test suite imports
+it from here (tests/music_snapshot.py re-exports it), so the check the
+page runs is the check the suite runs.
 
 In the service, the check runs in a child process (`python corpus_check.py`
 with a JSON request on stdin, run by main's POST /config/corpus): it
@@ -50,8 +62,9 @@ ORIGIN_KEYS = {
 # MUSIC_DEFAULT_PLAYER on the dev path (.env.dev): the office speaker.
 DEFAULT_PLAYER = "media_player.satellite1_d8d1bc"
 
-PARSER_FIELDS = ("kind", "media_type", "name", "artist", "provider", "player", "shuffle")
-PROVIDER = {"ytmusic": "youtube_music", "filesystem_local": "nas", "pandora": "pandora"}
+# How many ranked candidates the music agent asks /music for
+# (orchestrator/tools.py MAX_CANDIDATES).
+CANDIDATES = 5
 
 
 def _modules():
@@ -200,108 +213,173 @@ def offline_env(snap: dict, tmp: Path, ma=None):
     return cm()
 
 
-class ScriptedModel:
-    """Stand-in for main.ask_style_or_named: a fixed answer (or None), no network."""
+def spoken_player(row: dict, snap: dict) -> str | None:
+    """The speaker or room a model would pass as play_music's `player`, from
+    the row's expected target."""
+    p = row["expect"].get("player") or "origin"
+    if p == "origin":
+        return None
+    kind, _, val = p.partition(":")
+    if kind == "area":
+        return val.lower()
+    if kind == "entity":
+        return next((x["name"] for x in snap["players"] if x["entity_id"] == val), val)
+    return val
 
-    def __init__(self, answer: str | None):
-        self.answer, self.asked = answer, []
 
-    async def __call__(self, sentence, words):
-        self.asked.append(words)
-        return self.answer, ({} if self.answer else {"error": "no model in this run"})
-
-
-async def decide_row(row: dict, snap: dict, model_answer: str | None = None, ask_model: bool = True):
-    """The M11 decision for a corpus row (main.decide_sentence), inside an
-    offline_env. The model question gets `model_answer`."""
-    from unittest.mock import patch
-    ts, _, _, _ = _modules()
+def live_args(row: dict, snap: dict) -> dict | None:
+    """A deterministic stand-in for the model's play_music arguments, built
+    from the row's expectations, plus what the orchestrator adds (said,
+    origin). None when the row names nothing to play."""
+    e = row["expect"]
+    if e.get("tool") != "play_music" or not e.get("name"):
+        return None
+    query = e["name"] + (f" by {e['artist']}" if e.get("artist") else "")
+    body = {"query": query, "said": row["text"]}
+    if e.get("media_type"):
+        body["media_type"] = e["media_type"]
+    if e.get("kind") in ("named", "genre", "another"):
+        body["kind"] = e["kind"]
+    if e.get("shuffle"):
+        body["shuffle"] = True
+    if (p := spoken_player(row, snap)):
+        body["player"] = p
     area, device = origin_of(row)
-    with patch.object(ts, "ask_style_or_named", new=ScriptedModel(model_answer)):
-        return await ts.decide_sentence(row["text"], device, area, ask_model=ask_model)
+    if area:
+        body["origin_area"] = area
+    if device:
+        body["origin_device"] = device
+    return body
 
 
-def reading(d) -> dict:
-    """The fields of a decision the corpus compares (PARSE in the test)."""
-    o, p = d.outcome, d.parsed
-    return {"kind": o.kind, "media_type": o.media_type, "name": o.name, "artist": o.artist,
-            "provider": {"named": p.provider, "chosen": o.provider}, "shuffle": p.shuffle,
-            "player": {"entities": d.entities, "error": d.error}, "action": o.action,
-            "decided_by": o.decided_by}
+# ── the resolver layer ───────────────────────────────────────────────────────
+
+def in_layer(row: dict) -> bool:
+    """A named play_music row with an item to resolve."""
+    e = row["expect"]
+    return e.get("tool") == "play_music" and e.get("kind") == "named" and bool(e.get("name"))
 
 
-def expected_entities(row, snap):
-    ts, _, _, _ = _modules()
-    players = [ts._norm_player(x) for x in snap["players"]]
-    want = row["expect"]["player"]
-    if want.startswith("entity:"):
-        return sorted([want.split(":", 1)[1]])
-    if want.startswith("area:"):
-        return sorted(t["entity_id"] for t in ts._by_area(players, want.split(":", 1)[1]))
-    area, device = origin_of(row)
-    targets, _ = ts.resolve_players(None, area, players, DEFAULT_PLAYER, origin_key=ORIGIN_KEYS.get(device or ""))
-    return sorted(t["entity_id"] for t in targets)
+def resolver_args(row: dict, snap: dict, said: str | None = None) -> dict:
+    """The music agent's request for a row: live_args without the player,
+    with the candidate round on, and `said` (the sentence the orchestrator
+    hands on) in place of the row's text when given."""
+    body = live_args({**row, "text": row["text"] if said is None else said}, snap)
+    body.pop("player", None)
+    body["candidates"] = CANDIDATES
+    return body
 
 
-def parser_diff(row, got, snap):
-    """{field: (wanted, got)} for each field of the row's expectation the
-    reading misses (docs/features/voice-regression-corpus.md has the rules)."""
+def _artist_ok(want: str | None, got: str | None) -> bool:
+    """One of the credited artists ("Ulrich Schnauss and Mark Peters")."""
     _, _, mr, _ = _modules()
-    want = {k: row["expect"][k] for k in PARSER_FIELDS if k in row["expect"]}
-    diff = {}
-    for k, w in want.items():
-        g = got[k]
-        if k == "name":
-            ok = (w is None and g is None) or (w is not None and g is not None and mr.fold(w) == mr.fold(g))
-        elif k == "artist":   # one of the credited artists ("Ulrich Schnauss and Mark Peters")
-            ok = (w is None and g is None) or (w is not None and g is not None and (
-                mr.fold(w) == mr.fold(g) or mr.fold(w) in [mr.fold(a) for a in g.split(" and ")]))
-        elif k == "provider":
-            named, chosen = PROVIDER.get(g["named"]), PROVIDER.get(g["chosen"])
-            ok = named is None if w is None else w in (named, chosen)
-            g = {"named": named, "chosen": chosen}
-        elif k == "player":
-            if w.startswith("unknown:"):
-                ok = bool(g["error"]) and w.split(":", 1)[1].lower() in g["error"].lower()
-            else:
-                ok = g["entities"] is not None and sorted(g["entities"]) == expected_entities(row, snap)
-        else:
-            ok = g == w
-        if not ok:
-            diff[k] = (w, g)
-    return diff
+    if not want:
+        return True
+    if not got:
+        return False
+    return mr.fold(want) == mr.fold(got) or mr.fold(want) in [mr.fold(a) for a in got.split(" and ")]
+
+
+# A subtitle MA's names carry after the title: "Mambo No. 5 (a Little Bit
+# of...)", "Hôtel Costes 3 - Etage 3". A row names the title as said.
+_SUBTITLE_RE = re.compile(r"\s*(?:[(\[].*|\s-\s.*)$")
+
+
+def is_expected(expect: dict, name: str | None, artist: str | None, media_type: str | None) -> bool:
+    """The item is the row's: its name, or its name without a subtitle,
+    equal to the row's after music_resolve.fold; the row's artist one of its
+    credited artists; its type the row's when the row gives one."""
+    _, _, mr, _ = _modules()
+    want = mr.fold(expect["name"])
+    if not name or want not in (mr.fold(name), mr.fold(_SUBTITLE_RE.sub("", name))):
+        return False
+    if expect.get("media_type") and media_type != expect["media_type"]:
+        return False
+    return _artist_ok(expect.get("artist"), artist)
+
+
+def _item(c: dict) -> str:
+    by = f" by {c['artist']}" if c.get("artist") else ""
+    return f"{c.get('media_type') or '-'} {c.get('name')!r}{by}"
+
+
+def judge(row: dict, status: int, answer: dict) -> dict:
+    """{"result": "played" | "candidate" | "not_found" | "fail", "outcome",
+    "ok", "why"} for /music's answer to a row's request."""
+    e = row["expect"]
+    no_item = "no-such-item" in row.get("tags", [])
+    if status != 200:
+        outcome = f"{status}: {answer.get('detail')}"
+        if no_item and status == 502:
+            return {"result": "not_found", "outcome": outcome, "ok": True, "why": ""}
+        return {"result": "fail", "outcome": outcome, "ok": False, "why": f"/music answered {status}"}
+    if answer.get("status") == "undecided":
+        offer = answer.get("candidates") or []
+        outcome = "undecided: " + "; ".join(f"{_item(c)} ({c.get('score')})" for c in offer)
+        if no_item:
+            return {"result": "not_found", "outcome": outcome, "ok": True, "why": ""}
+        at = next((i for i, c in enumerate(offer, 1)
+                   if is_expected(e, c.get("name"), c.get("artist"), c.get("media_type"))), None)
+        if at:
+            return {"result": "candidate", "outcome": f"{outcome} [expected item is candidate {at}]",
+                    "ok": True, "why": ""}
+        return {"result": "fail", "outcome": outcome, "ok": False,
+                "why": "the expected item is not among the candidates"}
+    res, station, pick = answer.get("resolved"), answer.get("station"), answer.get("pick")
+    if res:
+        got = {"name": res.get("name"), "artist": res.get("artist"), "media_type": res.get("media_type")}
+    elif station:
+        got = {"name": station.get("name"), "artist": None, "media_type": "radio"}
+    elif pick:
+        outcome = f"plays the {pick.get('kind')} pick {pick.get('label')!r} for {pick.get('phrase')!r}"
+        return {"result": "fail", "outcome": outcome, "ok": False, "why": "a genre pick, not the named item"}
+    else:
+        wp = answer.get("would_play") or {}
+        got = {"name": wp.get("media_id"), "artist": None, "media_type": wp.get("media_type")}
+    outcome = f"plays {_item(got)}"
+    if not res and not station:
+        outcome += " (literal: no candidate)"
+    if no_item:
+        return {"result": "fail", "outcome": outcome, "ok": False, "why": "no such item, and something plays"}
+    if is_expected(e, got["name"], got["artist"], got["media_type"]):
+        return {"result": "played", "outcome": outcome, "ok": True, "why": ""}
+    want = {"name": e["name"], "artist": e.get("artist"), "media_type": e.get("media_type")}
+    return {"result": "fail", "outcome": outcome, "ok": False, "why": f"want {_item(want)}"}
+
+
+async def resolve_row(row: dict, snap: dict, said: str | None = None) -> dict:
+    """One row through main.play_music inside an offline_env (the caller's):
+    judge()'s answer."""
+    ts, _, _, _ = _modules()
+    req = ts.MusicRequest(**resolver_args(row, snap, said))
+    try:
+        answer, status = await ts.play_music(req), 200
+    except ts.HTTPException as e:
+        answer, status = {"detail": e.detail}, e.status_code
+    return judge(row, status, answer)
 
 
 # ── the check for /settings ──────────────────────────────────────────────────
 
-def _summary(got: dict) -> str:
-    prov = got["provider"]
-    player = got["player"]["error"] or ",".join(got["player"]["entities"] or [])
-    return (f"{got['kind']} {got['media_type'] or '-'} name={got['name']!r} artist={got['artist']!r} "
-            f"provider={prov['chosen'] or prov['named'] or '-'} shuffle={got['shuffle']} player={player} "
-            f"(by {got['decided_by']})")
-
-
 async def run_rows(rows: list[dict], snap: dict, music, said: dict, tmp: Path) -> dict:
-    """Each play_music row (and each non-music row's parse) under the music
-    policy `music` (a config_loader.Music), with `said` overriding a row's
-    sentence. {row id: {"outcome": str, "ok": bool, "why": str}}."""
-    ts, _, mr, config_loader = _modules()
+    """Each resolver-layer row under the music policy `music` (a
+    config_loader.Music), with `said` overriding a row's sentence.
+    {row id: {"result", "outcome", "ok", "why"}}."""
+    _, _, _, config_loader = _modules()
     config_loader._current = config_loader.Config(music=music, source="files")
     out = {}
-    with offline_env(snap, tmp):
+    with offline_env(snap, tmp) as replay:
         for r in rows:
-            text = said.get(r["id"], r["text"])
-            if r["expect"]["tool"] == "play_music":
-                d = await decide_row({**r, "text": text}, snap, model_answer=None)
-                got = reading(d)
-                diff = parser_diff(r, got, snap)
-                out[r["id"]] = {"outcome": _summary(got), "ok": not diff,
-                                "why": "; ".join(f"{k}: want {w!r}, got {g!r}" for k, (w, g) in diff.items())}
-            elif "non-music" in r.get("tags", []):
-                music_ = mr.parse_sentence(text, snap["players"]).music
-                out[r["id"]] = {"outcome": f"parsed as music={music_}", "ok": music_ is False,
-                                "why": "parsed as music" if music_ else ""}
+            if in_layer(r):
+                n = len(replay.missing)
+                got = await resolve_row(r, snap, said.get(r["id"]))
+                if (miss := len(replay.missing) - n):
+                    # A read the snapshot lacks answers as MA unreachable: the
+                    # verdict would rest on a guess (tenet 7: say so).
+                    got = {"result": "fail", "outcome": got["outcome"], "ok": False,
+                           "why": f"{miss} Music Assistant reads are not in the snapshot; this row cannot be "
+                                  "judged offline (scripts/music_snapshot_record.py --path resolver)"}
+                out[r["id"]] = got
     return out
 
 
@@ -354,8 +432,8 @@ if __name__ == "__main__":
     import sys
     import tempfile
     # Before any tool_service module is imported: no telemetry export, dry
-    # run, no shadow, and the taste store in a temporary directory (never
-    # the service's /data).
+    # run, and the taste store in a temporary directory (never the
+    # service's /data).
     # -I (isolated, implies -P on Python 3.11+) leaves this directory off
     # sys.path; the service's modules are beside this file.
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -364,7 +442,6 @@ if __name__ == "__main__":
                        "NEWS_ENABLED": "0", "SOLAR_POLL_ENABLED": "0",
                        "MUSIC_TASTE_FILE": os.path.join(_scratch, "taste.yaml"),
                        "MUSIC_TASTE_DB": os.path.join(_scratch, "taste.db")})
-    os.environ.pop("MUSIC_SHADOW", None)
     try:
         code = main()
     finally:

@@ -28,10 +28,7 @@ WHERE_DEV = ".env.dev or docker-compose.yml (tool_service-dev); then the dev up 
 # (name, default in code, what it does)
 ENV = (
     ("MUSIC_DRY_RUN", "off", "Music requests resolve and answer, but nothing is sent to a player or Music Assistant"),
-    ("MUSIC_SHADOW", "off", "Every /music request also runs the M11 decision and logs a comparison (nothing it decides plays)"),
-    ("MUSIC_SHADOW_TIMEOUT_S", "30", "How long the shadow decision may run after the answer"),
     ("MUSIC_DEFAULT_PLAYER", "(none)", "Where music goes when the request names no speaker and has no origin"),
-    ("MUSIC_MODEL_URL", "http://host.docker.internal:8002/v1", "Where the music model question is sent (LiteLLM)"),
     ("MA_LIKE_TIMEOUT_S", "180", "How long a Pandora thumbs up/down may take through Music Assistant"),
     ("MUSIC_TASTE_ENABLED", "1", "Build the household taste profile at startup and nightly"),
     ("MUSIC_TASTE_BUILD_AT", "03:30", "Local time of the nightly taste build"),
@@ -72,16 +69,13 @@ def env_table() -> list[dict]:
             for name, default, what in ENV]
 
 
-def code_text(model_system: str) -> list[dict]:
+def code_text() -> list[dict]:
     try:
         from . import news
     except ImportError:
         import news
     sample = news.build_prompt([], "morning", datetime(2026, 1, 5))
     return [
-        {"name": "Music model question (system message)", "where": "tool_service/main.py _MODEL_SYSTEM",
-         "text": model_system,
-         "note": "Sent with the sentence and the words to classify; the model answers style or named only"},
         {"name": "News brief prompt", "where": "tool_service/news.py build_prompt",
          "text": sample,
          "note": "Shown for a sample edition with no items; each edition adds its date, label and item list"},
@@ -149,9 +143,9 @@ def corpus_digest() -> str | None:
 
 
 async def corpus_run(candidate_yaml: str | None, baseline_said: dict, candidate_said: dict) -> dict:
-    """Run the parser-and-decision layer of the corpus twice in a child
-    process (corpus_check.py): under the music policy in effect, and under
-    the candidate (music.yaml text, or the policy in effect with other
+    """Run the corpus's resolver layer twice in a child process
+    (corpus_check.py): under the music policy in effect, and under the
+    candidate (music.yaml text, or the policy in effect with other
     sentences). {"baseline": {...}, "candidate": {...}, "corpus_digest"}
     or {"error": why}."""
     if not CORPUS_FILE.is_file() or not SNAPSHOT_FILE.is_file():

@@ -10,8 +10,6 @@ import subprocess
 import time
 import uuid
 from contextlib import asynccontextmanager
-from contextvars import ContextVar
-from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import List
@@ -32,9 +30,7 @@ try:
     from . import ai_artists
     from . import ai_guard
     from . import config_loader
-    from . import music_decide
     from . import music_resolve
-    from . import music_shadow
     from . import netguard
     from . import news
     from . import ops
@@ -46,9 +42,7 @@ except ImportError:
     import ai_artists
     import ai_guard
     import config_loader
-    import music_decide
     import music_resolve
-    import music_shadow
     import netguard
     import news
     import ops
@@ -146,9 +140,6 @@ async def lifespan(app: FastAPI):
         logger.warning("weather cache: could not load persisted copy: %s", e)
     if MUSIC_DRY_RUN:
         logger.warning("MUSIC_DRY_RUN is on: music requests resolve but nothing is sent to a player or MA")
-    if music_shadow.ENABLED:
-        logger.warning("MUSIC_SHADOW is on: every /music request also runs the M11 decision and logs "
-                       "a comparison to %s; nothing it decides is played", music_shadow.LOG_PATH)
     task = asyncio.create_task(_weather_refresh_loop())
     # Solar monitoring is optional — only wire it up when a serial is
     # configured (keeps it out of the way in tests / unconfigured installs).
@@ -1348,8 +1339,8 @@ class MusicRequest(BaseModel):
     # with 200, status "undecided" and up to that many ranked candidates
     # (those at or above resolver.candidate_min_score) and the 502's
     # sentence as `not_found`, instead of the 502;
-    # `pick` plays one of them. /music/voice, direct dispatch and the M11
-    # shadow never set them, so they see the behaviour before M43.
+    # `pick` plays one of them. Direct dispatch never sets them, so it sees
+    # the behaviour before M43.
     candidates: int = Field(0, ge=0, le=10)
     pick: MusicPick | None = None
     # Work item M56, set only by the music agent's play_music when its run
@@ -1772,12 +1763,6 @@ def _now_playing_key(state: dict) -> tuple:
     return (state.get("state"), attrs.get("media_content_id"), attrs.get("media_title"))
 
 
-# What the live path sent to Music Assistant for the current /music request
-# (service data and targets of its last play attempt), for the M11 shadow
-# record. Written by _play_verified, read by play_music; nothing else.
-_LIVE_SENT: ContextVar[dict | None] = ContextVar("kronk_live_sent", default=None)
-
-
 def speaker_list(players: list[dict]) -> dict:
     """GET /music/players' answer from _fetch_players' list (work item M56):
     every Music Assistant player's name, room and whether it is a group,
@@ -1821,39 +1806,11 @@ async def music_players():
 async def play_music(req: MusicRequest):
     """The live music path: the orchestrator's play_music. A separate
     `artist` is searched as if the query had said "X by Y" (M43 fix round 1,
-    F2; music_resolve.normalize). /music/voice reads it as before M43."""
-    return await _play_music(req, combine_artist=True)
+    F2; music_resolve.normalize)."""
+    return await _play_music_live(req)
 
 
-async def _play_music(req: MusicRequest, combine_artist: bool):
-    """With MUSIC_SHADOW on (sprint M11), the M11 decision runs on the
-    user's sentence after the live answer exists and only logs a comparison
-    (music_shadow.py); the answer is the same."""
-    # A pick is the second /music call of one utterance (M43): the shadow
-    # already recorded the first, so it records nothing here.
-    if not music_shadow.ENABLED or req.pick is not None:
-        return await _play_music_live(req, combine_artist)
-    sent: dict = {}
-    token = _LIVE_SENT.set(sent)
-    t0 = time.monotonic()
-    try:
-        result = await _play_music_live(req, combine_artist)
-    except HTTPException as e:
-        music_shadow.schedule(req.model_dump(), None, e.detail, sent, (time.monotonic() - t0) * 1000,
-                              _shadow_decide)
-        raise
-    finally:
-        _LIVE_SENT.reset(token)
-    music_shadow.schedule(req.model_dump(), result, None, sent, (time.monotonic() - t0) * 1000, _shadow_decide)
-    return result
-
-
-async def _shadow_decide(sentence: str, origin_device: str | None, origin_area: str | None) -> "Decided":
-    """The only thing shadow mode can call: decide_sentence, model never asked."""
-    return await decide_sentence(sentence, origin_device, origin_area, ask_model=False)
-
-
-async def _play_music_live(req: MusicRequest, combine_artist: bool):
+async def _play_music_live(req: MusicRequest):
     if not HA_TOKEN:
         raise HTTPException(status_code=500, detail="HA_TOKEN not configured")
     if not req.query.strip() and req.pick is None:
@@ -1887,7 +1844,7 @@ async def _play_music_live(req: MusicRequest, combine_artist: bool):
         # A provider hint ("… on YouTube Music", "… from Atlas") is not part
         # of the title — MA searched for it and found nothing — and a pasted
         # YouTube Music link plays by its URI (music_resolve.py).
-        nq = music_resolve.normalize(req.query, req.artist, combine_artist=combine_artist)
+        nq = music_resolve.normalize(req.query, req.artist, combine_artist=True)
         media_type = nq.uri_type or req.media_type
         kind = (req.kind or "").strip().lower()
 
@@ -2050,11 +2007,10 @@ def _named_play_data(media_id: str, media_type: str | None) -> dict:
 
 async def _play_named(client: httpx.AsyncClient, headers: dict, entities: list[str], label: str,
                       service_data: dict, want_shuffle: bool, resolved: "music_resolve.Candidate | None",
-                      station: dict | None, dry_run: bool | None = None) -> dict:
-    """Play one resolved item and verify it started: the tail of /music,
-    shared with POST /music/say (sprint M11). `dry_run` None means
-    MUSIC_DRY_RUN; /music/say passes True when either says dry run."""
-    if MUSIC_DRY_RUN if dry_run is None else dry_run:
+                      station: dict | None) -> dict:
+    """Play one resolved item and verify it started: the tail of /music
+    (a resolved item, a station, or a pick)."""
+    if MUSIC_DRY_RUN:
         return _dry_run_play(label, entities, service_data, want_shuffle, resolved, station)
     # No blind retry without media_type: MA's untyped search always
     # returns *something* — "zzqx florbent nonexistent" played Akon
@@ -2133,55 +2089,6 @@ def _not_found_sentence(nq: "music_resolve.Query", media_type: str | None,
     return detail
 
 
-# ── The voice tier's handoff (MUSIC_TASTE_AGENT_PLAN step 7) ────────────────
-# HA's music blueprint (ha/blueprints/mass_assist_kronk.yaml) calls this via
-# rest_command when its own literal play_media fails, and directly for the
-# loose phrasings it now owns ("play some deep house", "play something",
-# "not that"). Same resolver and taste as /music, the satellite's device id
-# for targeting, and one sentence back for Assist to speak. Always 200: the
-# rest_command response is the blueprint's only channel, so the outcome
-# rides in `ok`.
-_VOICE_ANOTHER = {"else", "different", "something else", "something different", "another", "another one"}
-
-
-def voice_sentence(info: dict) -> str:
-    if info.get("dry_run"):
-        return info["detail"]
-    player = info.get("player") or "the speaker"
-    if pick := info.get("pick"):
-        for_what = f", for {pick['phrase']}," if pick.get("phrase") else ""
-        if pick.get("miss"):
-            return f"Nothing on {pick['miss']} here; playing {pick['label']}{for_what} on {player}."
-        return f"{pick['label']}{for_what} on {player}."
-    if station := info.get("station"):
-        lead = "Made a new Pandora station" if station.get("created") else "Playing your Pandora station"
-        return f"{lead}, {station['name']}, on {player}."
-    res = info.get("resolved") or {}
-    if res.get("media_type") in ("album", "playlist", "artist"):
-        what = " by ".join(x for x in (res.get("name"), res.get("artist")) if x)
-    else:
-        what = " by ".join(x for x in (info.get("title"), info.get("artist")) if x) or "Music"
-    shuffled = "Shuffling " if info.get("shuffle") and res.get("media_type") not in (None, "artist") else ""
-    return f"{shuffled}{what} on {player}."
-
-
-@app.post("/music/voice")
-async def play_music_voice(req: MusicRequest):
-    q = music_resolve.fold(req.query)
-    if q in _VOICE_ANOTHER:
-        req.kind = "another"
-    elif not q:
-        req.query, req.kind = "music", req.kind or "genre"
-    logger.info("voice handoff query=%r media_type=%r artist=%r kind=%r player=%r",
-                telemetry.text(req.query, 120), req.media_type, telemetry.text(req.artist, 120),
-                req.kind, req.player)
-    try:
-        info = await _play_music(req, combine_artist=False)   # the artist as before M43 (F2)
-    except HTTPException as e:
-        return {"ok": False, "say": f"I couldn't play that. {e.detail}"}
-    return {"ok": True, "say": voice_sentence(info), "result": info}
-
-
 def _failure_sentence(failure: str) -> str:
     """HA's / MA's own sentence, spoken as-is ("Playback failed for
     Portishead Radio - no more tracks available"). Prefixed only when the
@@ -2226,8 +2133,6 @@ async def _play_verified(client: httpx.AsyncClient, headers: dict, entities: lis
                          service_data: dict) -> tuple[tuple[str, dict] | None, str | None]:
     """play_media, then poll until a target plays something new.
     Returns ((entity, state) or None, HA's failure message or None)."""
-    if (sent := _LIVE_SENT.get()) is not None:
-        sent.update(service_data=dict(service_data), entities=list(entities))
     with telemetry.span("music.play_verified", **{"music.media_type": service_data.get("media_type"),
                                                   "music.targets": len(entities)}) as sp:
         seen: dict = {}
@@ -2329,8 +2234,8 @@ async def _genre_plan(nq: "music_resolve.Query", forced: bool, area: str | None,
                       readonly: bool = False, said: str | None = None) -> dict | None:
     """The ranked picks for a genre request, or None when the request isn't
     a genre (and wasn't declared one) or nothing fits — the caller then
-    treats it as a named request. `readonly` (the M11 decision order) opens
-    the taste DB read-only and never creates the taste file. `said` (the
+    treats it as a named request. `readonly` opens the taste DB read-only
+    and never creates the taste file (the offline tests read with it). `said` (the
     user's sentence) is read for a named service (taste.named_service).
 
     The span says why the pick is what it is (M46 scope 7, tenet 7): the
@@ -2671,225 +2576,6 @@ async def _resolve_named_inner(nq, media_type, also):
     return winner, best, r.stage, r.n, r.ranked
 
 
-# ── M11: what the decision order may read, and its one model question ──────
-# music_decide.decide() gets a ReadOnlyMusic and nothing else: Music
-# Assistant through ma_read (read commands only), the taste store opened
-# read-only, and one constrained question to the model. No method here
-# calls Home Assistant's services, play_media, a transport command or a
-# rating. POST /music/say plays the decision's outcome; shadow mode
-# (music_shadow.py) only logs it.
-
-_LIBRARY_COMMAND = {"artist": "music/artists/library_items", "album": "music/albums/library_items",
-                    "track": "music/tracks/library_items", "playlist": "music/playlists/library_items",
-                    "radio": "music/radios/library_items"}
-_RESULT_KEY = {"artist": "artists", "album": "albums", "track": "tracks", "playlist": "playlists",
-               "radio": "radio"}
-EXACT_LOOKUP_LIMIT = 25
-
-# The model question (plan M11 step 6). tool_service calls LiteLLM directly,
-# as news.py and taste.py already do (operator decision 2026-08-24): there is
-# no model client in tool_service and the orchestrator has no internal
-# endpoint for it. This bypasses the orchestrator's _llm_lock; see
-# docs/sprint/M11-build.md for why that is safe. Shadow mode never asks.
-MUSIC_MODEL_URL = os.getenv("MUSIC_MODEL_URL", "http://host.docker.internal:8002/v1")
-_MODEL_SYSTEM = ("You classify a music request. Answer whether the words name a style of music "
-                 "(a genre, mood or kind of music) or a named item (an artist, album, song, "
-                 "playlist or station). Reply with JSON only.")
-_MODEL_SCHEMA = {"type": "json_schema", "json_schema": {"name": "reading", "strict": True, "schema": {
-    "type": "object", "properties": {"reading": {"type": "string", "enum": ["style", "named"]}},
-    "required": ["reading"], "additionalProperties": False}}}
-
-
-async def ask_style_or_named(sentence: str, words: str) -> tuple[str | None, dict]:
-    """("style" | "named", {}) or (None, {"error": ...}). Never raises. The
-    model answers one of two words; it never writes play arguments."""
-    m = config_loader.current().music.decision.model
-    body = {"model": m.model, "temperature": 0, "max_tokens": 1500 if m.thinking else 32,
-            "messages": [{"role": "system", "content": _MODEL_SYSTEM},
-                         {"role": "user", "content": f'Request: "{sentence.strip()}". '
-                                                     f'Is "{words}" a style or a named item?'}],
-            "response_format": _MODEL_SCHEMA}
-    if not m.thinking:
-        body["chat_template_kwargs"] = {"enable_thinking": False}
-    with telemetry.span("music.model_question", **{"music.model": m.model,
-                                                   "music.thinking": m.thinking}) as sp:
-        try:
-            async with httpx.AsyncClient(timeout=m.timeout_s) as client:
-                resp = await asyncio.wait_for(client.post(f"{MUSIC_MODEL_URL}/chat/completions", json=body),
-                                              timeout=m.timeout_s)
-            resp.raise_for_status()
-            content = ((resp.json().get("choices") or [{}])[0].get("message") or {}).get("content") or ""
-            answer = json.loads(content).get("reading")
-        except asyncio.TimeoutError:
-            sp.set(**{"music.outcome": "timeout"})
-            return None, {"error": f"no answer within {m.timeout_s}s"}
-        except (httpx.HTTPError, ValueError, AttributeError) as e:
-            sp.set(**{"music.outcome": "error"})
-            return None, {"error": f"{type(e).__name__}: {str(e)[:120]}"}
-        if answer not in ("style", "named"):
-            sp.set(**{"music.outcome": "off_values"})
-            return None, {"error": f"answered outside the two values: {str(answer)[:40]!r}"}
-        sp.set(**{"music.outcome": answer})
-        return answer, {}
-
-
-class ReadOnlyMusic(music_decide.Reads):
-    """The Reads music_decide.decide() gets in production: lookups only."""
-    resolve_kwargs = {"library_scored": _LIBRARY_SCORED, "all_types": RESOLVE_TYPES,
-                      "search_limit": RESOLVE_SEARCH_LIMIT, "artist_limit": RESOLVE_ARTIST_LIMIT}
-
-    def __init__(self, area: str | None = None):
-        self.area = area
-
-    async def library_exact(self, media_type, name, artist=None):
-        try:
-            items = await ma_read(_LIBRARY_COMMAND[media_type], _timeout=RESOLVE_SEARCH_TIMEOUT_S,
-                                  search=name, limit=EXACT_LOOKUP_LIMIT)
-        except MAError as e:
-            logger.info("library lookup %s %r failed: %s", media_type, telemetry.text(name, 120), e)
-            return None
-        if isinstance(items, dict):
-            items = items.get("items")
-        want = music_resolve.fold(name)
-        for it in items if isinstance(items, list) else []:
-            if not isinstance(it, dict) or music_resolve.fold(it.get("name")) != want:
-                continue
-            c = music_resolve.candidates_from_search({_RESULT_KEY[media_type]: [it]})
-            if c and (not artist or any(music_resolve.fold(a) == music_resolve.fold(artist)
-                                        for a in c[0].artists)):
-                return c[0]
-        return None
-
-    async def search_each(self, text, types, limit):
-        return await _search_each(text, types, limit)
-
-    async def library_items(self, media_type):
-        return await _library_items(media_type)
-
-    async def station(self, name):
-        return await _pandora_station(name)
-
-    def genre_known(self, words):
-        phrase = taste.genre_phrase(words)
-        if not phrase:
-            return False
-        con = _taste_con(readonly=True)
-        try:
-            return taste.is_genre(phrase, con, taste.TASTE.load(create=False)) if con \
-                else phrase in taste.BUILTIN_GENRES
-        finally:
-            if con:
-                con.close()
-
-    async def genre_plan(self, words):
-        return await _genre_plan(music_resolve.normalize(words), forced=True, area=self.area, readonly=True)
-
-    async def ask_model(self, sentence, words):
-        return await ask_style_or_named(sentence, words)
-
-
-@dataclass
-class Decided:
-    """A sentence read and decided, nothing played (decide_sentence)."""
-    parsed: "music_resolve.Parsed"
-    outcome: "music_decide.Outcome"
-    trace: dict
-    entities: list[str] | None = None
-    label: str | None = None
-    error: str | None = None          # the target failed: unknown room, speaker unavailable
-
-
-async def decide_sentence(sentence: str, origin_device: str | None = None, origin_area: str | None = None,
-                          *, ask_model: bool = True) -> Decided:
-    """Parse the user's sentence against the real players, pick the target
-    the way /music does (resolve_players), and run the decision order. Reads
-    only: HA's players template and ReadOnlyMusic. Raises HTTPException only
-    when the players cannot be listed."""
-    headers = {"Authorization": f"Bearer {HA_TOKEN}", "Content-Type": "application/json"}
-    async with httpx.AsyncClient(timeout=10) as client:
-        players, origin_key, ha_areas = await _fetch_players(client, headers, origin_device)
-    p = music_resolve.parse_sentence(sentence, players)
-    if not p.music:
-        return Decided(p, music_decide.Outcome("not_music", decided_by="parser", reason=p.reason), {})
-    entities = label = error = None
-    area = None
-    try:
-        targets, label = resolve_players(p.room, origin_area, players, MUSIC_DEFAULT_PLAYER,
-                                         origin_key=origin_key, ha_areas=ha_areas)
-        live = [t for t in targets if t["state"] != "unavailable"]
-        if live:
-            entities, area = [t["entity_id"] for t in live], live[0].get("area")
-        else:
-            error = _unavailable_sentence(targets, label, " — it may be powered off or asleep.")
-    except HTTPException as e:
-        error = e.detail
-    outcome, trace = await music_decide.decide(p, ReadOnlyMusic(area=area), ask_model=ask_model)
-    return Decided(p, outcome, trace, entities, label, error)
-
-
-class MusicSayRequest(BaseModel):
-    sentence: str                    # the user's words, as transcribed
-    origin_device: str | None = None  # HA device id of the satellite that heard it
-    origin_area: str | None = None   # its area
-    dry_run: bool = False            # True forces a dry run; it can never turn MUSIC_DRY_RUN off
-
-
-def _say_not_found(d: Decided) -> str:
-    o = d.outcome
-    if o.kind == "genre":
-        return f"I couldn't find anything to play for {o.name or 'that'}."
-    nq = music_resolve.normalize(o.name or d.parsed.words, o.artist)
-    return _not_found_sentence(nq, o.media_type, o.closest)
-
-
-# POST /music/say (sprint M11): the sentence and the device in, one decision
-# in tool_service, one sentence back. Nothing calls it for a live request in
-# this sprint item (shadow only); HA's thin automation and the orchestrator's
-# direct dispatch move to it at cutover, after Drew reviews the shadow and
-# corpus data. Always 200 with `ok` and `say`, like /music/voice. Not
-# reachable through nginx (tool_service's port is bound to loopback and nginx
-# proxies only /solar/ and /health to it).
-@app.post("/music/say")
-async def music_say(req: MusicSayRequest):
-    if not HA_TOKEN:
-        return {"ok": False, "say": "Home Assistant is not configured (HA_TOKEN)."}
-    if not req.sentence.strip():
-        return {"ok": False, "say": "I didn't hear a music request."}
-    dry = MUSIC_DRY_RUN or req.dry_run
-    try:
-        d = await decide_sentence(req.sentence, req.origin_device, req.origin_area)
-    except HTTPException as e:
-        return {"ok": False, "say": f"I couldn't play that. {e.detail}", "dry_run": dry}
-    o = d.outcome
-    base = {"decision": o.as_dict(), "parsed": d.parsed.as_dict(), "trace": d.trace, "dry_run": dry,
-            "targets": d.entities, "player": d.label}
-    if o.action == "not_music":
-        return {"ok": False, "say": "That doesn't sound like music I can play.", **base}
-    if d.error:
-        return {"ok": False, "say": f"I couldn't play that. {d.error}", **base}
-    if o.action != "play":
-        return {"ok": False, "say": _say_not_found(d), **base}
-    mreq = MusicRequest(query=o.name or d.parsed.words, media_type=o.media_type, artist=o.artist, kind=o.kind,
-                        player=d.parsed.room, shuffle=d.parsed.shuffle, origin_area=req.origin_area,
-                        origin_device=req.origin_device, said=req.sentence)
-    headers = {"Authorization": f"Bearer {HA_TOKEN}", "Content-Type": "application/json"}
-    try:
-        async with httpx.AsyncClient(timeout=10) as client:
-            if o.kind == "genre":
-                info = await _play_genre(client, headers, d.entities, d.label, mreq, o.plan, dry_run=dry)
-            else:
-                info = await _play_named(client, headers, d.entities, d.label,
-                                         _named_play_data(o.uri, o.media_type),
-                                         d.parsed.shuffle, o.candidate, o.station, dry_run=dry)
-    except HTTPException as e:
-        return {"ok": False, "say": f"I couldn't play that. {e.detail}", **base}
-    say = voice_sentence(info)
-    if o.cross_type and not info.get("dry_run"):
-        what = " by ".join(x for x in (o.name, o.artist) if x)
-        say = f"Playing the {o.media_type} {what} on {info.get('player') or 'the speaker'}."
-    return {"ok": True, "say": say, "result": info, "request": mreq.model_dump(exclude_none=True), **base}
-
-
 # ── Household taste: the told half (MUSIC_TASTE_AGENT_PLAN step 3) ───────────
 # One operator-editable file (/data/music_taste.yaml); "we love X" by voice
 # or chat writes the same file. See taste.py.
@@ -3019,9 +2705,8 @@ async def ma_command(command: str, _timeout: float = 20, **args) -> object:
 
 
 # Music Assistant commands that only read (sprint M11). The resolver's search,
-# library listings and station lookup go through ma_read, and so does
-# everything the M11 decision order and its shadow can ask: a command outside
-# this set is refused before anything is sent.
+# library listings, station lookup and the queue read go through ma_read: a
+# command outside this set is refused before anything is sent.
 MA_READ_COMMANDS = frozenset({
     "music/search", "music/item_by_name",
     "music/radios/library_items", "music/playlists/library_items",
@@ -3838,7 +3523,7 @@ async def config_effective():
     allow-list; the model-facing text in code."""
     out = settings_info.effective()
     out["env"] = settings_info.env_table()
-    out["code_text"] = settings_info.code_text(_MODEL_SYSTEM)
+    out["code_text"] = settings_info.code_text()
     out["dry_run"] = MUSIC_DRY_RUN
     return config_loader.config_files.renderable(out, lambda sentence: {"error": sentence})
 
@@ -3863,9 +3548,10 @@ class _CorpusRequest(BaseModel):
 
 @app.post("/config/corpus")
 async def config_corpus(c: _CorpusRequest):
-    """The voice corpus's parser-and-decision layer (offline, in a child
-    process: no network, nothing plays) under the music policy in effect
-    and under a candidate, for /settings (sprint M21 step 2, criterion 12)."""
+    """The voice corpus's resolver layer (offline, in a child process: no
+    network, nothing plays) under the music policy in effect and under a
+    candidate, for /settings (sprint M21 step 2, criterion 12; the resolver
+    layer since M61, corpus_check.py)."""
     if c.candidate_yaml is not None:
         check = settings_info.validate(config_loader.MUSIC_FILE, c.candidate_yaml)
         if not check["ok"]:

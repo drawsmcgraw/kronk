@@ -11,9 +11,9 @@ music.yaml and tuning.yaml are read as the same language.
 
 Files (docs/features/config-directory.md has the full description):
   music.yaml   the playback verify window, the resolver's thresholds, and
-               (sprint M11) the sentence parser's words and the decision
-               order's policy, (sprint M23) the stripped-request guard's
-               switch, (M58-step2) the AI-artist guard's speakers;
+               (sprint M11) the sentence parser's words, (sprint M23) the
+               stripped-request guard's switch, (M58-step2) the AI-artist
+               guard's speakers;
                schema: the Music model below.
 
 Rules:
@@ -165,8 +165,8 @@ def _lower_words(v: list[str]) -> list[str]:
 
 
 class Parser(_Strict):
-    """music_resolve.parse_sentence() (sprint M11): the words that read a
-    sentence. Lowercase, compared after music_resolve.fold()."""
+    """music_resolve.parse_sentence() (sprint M11; the stripped-request
+    guard reads a sentence with it): the words that read a sentence. Lowercase, compared after music_resolve.fold()."""
     # Words that mark a style ("play some jazz", "play italian music"):
     # "some"/"something" as the request's first word, the others as its last.
     style_markers: list[str] = Field(default_factory=lambda: ["some", "something", "music", "songs", "vibes"],
@@ -194,52 +194,6 @@ class Parser(_Strict):
     @classmethod
     def _type_words(cls, v):
         _lower_words(list(v))
-        return v
-
-
-# The decision order's steps (music_decide.py), in their fixed order. The
-# model step is placed among them by Decision.order.
-DECISION_STEPS = ("markers", "genre_list", "named", "cross_type", "other_reading")
-ProviderDomain = Literal["filesystem_local", "ytmusic", "pandora", "spotify", "library"]
-
-
-def _providers() -> list[str]:
-    return ["filesystem_local", "ytmusic"]
-
-
-class ProviderOrder(_Strict):
-    """Which provider wins among strong candidates, per media type (Drew,
-    2026-11-11 and 11-14). A provider the sentence names goes first."""
-    artist: list[ProviderDomain] = Field(default_factory=_providers, max_length=5)
-    album: list[ProviderDomain] = Field(default_factory=_providers, max_length=5)
-    track: list[ProviderDomain] = Field(default_factory=_providers, max_length=5)
-    playlist: list[ProviderDomain] = Field(default_factory=_providers, max_length=5)
-    radio: list[ProviderDomain] = Field(default_factory=lambda: ["pandora"], max_length=5)
-
-
-class ModelStep(_Strict):
-    """The one model question: style or named item."""
-    enabled: bool = True
-    model: str = Field("gemma-4-e4b", min_length=1, max_length=64)
-    thinking: bool = False
-    timeout_s: int | float = Field(4, gt=0, le=30)
-
-
-class Decision(_Strict):
-    """music_decide.decide() (sprint M11): style or named item, and what plays."""
-    order: list[str] = Field(default_factory=lambda: [*DECISION_STEPS[:5], "model"])
-    strong_min_score: float = Field(0.75, **_SCORE)
-    title_min_score: float = Field(0.9, **_SCORE)
-    provider_min_score: float = Field(0.95, ge=0.0, le=1.2)
-    provider_order: ProviderOrder = Field(default_factory=ProviderOrder)
-    model: ModelStep = Field(default_factory=ModelStep)
-
-    @field_validator("order")
-    @classmethod
-    def _order(cls, v):
-        if v.count("model") != 1 or [s for s in v if s != "model"] != list(DECISION_STEPS):
-            raise ValueError(f"must be {', '.join(DECISION_STEPS)} in that order, with model "
-                             "placed once anywhere among them")
         return v
 
 
@@ -285,7 +239,6 @@ class Music(_Strict):
     verify: Verify = Field(default_factory=Verify)
     resolver: Resolver = Field(default_factory=Resolver)
     parser: Parser = Field(default_factory=Parser)
-    decision: Decision = Field(default_factory=Decision)
     stripped_request: StrippedRequest = Field(default_factory=StrippedRequest)
     guard: Guard = Field(default_factory=Guard)
 

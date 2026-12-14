@@ -9,8 +9,8 @@ the day they start passing. Then delete the marker in the same commit.
 The format and the corpus rule are in docs/features/voice-regression-corpus.md.
 Layer two (live, through Home Assistant) is scripts/voice_replay.py.
 
-M11 parser hook: see "M11 parser assertions" at the bottom. The rows already
-carry kind / media_type / name / artist / provider / player / shuffle.
+The resolver layer (work item M61, in place of M11's parser layer) is at the
+bottom: every named play_music row through /music's resolver offline.
 """
 import asyncio
 import json
@@ -48,7 +48,7 @@ PICK_KINDS = {"artist", "station", "playlist"}                       # taste.Pic
 PICK_PROVIDERS = {"ytmusic", "pandora", "filesystem_local", None}  # MA provider domains
 AREAS = {None, "Kitchen", "Office", "Basement Theater"}
 DEVICES = {"Kitchen": "kitchen_pe", "Office": "office_sat1", "Basement Theater": "basement_pe"}
-XFAIL_LAYERS = {"routing", "live", "parser"}
+XFAIL_LAYERS = {"routing", "live", "resolver"}
 # The rules whose match fixes the whole tool call (sprint M7): their rows
 # carry expect.direct = true, and Kronk runs the tool with no model call.
 DIRECT_RULES = {"playback", "now_playing", "rate", "music_another", "mm_update"}
@@ -203,85 +203,77 @@ def test_corpus_direct_call(row):
     assert why is None, f"corpus row {row['id']}: {row['text']!r} {why}"
 
 
-# ── M11 parser assertions (the hook) ─────────────────────────────────────────
+# ── The resolver layer (work item M61) ───────────────────────────────────────
 #
-# Sprint M11 filled the hook M10 left here. Each play_music row runs through
-# the M11 path offline: music_resolve.parse_sentence against the real player
-# names, then music_decide.decide with Music Assistant replayed from the
-# recorded snapshot (tests/music_snapshot.py; MUSIC_DRY_RUN on, HA service
-# calls refused). The model question gets no answer here, so this is the
-# rules' reading: what the M11 path does with the model down, and what its
-# shadow does. PARSE(row) returns the fields below; the call shape changed
-# from M10's PARSE(text, origin_area) because the target is checked against
-# the origin device, not the area.
-#
-# How each field is compared (docs/features/voice-regression-corpus.md):
-#   kind, media_type, shuffle   equal
-#   name, artist                equal after music_resolve.fold (case, accents,
-#                               punctuation, a leading "the"); the artist may
-#                               be one of several credited ("X and Y")
-#   provider                    null: the sentence names none; otherwise the
-#                               provider the sentence named or the one chosen
-#   player                      the speakers it resolves to, compared with
-#                               the ones the row's player names (so "origin"
-#                               and "area:Kitchen" agree for the kitchen PE,
-#                               the only player in Kitchen); unknown:<words>
-#                               expects the target error naming the words
-# Rows with `xfail.parser` run as strict xfails.
-# The comparison lives in tool_service/corpus_check.py since M21 step 2:
-# the /settings page runs it before a music-policy save, and this test runs
-# the same functions.
-try:  # the M11 path; absent before M11
+# Until M61 this was the M11 parser layer (the sentence parser and decision
+# order, retired). Each named play_music row now runs through /music's own
+# code offline (tool_service/corpus_check.py): the music agent's request
+# (the row's item, its type and kind, the sentence the orchestrator hands
+# on as `said`, the origin, the candidate round on), Music Assistant and
+# Home Assistant replayed from the recorded snapshot (tests/music_snapshot.py;
+# MUSIC_DRY_RUN on, HA service calls refused). A row passes when /music
+# would play its expected item ("played"), or offers it among the ranked
+# candidates ("candidate"); a no-such-item row passes when nothing plays
+# ("not_found"). corpus_check.is_expected has the comparison: name equal
+# after music_resolve.fold (or without a subtitle MA's name carries),
+# artist one of the credited, type equal when the row gives one. Where it
+# plays is the live pin's (tests/test_music_live_pin.py), not this layer's.
+# Genre and "another" rows go the genre plan and are not in this layer.
+# Rows with `xfail.resolver` run as strict xfails. The /settings page runs
+# the same functions before a music-policy save.
+try:
     from tests import music_snapshot as _snap
     from tool_service import corpus_check as _cc
     from tool_service import music_resolve as _mr
-    PARSER_FIELDS = _cc.PARSER_FIELDS
     _SNAP = _snap.load()
 except (ImportError, FileNotFoundError):  # pragma: no cover
     _snap = None
 
 
-def PARSE(row, tmp_path):
-    """The M11 path's reading of a corpus row, offline. A lead-in row is read
-    as the orchestrator hands it on: origin.said is the request without "ask
-    Kronk to" (sprint M19), so that is the sentence the M11 path gets."""
+def RESOLVE(row, tmp_path):
+    """The resolver layer's verdict on a corpus row, offline, and the reads
+    the snapshot did not hold. A lead-in row is read as the orchestrator
+    hands it on: origin.said is the request without "ask Kronk to" (sprint
+    M19)."""
     said = routing.lead_in_request(row["text"]) or row["text"]
-    with _snap.offline_env(_SNAP, tmp_path):
-        d = asyncio.run(_snap.decide_row({**row, "text": said}, _SNAP, model_answer=None))
-    return _cc.reading(d)
+    with _snap.offline_env(_SNAP, tmp_path) as replay:
+        got = asyncio.run(_snap.resolve_row(row, _SNAP, said))
+    return got, replay.missing
 
 
-def parser_diff(row, got):
-    return _cc.parser_diff(row, got, _SNAP)
-
-
-def _parser_params():
+def _resolver_params():
     for r in ROWS:
-        if r["expect"]["tool"] != "play_music":
+        if not _cc.in_layer(r):
             continue
-        reason = r.get("xfail", {}).get("parser")
+        reason = r.get("xfail", {}).get("resolver")
         marks = [pytest.mark.xfail(strict=True, reason=f"[{r['id']}] {reason}")] if reason else []
         yield pytest.param(r, id=r["id"], marks=marks)
 
 
 if _snap is not None:
     @pytest.mark.usefixtures("no_network")
-    @pytest.mark.parametrize("row", list(_parser_params()))
-    def test_corpus_parser(row, tmp_path):
-        got = PARSE(row, tmp_path)
-        diff = parser_diff(row, got)
-        assert not diff, (f"corpus row {row['id']}: {row['text']!r} read wrong (want, got): {diff}; "
-                          f"decided_by {got['decided_by']}")
+    @pytest.mark.parametrize("row", list(_resolver_params()))
+    def test_corpus_resolver(row, tmp_path):
+        got, missing = RESOLVE(row, tmp_path)
+        assert not missing, f"corpus row {row['id']}: reads not in the snapshot: {missing}"
+        assert got["ok"], f"corpus row {row['id']}: {row['text']!r}: {got['outcome']} ({got['why']})"
 
     @pytest.mark.parametrize("row", [r for r in ROWS if "non-music" in r["tags"]], ids=lambda r: r["id"])
     def test_corpus_parser_says_not_music(row):
+        """music_resolve.parse_sentence, which /music's stripped-request guard
+        still reads a sentence with."""
         p = _mr.parse_sentence(row["text"], _SNAP["players"])
         assert p.music is False, f"corpus row {row['id']}: {row['text']!r} parsed as music"
+
+    def test_resolver_xfails_only_on_rows_in_the_layer():
+        stray = [r["id"] for r in ROWS if "resolver" in r.get("xfail", {}) and not _cc.in_layer(r)]
+        assert not stray, stray
 
 
 def test_parser_rows_carry_the_m11_fields():
     """Every play_music row states at least the kind and the name (or says it
-    is unknown), so M11 has something to assert from day one."""
+    is unknown), and the player: the resolver layer and the live pin read
+    them."""
     rows = [r for r in ROWS if r["expect"]["tool"] == "play_music"]
     assert rows
     for r in rows:

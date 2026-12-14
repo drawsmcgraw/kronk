@@ -116,7 +116,7 @@ def test_readonly_sections(live):
     talkie = next(r for r in ro["routing"] if r["name"] == "talkie_explicit")
     assert talkie["patterns"][0]["source"] == routing._TALKIE_PHRASES.pattern
     env_names = {e["name"] for e in ro["env"]["orchestrator"]} | {e["name"] for e in ro["env"]["tool_service"]}
-    for name in ("VOICE_STREAM", "MODEL_LOCK", "MUSIC_SHADOW", "MUSIC_DRY_RUN", "ERROR_STYLE",
+    for name in ("VOICE_STREAM", "MODEL_LOCK", "MUSIC_DRY_RUN", "ERROR_STYLE",
                  "TELEMETRY_RECORD_TEXT", "COORDINATOR_MODEL", "DEVOPS_AGENT_MODEL", "TALKIE_MODEL"):
         assert name in env_names, name
     assert all(e["change"]["production"] and e["change"]["dev"] for e in ro["env"]["orchestrator"])
@@ -125,7 +125,8 @@ def test_readonly_sections(live):
     assert "devops" not in tools["web_search"]["offered_to"]
     assert "ask_home" in tools and "escalate" in tools
     texts = [c["name"] for c in ro["code_text"]["orchestrator"]] + [c["name"] for c in ro["code_text"]["tool_service"]]
-    assert "Budget exhausted" in texts and "Music model question (system message)" in texts
+    assert "Budget exhausted" in texts and "News brief prompt" in texts
+    assert "Music model question (system message)" not in texts      # M61: the M11 question retired
     assert ro["models"]["props_error"]          # no exporter file in the test
     assert {g["name"] for g in ro["guards"]} >= {"Magic mirror update", "Devops tools", "fetch_url address block",
                                                 "Read-only exec classifier", "Music dry run"}

@@ -109,9 +109,11 @@ LLM stages are named by agent, so a bench after M43 shows
 `llm_music_round_1` where one before shows `llm_home_round_1`; no tool
 joins the two benches by row (join the JSON files on `id`).
 
-The M11 shadow writes one record per utterance: a music-agent turn that
-returns candidates and then picks makes two `/music` calls, and the pick
-(`MusicRequest.pick`) is not shadowed.
+The M11 shadow (retired in M61) wrote one record per utterance: a
+music-agent turn that returns candidates and then picks makes two `/music`
+calls, and the pick (`MusicRequest.pick`) was not shadowed. Its spans
+(`music.decide`, `music.shadow`) stay excluded from the stages, for traces
+recorded before the M61 deploy.
 
 A music run is a voice run in tier `blueprint` or `blueprint_then_kronk`,
 or a `kronk` run whose joined trace has `tool.play_music`. Playback control

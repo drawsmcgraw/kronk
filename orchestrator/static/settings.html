@@ -241,7 +241,7 @@ async function openEditor(name, preset) {
     'on that request (llama.cpp\'s cached prefix is invalidated), so that one request is slower. ' +
     (DATA.instance === 'production' && DATA.dev_url ? 'Apply to dev first tries it on the dev pair (Hey Jarvis) without touching production.' : '')));
   if (name === 'music.yaml' || name === 'lead_in.yaml') kids.push(el('div', { class: 'msg note' },
-    'A save of this file first runs the voice corpus (routing, parser and decision, offline: no network, nothing plays) ' +
+    'A save of this file first runs the voice corpus (routing and the music resolver, offline: no network, nothing plays) ' +
     'against your text and shows rows whose outcome changes. A row that newly fails blocks the save unless you override it.'));
   kids.push(ta, buttons, out);
   document.getElementById('editor-slot').replaceChildren(el('div', { class: 'card', style: 'display:flex;flex-direction:column;gap:8px' }, kids));

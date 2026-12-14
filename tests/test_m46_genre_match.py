@@ -388,8 +388,6 @@ def test_a_played_miss_is_said(m46_env):
         r = _post(query="jazz", kind="genre", said="play some jazz on Spotify")
     info = r.json()
     assert info["pick"]["miss"] == "Spotify" and info["pick"]["label"] == "De-Phazz"
-    assert ts.voice_sentence(info) == ("Nothing on Spotify here; playing De-Phazz, for jazz, on the Kitchen "
-                                       "speaker.")
 
 
 @pytest.mark.asyncio
@@ -518,7 +516,6 @@ def test_a_service_with_results_that_match_nothing_is_not_a_miss(m46_env):
     with patch.object(ts, "MUSIC_DRY_RUN", False):
         info = _post(query="jazz", kind="genre", said="play some jazz on YouTube Music").json()
     assert "miss" not in info["pick"]
-    assert ts.voice_sentence(info) == "De-Phazz, for jazz, on the Kitchen speaker."
 
 
 def test_the_span_miss_is_the_replys_miss(m46_env, ts_traced, monkeypatch):

@@ -198,7 +198,7 @@ listens to, and Kronk learns from what happens to its picks.
    `resolver.hint_min_score`; nothing plays or is recorded. Through the
    orchestrator it is spoken as tool_service wrote it, without "I
    couldn't play that." (`agents.STRIPPED_REFUSAL`). No sentence
-   (`/music/voice`, a shim turn with no words of its own) or no request
+   (a shim turn with no words of its own) or no request
    verb (play, put on, throw on, listen to, shuffle, queue up, spin) keeps
    today's pick. Fix round 1 turned the test round: a list of filler words
    ("play some music, thank you", "… tonight", "… buddy") cannot be
@@ -406,10 +406,10 @@ until then: `voice-music-control.md`, "The hand-off to Kronk"). Radio misses sta
 - **Testing pollutes taste.** Every live genre test records picks and
   feedback. Clear them after (`DELETE FROM picks; DELETE FROM feedback;`
   in `data/music_taste.db`).
-- **tool_service is published on `127.0.0.1:8003`** for a future HA
-  `rest_command` (`ha/rest_command.yaml`, endpoint `/music/voice`). Not in
-  use: loading `rest_command` the first time needs an HA restart. It would
-  carry the device id and skip the LLM hop (~4–5 s faster on voice).
+- **tool_service is published on `127.0.0.1:8003`**, once for an HA
+  `rest_command` (`ha/rest_command.yaml`, endpoint `/music/voice`) that
+  nothing called; `/music/voice` retired in M61 and the HA entry is dead
+  config (`voice-music-control.md`, "The M11 decision path: retired").
 
 ## Blog hooks
 

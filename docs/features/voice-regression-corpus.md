@@ -9,7 +9,7 @@ check it:
 
 | Layer | What | Runs | Cost |
 |---|---|---|---|
-| 1, offline | `tests/test_voice_corpus.py`: every row through `routing._classify_inner` | every `./scripts/run_tests.sh` | under 0.2 s, no network |
+| 1, offline | `tests/test_voice_corpus.py`: every row through `routing._classify_inner`; every named play row through `/music`'s resolver on the recorded snapshot (M61) | every `./scripts/run_tests.sh` | a few seconds, no network |
 | 2, live | `scripts/voice_replay.py`: every row through HA's `assist_pipeline/run` on the `kronk-dev` pipeline | by hand, before and after voice or music changes | about 5 minutes, silent |
 
 Every music fix so far was verified by hand. The corpus makes the next one
@@ -57,14 +57,14 @@ rule needs the same failure captured several times (Drew's stopping rule,
 | `expect.route`, `expect.rule` | Where `routing._classify_inner` should send the text if it reaches Kronk (spoken or typed). One of the 17 rules (`lead_in` since M19, `messy` since M14); the rule must belong to the route (`music`, `music_url` and `music_another` route to the `music` agent since M43). Lead-in rows (tag `lead-in`) expect `direct/lead_in` and the tool the model should end up calling. |
 | `expect.tool` | The Kronk tool that should end up running: `play_music`, `control_music`, `now_playing`, `rate_music`, `news_brief`, `update_magicmirror`, `get_weather`, or `null` when no existing tool can do it (then the live replay checks that no music tool claims it). |
 | `history` | Optional (M36): the earlier turns of a follow-up, `[{"role": "user", "content": …}, {"role": "assistant", "content": …}, …]`, whole exchanges, oldest first. Layer one and routing ignore it. A row with a history must carry `needs-context` (the HA replay cannot hand HA a history and skips it); `--history` posts it. |
-| `expect.mention`, `expect.not_tools` | Read by `--history` only. `mention`: a word the tool call must carry (in tool_service's music request line or the tool route it served); without it `expect.name` is used. `not_tools`: tools that must not be called. A follow-up whose sentence names nothing keeps `expect.name: null`, so the single-sentence pins (the live `/music` pin, the parser) skip it. |
+| `expect.mention`, `expect.not_tools` | Read by `--history` only. `mention`: a word the tool call must carry (in tool_service's music request line or the tool route it served); without it `expect.name` is used. `not_tools`: tools that must not be called. A follow-up whose sentence names nothing keeps `expect.name: null`, so the single-sentence pins (the live `/music` pin, the resolver layer) skip it. |
 | `expect.action`, `expect.thumb` | `control_music` action (`pause`, `resume`, `next`, `volume_up`, …; "stop" is sent as `pause` since sprint M7) and `rate_music` thumb. |
 | `expect.direct` | `true` exactly on rows whose rule is `playback`, `now_playing`, `rate`, `music_another` or `mm_update`: Kronk runs the tool itself with no model call (`docs/features/direct-dispatch.md`). Absent on every other row; the schema test enforces both. |
-| `expect.kind`, `media_type`, `name`, `artist`, `provider`, `shuffle` | What `play_music` should be asked for: `kind` `named`/`genre`; `media_type` one of the tool's types or `null` for a style; `provider` `pandora` / `youtube_music` / `nas` only when the sentence implies one. These are what M11's parser asserts. |
+| `expect.kind`, `media_type`, `name`, `artist`, `provider`, `shuffle` | What `play_music` should be asked for: `kind` `named`/`genre`; `media_type` one of the tool's types or `null` for a style; `provider` `pandora` / `youtube_music` / `nas` only when the sentence implies one. The resolver layer and the live pin build the music agent's request from them (M11's parser asserted them until M61). |
 | `expect.player` | `origin` (the speaker that heard it), `area:<Area>`, `entity:media_player.<id>`, or `unknown:<words>` for a name no player has. |
 | `source` | The incident doc, bench file or plan section the row came from. Paths are checked to exist. |
 | `tags` | Free-form; `--tag` selects on them. Three tags change the replay: `needs-context` and `url` rows are skipped on the HA path, and `mirror` rows are skipped against production. |
-| `xfail` | Per layer: `routing`, `live`, `parser`. Each value is the reason. |
+| `xfail` | Per layer: `routing`, `live`, `resolver` (`parser` until M61). Each value is the reason. |
 | `note`, `ref` | Free text; the original trace id, first-seen date and count where known. |
 
 What "expected" means, decided once so rows stay consistent:
@@ -96,30 +96,43 @@ What "expected" means, decided once so rows stay consistent:
   and `kind`; every other row gets none. A row that expects the direct path
   and carries `xfail.routing` is a strict xfail here too.
 
-**M11 parser layer** (sprint M11). The bottom of `tests/test_voice_corpus.py`
-runs every `play_music` row through the M11 path offline:
-`music_resolve.parse_sentence` against the real player names, then
-`music_decide.decide`, with Music Assistant replayed from the recorded
-snapshot `tests/fixtures/music_snapshot.json` (`tests/music_snapshot.py`;
-re-record with `scripts/music_snapshot_record.py`, reads only, merging).
-The model question gets no answer, so this is the rules' reading. A
-lead-in row is read without "ask Kronk to", as origin.said carries it.
-Rows tagged `non-music` must parse as not music. Fields compared:
+**Resolver layer** (work item M61; until then the M11 parser layer, which
+retired with the M11 decision path). The bottom of
+`tests/test_voice_corpus.py` (`test_corpus_resolver`) runs every named
+`play_music` row (kind `named`, a name) through `/music`'s own code offline
+(`tool_service/corpus_check.py`), with Music Assistant and HA replayed from
+the recorded snapshot `tests/fixtures/music_snapshot.json`
+(`tests/music_snapshot.py`; re-record with `scripts/music_snapshot_record.py
+--path resolver`, reads only, merging), dry run on, every HA service call
+refused. The request is the music agent's: the row's name (and " by
+<artist>") as the query, its `media_type` and `kind`, the sentence as
+`said` (a lead-in row without "ask Kronk to", as origin.said carries it),
+the origin, and the candidate round on (`candidates` 5, the orchestrator's
+`MAX_CANDIDATES`). The row's player is left out: where it plays is the live
+pin's question (`tests/test_music_live_pin.py`), not this layer's. A row
+passes when:
 
-- `kind`, `media_type`, `shuffle` equal;
-- `name`, `artist` equal after `music_resolve.fold` (case, accents,
-  punctuation, a leading "the"); the artist may be one of several credited;
-- `provider`: `null` means the sentence names none; a value must be the
-  provider the sentence named or the one the path chose;
-- `player`: the speakers the target resolves to, compared with the ones the
-  row names (`origin` and `area:Kitchen` agree for the kitchen PE, the only
-  player in Kitchen); `unknown:<words>` expects the target error.
+- **played**: `/music` would play the row's item: name equal after
+  `music_resolve.fold`, or equal once a subtitle MA's name carries is
+  dropped ("Mambo No. 5 (a Little Bit of...)", "Hôtel Costes 3 - Etage 3");
+  the row's artist one of the credited; the type the row's when it gives
+  one;
+- **candidate**: `/music` answers undecided and the row's item is among the
+  ranked candidates it offers;
+- **not_found**: a row tagged `no-such-item` gets nothing played (a
+  not-found, or candidates the model can refuse).
 
-`xfail.parser` rows are strict xfails with their reasons (30 at M11: no
-request verb at the start, composite or follow-up requests, links, and a
-few ties and policy cases; `../sprint/M11-build.md` lists them). The live
-`/music` path is pinned separately for the same rows
-(`tests/test_music_live_pin.py`, `tests/fixtures/music_live_pin.json`).
+A read the snapshot does not hold fails the row (the verdict would rest on
+MA looking unreachable). Genre and `another` rows go the genre plan, not
+the resolver, and are not in this layer. `xfail.resolver` rows are strict
+xfails with their reasons. At M61 step 1, on the shipped thresholds: 92
+rows, 87 played, 0 candidate, 2 not found as meant, 3 xfail (two
+"Orbital" stations asked of YouTube Music, which has none: the household's
+Pandora "Orbital Radio" plays; "Woodstock Radio", where the household's
+"Sounds of Woodstock Radio" plays as a fuzzy match). Rows tagged
+`non-music` must still parse as not music (`parse_sentence`, which `/music`'s
+stripped-request guard reads with). The `/settings` page runs the same
+layer before a `music.yaml` save (`config-directory.md`).
 
 ## Layer two: live replay
 
@@ -128,7 +141,6 @@ python3 scripts/voice_replay.py --label <name>          # full corpus on kronk-d
 python3 scripts/voice_replay.py --tag playback          # a subset by tag
 python3 scripts/voice_replay.py --id plan-stop-bang     # one row (repeatable)
 python3 scripts/voice_replay.py --check-only            # read-only checks; runs nothing
-tests/.venv/bin/python scripts/voice_replay.py --answers --label <name>   # M11 answer check
 python3 scripts/voice_replay.py --history --repeat 5 --label <name>      # M36 follow-ups, dev shims
 ```
 
@@ -153,19 +165,9 @@ the tools called and the count of such claims. `--corpus FILE` reads
 scratch rows in the same format for a one-off check (criterion 3's "play
 Abbey Road" after the Pulse exchange was run that way).
 
-**Answer check (`--answers`, sprint M11).** No HA run: each `play_music`
-row and each `non-music` row is sent to the dev tool_service directly, as
-`POST /music/say` (the sentence, the row's satellite, `dry_run` forced on)
-and as `POST /music` with stand-in model arguments built from the row's
-expectation (today's live path). It checks the new path against the row
-(the layer-one comparisons) and against the live path (same URI, or the
-same type and name, or the same style; same speakers). Most "play …"
-sentences are taken by the blueprint locally and must never be sent
-through HA; this mode reaches the endpoints with the sentence instead. Dev
-only (port 8103) with dry run on; statuses use `xfail.parser`. The stand-in
-arguments are what a perfect model would pass, so "the live path plays it"
-there means "the model path can"; the shadow log
-(`voice-music-control.md`, "Shadow mode") compares against the real model.
+**Answer check (`--answers`, sprint M11): retired in M61** with the M11
+path it checked (`POST /music/say`); the resolver layer above checks
+`/music` offline.
 
 Result: `docs/bench/voice_replay_<UTC time>_<label>.json` (or `--out`). Per
 row: status (`pass`, `fail`, `xfail`, `xpass`, `skip`), the checks with
@@ -254,7 +256,7 @@ while the kitchen plays, fails.
   playing or buffering (a TV or a battery speaker leaving the network is
   not something the replay can cause; M53): the replay prints one line per
   change set aside and lists them in `players.set_aside`. The same rule
-  applies to `--history` and `--answers`.
+  applies to `--history`.
 - **Run ids.** Each executed row records `pipeline_run_ids`: every run on
   the target pipeline at or after its `run-start` that no earlier row
   claimed (rows a fraction of a second apart share a second, and some rows

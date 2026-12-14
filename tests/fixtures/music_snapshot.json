@@ -1,10 +1,10 @@
 {
 "meta": {
-"recorded": "2026-12-13T15:48:41Z",
+"recorded": "2026-12-14T11:57:05Z",
 "rows": 4,
 "paths": [
 "live",
-"new"
+"resolver"
 ]
 },
 "players": [
@@ -2984,6 +2984,18 @@
 ]
 },
 "[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"Groove Armada Radio\"}]": {
+"uri": "library://radio/302",
+"name": "Groove Armada Radio",
+"media_type": "radio",
+"provider": "library",
+"item_id": "302",
+"provider_mappings": [
+{
+"provider_domain": "pandora"
+}
+]
+},
+"[\"music/item_by_name\", {\"media_type\": \"radio\", \"name\": \"Groove Armada\"}]": {
 "uri": "library://radio/302",
 "name": "Groove Armada Radio",
 "media_type": "radio",

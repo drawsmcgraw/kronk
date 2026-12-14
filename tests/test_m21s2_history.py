@@ -152,5 +152,5 @@ def test_a_music_revert_runs_the_corpus_check(live, session):
     c1 = save(session, "music.yaml", "timeout_s: 8", "timeout_s: 9")
     r = revert(session, "music.yaml", c1)
     assert r.status_code == 200, r.text
-    assert r.json()["corpus"]["parser_rows"] > 50
+    assert r.json()["corpus"]["resolver_rows"] > 50
     assert ts_config.latest().music.verify.timeout_s == 8

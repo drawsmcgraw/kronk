@@ -158,14 +158,13 @@ def test_question_marks_in_prose_are_left_alone():
 
 def test_tool_service_music_request_log_has_no_query_when_off(monkeypatch, caplog):
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tool_service"))
-    from tool_service import music_shadow
-    monkeypatch.setattr(music_shadow.telemetry, "RECORD_TEXT", False)
+    import tool_service.main as ts_main
+    monkeypatch.setattr(ts_main.telemetry, "RECORD_TEXT", False)
     caplog.set_level(logging.INFO)
-    music_shadow.logger.warning("music shadow failed for %r: %s",
-                                music_shadow.telemetry.text("zqxw florbent radio", 120), "x")
+    ts_main.logger.info("music request query=%r", ts_main.telemetry.text("zqxw florbent radio", 120))
     assert "zqxw" not in caplog.text
-    monkeypatch.setattr(music_shadow.telemetry, "RECORD_TEXT", True)
-    assert music_shadow.telemetry.text("zqxw florbent radio", 120) == "zqxw florbent radio"
+    monkeypatch.setattr(ts_main.telemetry, "RECORD_TEXT", True)
+    assert ts_main.telemetry.text("zqxw florbent radio", 120) == "zqxw florbent radio"
 
 
 # ── voice_tracer: voice.run, off and on ─────────────────────────────────────

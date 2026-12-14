@@ -27,12 +27,12 @@ from pathlib import Path
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "music_snapshot.json"
 
-# Moved to tool_service/corpus_check.py in sprint M21 step 2, so the
-# /settings page's corpus check runs the same code as the test suite; the
-# names stay importable from here.
+# Moved to tool_service/corpus_check.py in sprint M21 step 2 (live_args and
+# spoken_player in M61), so the /settings page's corpus check runs the same
+# code as the test suite; the names stay importable from here.
 from tool_service.corpus_check import (  # noqa: E402,F401
-    DEFAULT_PLAYER, DEVICE_IDS, ORIGIN_KEYS, READ_COMMANDS, Replay, ScriptedModel, WriteRefused, _FirstPick,
-    decide_row, key, offline_env, origin_of, players_answer, seed_taste,
+    DEFAULT_PLAYER, DEVICE_IDS, ORIGIN_KEYS, READ_COMMANDS, Replay, WriteRefused, _FirstPick,
+    key, live_args, offline_env, origin_of, players_answer, resolve_row, seed_taste, spoken_player,
 )
 
 
@@ -60,45 +60,6 @@ def trim(result):
 
 def load() -> dict:
     return json.loads(FIXTURE.read_text())
-
-
-def spoken_player(row: dict, snap: dict) -> str | None:
-    """The speaker or room a model would pass as play_music's `player`, from
-    the row's expected target."""
-    p = row["expect"].get("player") or "origin"
-    if p == "origin":
-        return None
-    kind, _, val = p.partition(":")
-    if kind == "area":
-        return val.lower()
-    if kind == "entity":
-        return next((x["name"] for x in snap["players"] if x["entity_id"] == val), val)
-    return val
-
-
-def live_args(row: dict, snap: dict) -> dict | None:
-    """A deterministic stand-in for the model's play_music arguments, built
-    from the row's expectations, plus what the orchestrator adds (said,
-    origin). None when the row names nothing to play."""
-    e = row["expect"]
-    if e.get("tool") != "play_music" or not e.get("name"):
-        return None
-    query = e["name"] + (f" by {e['artist']}" if e.get("artist") else "")
-    body = {"query": query, "said": row["text"]}
-    if e.get("media_type"):
-        body["media_type"] = e["media_type"]
-    if e.get("kind") in ("named", "genre", "another"):
-        body["kind"] = e["kind"]
-    if e.get("shuffle"):
-        body["shuffle"] = True
-    if (p := spoken_player(row, snap)):
-        body["player"] = p
-    area, device = origin_of(row)
-    if area:
-        body["origin_area"] = area
-    if device:
-        body["origin_device"] = device
-    return body
 
 
 def corpus_rows() -> list[dict]:

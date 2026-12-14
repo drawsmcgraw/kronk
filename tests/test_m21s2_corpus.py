@@ -2,8 +2,9 @@
 music-policy or lead-in save, "apply to dev first" and "bring over from
 dev", and the prompt note.
 
-The parser-and-decision layer runs in a child process of tool_service, as
-in the service; the child blocks every socket. Everything else is
+The resolver layer (the parser-and-decision layer until M61) runs in a
+child process of tool_service, as in the service; the child blocks every
+socket. Everything else is
 in-process (httpx ASGI and mock transports). No sockets in this process."""
 import asyncio
 import inspect
@@ -107,10 +108,10 @@ def test_a_lead_in_edit_that_breaks_rows_is_blocked_then_saved_with_overrides(li
     routing_rows = {c["id"] for c in b["corpus"]["newly_failing"] if c["layer"] == "routing"}
     # Every lead-in row that routes by the lead-in today newly fails its routing...
     assert routing_rows == set(_lead_in_rows()) and routing_rows
-    # ...and the music rows among them also read differently (the lead-in is no longer cut off).
-    parser_rows = {c["id"] for c in b["corpus"]["newly_failing"] if c["layer"] == "parser and decision"}
-    assert parser_rows <= routing_rows
-    assert set(blocking) == routing_rows | parser_rows
+    # ...and any music row among them that resolves differently (the lead-in is no longer cut off).
+    resolver_rows = {c["id"] for c in b["corpus"]["newly_failing"] if c["layer"] == "resolver"}
+    assert resolver_rows <= routing_rows
+    assert set(blocking) == routing_rows | resolver_rows
     assert b["corpus"]["corpus_digest"] == settings_corpus.digest()
     assert head(live) == before and "- Kronk" in (live / "lead_in.yaml").read_text()
     assert config_loader.latest().lead_in.names == ["Kronk"]
@@ -130,20 +131,29 @@ def test_a_lead_in_edit_that_breaks_rows_is_blocked_then_saved_with_overrides(li
 
 
 def test_a_music_policy_edit_that_breaks_rows_is_blocked(live, session):
+    """Work item M61: the resolver layer. With nothing below 1.0 played or
+    offered, the two rows whose item MA names with a subtitle (scored under
+    1.0) newly fail: /music answers not found."""
     f = opened("music.yaml")
-    old = "  radio: [pandora]"
-    assert old in f["text"], "music.yaml layout changed; update this test"
-    text = f["text"].replace(old, "  radio: [ytmusic]")
+    text = f["text"]
+    for old, new in (("play_min_score: 0.75", "play_min_score: 1.0"),
+                     ("candidate_min_score: 0.70", "candidate_min_score: 1.0")):
+        assert old in text, "music.yaml layout changed; update this test"
+        text = text.replace(old, new, 1)
     r = call("POST", "/api/settings/check", session, body={"name": "music.yaml", "text": text})
     assert r.status_code == 200, r.text
     c = r.json()["corpus"]
-    assert c["parser_rows"] > 50 and c["newly_failing"]
-    assert all(x["layer"] == "parser and decision" for x in c["newly_failing"])
-    assert any("provider" in x["why"] for x in c["newly_failing"])
+    assert c["resolver_rows"] > 50
+    assert {x["id"] for x in c["newly_failing"]} == {"inc-1017-pay-the-album-hotel-costes-3",
+                                                     "m14-lookalike-mambo-no-5"}
+    assert all(x["layer"] == "resolver" for x in c["newly_failing"])
+    mambo = next(x for x in c["newly_failing"] if x["id"] == "m14-lookalike-mambo-no-5")
+    assert mambo["before"].startswith("played: plays track 'Mambo No. 5 (a Little Bit of...)'")
+    assert mambo["after"].startswith("fail: 502: I couldn't find a track called Mambo No. 5")
     before = head(live)
     r = call("POST", "/api/settings/save", session, body={"name": "music.yaml", "text": text, "base": f["blob"]})
     assert r.status_code == 409 and r.json()["blocking"]
-    assert head(live) == before and ts_config.latest().music.decision.provider_order.radio == ["pandora"]
+    assert head(live) == before and ts_config.latest().music.resolver.play_min_score == 0.75
 
 
 def test_a_harmless_music_edit_changes_no_row_and_saves(live, session):
@@ -151,7 +161,7 @@ def test_a_harmless_music_edit_changes_no_row_and_saves(live, session):
     text = f["text"].replace("timeout_s: 8", "timeout_s: 9", 1)
     r = call("POST", "/api/settings/save", session, body={"name": "music.yaml", "text": text, "base": f["blob"]})
     assert r.status_code == 200, r.text
-    assert r.json()["corpus"]["changed"] == [] and r.json()["corpus"]["parser_rows"] > 50
+    assert r.json()["corpus"]["changed"] == [] and r.json()["corpus"]["resolver_rows"] > 50
 
 
 def test_other_files_run_no_corpus_check(live):
@@ -162,9 +172,11 @@ def test_other_files_run_no_corpus_check(live):
 def test_the_check_and_the_suite_share_the_code():
     from tests import music_snapshot
     import tests.test_voice_corpus as tvc
-    for name in ("offline_env", "decide_row", "Replay", "origin_of", "key", "READ_COMMANDS", "DEVICE_IDS"):
+    for name in ("offline_env", "resolve_row", "live_args", "Replay", "origin_of", "key", "READ_COMMANDS",
+                 "DEVICE_IDS"):
         assert getattr(music_snapshot, name) is getattr(corpus_check, name), name
-    assert "_cc.parser_diff" in inspect.getsource(tvc.parser_diff)
+    assert "_snap.resolve_row" in inspect.getsource(tvc.RESOLVE)
+    assert "_cc.in_layer" in inspect.getsource(tvc._resolver_params)
     assert "corpus_routing.routing_diff" in inspect.getsource(tvc.test_corpus_routing)
     assert "corpus_routing.direct_diff" in inspect.getsource(tvc.test_corpus_direct_call)
 

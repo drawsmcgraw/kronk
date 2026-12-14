@@ -106,14 +106,6 @@ def test_on_genre_pick_is_chosen_but_not_played_or_recorded(genre_env, dry):
     assert genre_env.watched == [] and ts._LAST_PICKS == {}
 
 
-def test_on_voice_handoff_speaks_the_dry_run_sentence(music_env, dry):
-    r = _post("/music/voice", query="Portishead", media_type="artist")
-    assert r.status_code == 200
-    assert r.json()["ok"] is True
-    assert r.json()["say"].startswith("Dry run: would play the artist Portishead")
-    assert music_env.calls == []
-
-
 def test_on_health_reports_it(dry):
     assert TestClient(ts.app).get("/health").json()["music_dry_run"] is True
 

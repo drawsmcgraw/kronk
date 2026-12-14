@@ -168,8 +168,8 @@ def normalize(query: str, artist: str | None = None, *, combine_artist: bool = F
     combine_artist (work item M43, fix round 1, F2): a separate `artist` is
     read as if the query had said "X by Y", so the combined text and the
     bare title are both searched and scored, as they are when the artist
-    comes in the query. Without it (the blueprint's /music/voice) the query
-    is the name and the artist only re-ranks, as before M43: "Destiny
+    comes in the query. Without it (the default; /music/voice did so until
+    M61 retired it) the query is the name and the artist only re-ranks, as before M43: "Destiny
     Waving" searched alone with artist "Ulrich Schnauss" let a stranger's
     "DESTINY WAVE" win (docs/sprint/M43-e2e.md, F2). An artist the query
     already names (as whole words, folded) is not appended: "Pink Floyd" +
@@ -368,10 +368,8 @@ def rank(cands: list[Candidate], q: Query, media_type: str | None = None,
 
 
 # ── resolving a named request (search, score, choose) ───────────────────────
-# The body of main._resolve_named since sprint M11, so the live /music path
-# and the M11 decision order share it. The I/O is passed in: main hands over
-# its Music Assistant search and library listing. With no `types` and no
-# `provider_order` it does exactly what /music did before (pinned:
+# The body of main._resolve_named since sprint M11. The I/O is passed in:
+# main hands over its Music Assistant search and library listing (pinned:
 # tests/test_music_live_pin.py).
 
 @dataclass
@@ -384,42 +382,12 @@ class Resolution:
     searched: bool = True             # False: Music Assistant could not be searched
 
 
-def prefer_provider(ranked: list[Candidate], threshold: float,
-                    order: list[str] | dict[str, list[str]], prefer_min: float | None = None,
-                    ) -> "Candidate | None":
-    """The M11 provider policy (Drew, 2026-11-11 and 11-14). Nothing below
-    `threshold` plays. Among the candidates that pass `prefer_min` (a good
-    match, not merely a strong one) and are of the best one's media type,
-    the one whose provider comes first in `order` wins; the score breaks
-    ties. When none passes `prefer_min`, the top score wins. A preference,
-    never a filter: a poor NAS match never beats a good YouTube Music match."""
-    strong = [c for c in ranked if c.score >= threshold]
-    if not strong:
-        return None
-    floor = threshold if prefer_min is None else max(threshold, prefer_min)
-    pool = [c for c in strong if c.media_type == strong[0].media_type and c.score >= floor]
-    if not pool:
-        return strong[0]
-    if isinstance(order, dict):                 # per media type (config decision.provider_order)
-        order = order.get(pool[0].media_type) or []
-
-    def place(c: Candidate) -> int:
-        return next((i for i, p in enumerate(order) if p in c.providers), len(order))
-    return min(pool, key=lambda c: (place(c), -c.score))
-
-
 async def resolve_named(nq: Query, media_type: str | None, also: list[Query] | None = None, *,
                         search_each, library_items, library_scored, all_types: list[str],
-                        search_limit: int, artist_limit: int, types: list[str] | None = None,
-                        provider_order: list[str] | dict | None = None, strong_min: float | None = None,
-                        prefer_min: float | None = None) -> Resolution:
-    """Search, score, choose. `types` (M11's retry across types) searches
-    those types untyped; `provider_order` (M11) chooses with
-    prefer_provider() above `strong_min` instead of taking the top score
-    above resolver.play_min_score."""
-    retry_types = types is not None
-    if not retry_types:
-        types = [media_type] if media_type in all_types + ["radio"] else all_types
+                        search_limit: int, artist_limit: int) -> Resolution:
+    """Search, score, choose: the top score plays when it clears
+    resolver.play_min_score."""
+    types = [media_type] if media_type in all_types + ["radio"] else all_types
     variants = [nq.text] + ([nq.name] if nq.artist and nq.name and nq.name != nq.text else [])
     also = also or []
     variants += [q.text for q in also]
@@ -427,16 +395,15 @@ async def resolve_named(nq: Query, media_type: str | None, also: list[Query] | N
     variants += [d.text for q in (nq, *also) if (d := q.digits()) is not None]
     variants = list(dict.fromkeys(variants))
     results = await asyncio.gather(*(search_each(v, types, search_limit) for v in variants))
-    for t in ([t for t in types if t in library_scored] if retry_types
-              else ([media_type] if media_type in library_scored else [])):
-        results.append(await library_items(t))
+    if media_type in library_scored:
+        results.append(await library_items(media_type))
     if all(r is None for r in results):
         return Resolution(None, None, 1, 0, [], searched=False)
     cands: dict[str, Candidate] = {}
     for r in results:
         for c in candidates_from_search(r):
             cands.setdefault(c.uri, c)
-    typed = None if retry_types else (media_type if media_type in types else None)
+    typed = media_type if media_type in types else None
     ranked = rank(list(cands.values()), nq, typed, also)
     stage = 1
     if nq.artist and (not ranked or ranked[0].score < policy().play_min_score):
@@ -446,19 +413,15 @@ async def resolve_named(nq: Query, media_type: str | None, also: list[Query] | N
             cands.setdefault(c.uri, c)
         ranked = rank(list(cands.values()), nq, typed, also)
     best = ranked[0] if ranked else None
-    if provider_order is None:
-        winner = best if best and best.score >= policy().play_min_score else None
-    else:
-        winner = prefer_provider(ranked, strong_min if strong_min is not None else policy().play_min_score,
-                                 provider_order, prefer_min)
+    winner = best if best and best.score >= policy().play_min_score else None
     return Resolution(winner, best, stage, len(cands), ranked)
 
 
 # ── the sentence parser (sprint M11) ─────────────────────────────────────────
-# POST /music/say reads the user's own sentence instead of a model's
-# arguments. parse_sentence() is pure: the sentence, the real player and
-# room names (HA's players template), nothing else. It decides no reading:
-# the decision order (music_decide.py) does that from what it finds here.
+# Built for M11's decision path (retired in M61); /music's stripped-request
+# guard (main._stripped_request, music.yaml stripped_request.refuse) still
+# reads a sentence with it. parse_sentence() is pure: the sentence, the real
+# player and room names (HA's players template), nothing else.
 #
 # Rooms and players are matched from the right-hand end of the sentence
 # against real names, never with a greedy "(in|on) {room}" slot: the

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Record the Music Assistant reads the offline music tests replay (sprint M11).
 
-    tests/.venv/bin/python scripts/music_snapshot_record.py [--path live|new|both] [--id ROW ...]
+    tests/.venv/bin/python scripts/music_snapshot_record.py [--path live|resolver|both] [--id ROW ...]
 
 Runs every play_music row of tests/voice_corpus.jsonl through tool_service's
 music code with MUSIC_DRY_RUN on and Home Assistant's service calls refused,
@@ -16,9 +16,12 @@ Merging: a read already in the snapshot is kept as recorded and not asked
 again, so re-running for new rows never changes what older tests saw.
 `--refresh` re-asks everything (and changes the pinned results).
 
---path live  the live /music path, with stand-in model arguments
-             (music_snapshot.live_args); what tests/test_music_live_pin.py pins
---path new   the M11 decision order (POST /music/say's decision, no play)
+--path live      the live /music path, with stand-in model arguments
+                 (music_snapshot.live_args); what tests/test_music_live_pin.py pins
+--path resolver  the corpus's resolver layer (tool_service/corpus_check.py):
+                 the music agent's request, with the sentence the orchestrator
+                 hands on (the lead-in removed). Until M61, `new` recorded the
+                 retired M11 decision order.
 
 Needs MA_TOKEN and HA_TOKEN (environment or .env). MA at MA_URL (default
 http://localhost:8095), HA at HA_URL (default http://localhost:8123).
@@ -110,14 +113,11 @@ async def run_live(row: dict, snap: dict) -> None:
         pass
 
 
-async def run_new(row: dict, snap: dict) -> None:
-    # Every branch the model question can send it down, so each one's reads
-    # are recorded: no answer, "style", "named". No model is called.
-    for answer in (None, "style", "named"):
-        try:
-            await snapmod.decide_row(row, snap, model_answer=answer)
-        except ts.HTTPException:
-            pass
+async def run_resolver(row: dict, snap: dict) -> None:
+    import routing
+    from tool_service import corpus_check
+    if corpus_check.in_layer(row):
+        await snapmod.resolve_row(row, snap, routing.lead_in_request(row["text"]) or row["text"])
 
 
 async def main_async(args) -> int:
@@ -132,16 +132,18 @@ async def main_async(args) -> int:
     if args.id:
         rows = [r for r in rows if r["id"] in set(args.id)]
     rec = Recorder(snap, ts.ma_command, args.refresh)
-    paths = ["live", "new"] if args.path == "both" else [args.path]
+    paths = ["live", "resolver"] if args.path == "both" else [args.path]
     t0 = time.monotonic()
     with snapmod.offline_env(snap, _TMP / "env", ma=rec):
         for i, row in enumerate(rows):
             for p in paths:
-                await (run_live if p == "live" else run_new)(row, snap)
+                await (run_live if p == "live" else run_resolver)(row, snap)
             print(f"  {i + 1}/{len(rows)} {row['id']}: asked {rec.asked}, reused {rec.reused}", flush=True)
             await asyncio.sleep(ROW_PAUSE_S)
-    snap["meta"] = {**snap.get("meta", {}), "recorded": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                    "rows": len(rows), "paths": sorted(set(snap.get("meta", {}).get("paths", [])) | set(paths))}
+    meta = snap.get("meta", {})
+    snap["meta"] = {**meta, "recorded": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    "rows": meta.get("rows", 0) if args.id else len(rows),
+                    "paths": sorted((set(meta.get("paths", [])) - {"new"}) | set(paths))}
     snap["ma"] = dict(sorted(snap["ma"].items()))
     snapmod.FIXTURE.parent.mkdir(parents=True, exist_ok=True)
     snapmod.FIXTURE.write_text(json.dumps(snap, indent=0, ensure_ascii=False, sort_keys=False) + "\n")
@@ -152,7 +154,7 @@ async def main_async(args) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--path", choices=["live", "new", "both"], default="live")
+    ap.add_argument("--path", choices=["live", "resolver", "both"], default="live")
     ap.add_argument("--id", action="append", help="only this corpus row (repeatable)")
     ap.add_argument("--refresh", action="store_true", help="re-ask every read (changes pinned results)")
     try:

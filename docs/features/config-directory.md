@@ -20,7 +20,7 @@ the models are told and how the loop is tuned:
 | `config/tuning.yaml` | orchestrator | Round budgets per agent, the repeat-call nudge threshold, the weather-context age, per-tool HTTP timeouts; since M14 the messy-transcript gate's `max_sentences` and `max_words` (`docs/features/messy-transcript-gate.md`); since M9 `model_lock.max_overtakes` (`docs/features/model-locks.md`) |
 | `config/lead_in.yaml` | orchestrator | The words of the "ask Kronk to" lead-in: verbs, names, leading fillers (sprint M19, `docs/features/lead-in.md`) |
 | `config/voice.yaml` | orchestrator | The speech mount (sprint M8): `spoken_reply`, the line added last to the coordinator's system text on `/voice/api/chat` requests (null leaves it out), and `stream.hold_sentences`, the units held back when `VOICE_STREAM` is on (`docs/features/voice-pipeline.md`); since M9 `deadline_s`, the speech mount's total deadline (`docs/features/model-locks.md`); since M24 `max_reply_tokens`, the most tokens an agent may generate per call on the speech mount, by agent name (only `talkie`, 120: it runs on the CPU at about 7.5 tokens a second), with the unfinished last sentence of a capped reply dropped |
-| `config/music.yaml` | tool_service | The playback verify window and the music resolver's thresholds and bonuses; since M11 the sentence parser's words (`parser`) and the decision order's policy (`decision`: step order and the model step's place, thresholds, provider order, the model question), `docs/features/voice-music-control.md`; since M23 the stripped-request guard's switch (`stripped_request.refuse`, off; `docs/features/music-taste.md`); since M58-step2 the AI-artist guard's speakers (`guard.players`, empty; its on/off switch is on `/ai-artists`, not here; `docs/features/ai-artist-review.md`) |
+| `config/music.yaml` | tool_service | The playback verify window and the music resolver's thresholds and bonuses; since M11 the sentence parser's words (`parser`; the decision order's `decision` block retired with the M11 path in M61), `docs/features/voice-music-control.md`; since M23 the stripped-request guard's switch (`stripped_request.refuse`, off; `docs/features/music-taste.md`); since M58-step2 the AI-artist guard's speakers (`guard.players`, empty; its on/off switch is on `/ai-artists`, not here; `docs/features/ai-artist-review.md`) |
 
 The move changed no behaviour: `tests/test_m21_pins.py` renders 3390
 system-prompt variants, 14 tool menus and every moved value and compares
@@ -289,9 +289,13 @@ creates is a known prompt that is absent (M43).
 - `music.yaml` and `lead_in.yaml`: the voice corpus's offline layer runs
   with the values in effect and with the candidate. Routing and the direct
   call run in the orchestrator (`corpus_routing.py`, the candidate pinned);
-  the parser and the decision order run in a child process of tool_service
-  (`corpus_check.py` via `POST /config/corpus`: the MA/HA snapshot, dry run
-  on, every socket blocked). The page lists rows whose outcome changes; a
+  the resolver layer (since M61, in place of M11's parser and decision
+  order: each named play row through `/music`'s own code, passing when it
+  would play the row's item or offers it among the ranked candidates) runs
+  in a child process of tool_service (`corpus_check.py` via `POST
+  /config/corpus`: the MA/HA snapshot, dry run on, every socket blocked; a
+  row whose reads the snapshot lacks fails and says so). The page lists
+  rows whose outcome changes; a
   row that newly fails blocks the save until the editor ticks it, and the
   overrides go in the commit message. The test suite runs the same two
   modules; the images carry `tests/voice_corpus.jsonl` and

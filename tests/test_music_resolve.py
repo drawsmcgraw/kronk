@@ -232,37 +232,14 @@ async def test_album_speech_names_the_record_not_track_one():
     assert out == "[Music playing: Destiny Waiving by Ulrich Schnauss and Mark Peters on the Kitchen speaker]"
 
 
-# ── step 7: the voice tier's handoff endpoint ───────────────────────────────
+# ── step 7: the voice tier's handoff endpoint, retired in M61 ──────────────
 
-def test_voice_handoff_resolves_and_speaks_one_sentence(search_env):
-    search_env.search = {"Ulrich Schnauss": SCHNAUSS_WORKS}
-    r = TestClient(ts.app).post("/music/voice", json={
-        "query": "Destiny Waving", "artist": "Ulrich Schnauss", "media_type": "album"})
-    assert r.status_code == 200
-    assert r.json()["ok"] is True
-    assert r.json()["say"] == "Destiny Waiving by Ulrich Schnauss and Mark Peters on the Kitchen speaker."
-    assert search_env.calls[0][2]["media_id"] == "ytmusic://album/MPREb_FZkLnRytAxt"
-
-
-def test_voice_handoff_failure_is_a_sentence_not_an_error(search_env):
-    search_env.fail = "Could not resolve ['zzqx'] to playable media item"
-    r = TestClient(ts.app).post("/music/voice", json={"query": "zzqx", "media_type": "album"})
-    assert r.status_code == 200
-    assert r.json() == {"ok": False, "say": "I couldn't play that. Playback failed: Could not resolve zzqx to playable media item"}
-
-
-def test_voice_handoff_something_else_is_another(search_env):
-    r = TestClient(ts.app).post("/music/voice", json={"query": "else"})
-    assert r.json()["ok"] is False and "nothing to swap" in r.json()["say"]
-
-
-def test_voice_sentence_shapes():
-    assert ts.voice_sentence({"player": "the Office speaker", "pick": {"label": "Massive Attack", "phrase": "trip hop"}}) \
-        == "Massive Attack, for trip hop, on the Office speaker."
-    assert ts.voice_sentence({"player": "the Office speaker", "station": {"name": "Woodstock Radio", "created": True}}) \
-        == "Made a new Pandora station, Woodstock Radio, on the Office speaker."
-    assert ts.voice_sentence({"player": "the Office speaker", "title": "Halcyon", "artist": "Orbital"}) \
-        == "Halcyon by Orbital on the Office speaker."
+@pytest.mark.parametrize("path", ["/music/voice", "/music/say"])
+def test_the_m11_and_voice_handoff_routes_are_gone(path):
+    """M61: /music/voice (HA's rest_command, no caller) and /music/say (the
+    M11 decision path) are retired; nothing answers them."""
+    r = TestClient(ts.app).post(path, json={"query": "Portishead", "sentence": "play Portishead"})
+    assert r.status_code == 404
 
 
 # ── radio: a station MA can't name exactly (2026-10-25) ─────────────────────

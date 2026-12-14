@@ -279,12 +279,6 @@ def test_not_that_is_never_guarded(stripped_env, guard_on):
     assert r.status_code == 200, r.text
 
 
-def test_the_voice_handoff_has_no_sentence_and_picks_as_before(stripped_env):
-    """/music/voice (the unused rest_command path) carries no `said`."""
-    r = TestClient(ts.app).post("/music/voice", json={"query": ""})
-    assert r.status_code == 200 and r.json()["ok"], r.text
-
-
 def test_the_orchestrator_knows_the_refusal_sentence():
     import agents
     assert agents.STRIPPED_REFUSAL == ts.STRIPPED_SENTENCE
