@@ -247,11 +247,33 @@ def span(name: str, **attrs):
     """Open a child span of the current one for the enclosed block. An
     exception marks it ERROR (and propagates); attributes may be added
     through the yielded object's .set()."""
+    with _span(name, False, attrs) as s:
+        yield s
+
+
+@contextmanager
+def root_span(name: str, **attrs):
+    """span(), but the root of a new trace, of kind SERVER so the sampler
+    keeps it: for work no request started that must still be findable in
+    one step (the AI-artist guard's decision on a blocked artist,
+    M58-step2). Only for rare events: a poll's own reads, outside it, stay
+    unsampled."""
+    with _span(name, True, attrs) as s:
+        yield s
+
+
+@contextmanager
+def _span(name: str, root: bool, attrs: dict):
     if not ENABLED or _tracer is None:
         yield _NOOP
         return
     try:
-        cm = _tracer.start_as_current_span(name, record_exception=False)
+        if root:
+            from opentelemetry.context import Context
+            cm = _tracer.start_as_current_span(name, context=Context(), kind=_trace.SpanKind.SERVER,
+                                               record_exception=False)
+        else:
+            cm = _tracer.start_as_current_span(name, record_exception=False)
         raw = cm.__enter__()
     except Exception as e:
         logger.debug("telemetry: span(%s) failed: %s", name, e)

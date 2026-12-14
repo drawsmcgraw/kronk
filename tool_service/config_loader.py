@@ -13,7 +13,8 @@ Files (docs/features/config-directory.md has the full description):
   music.yaml   the playback verify window, the resolver's thresholds, and
                (sprint M11) the sentence parser's words and the decision
                order's policy, (sprint M23) the stripped-request guard's
-               switch; schema: the Music model below.
+               switch, (M58-step2) the AI-artist guard's speakers;
+               schema: the Music model below.
 
 Rules:
   - Load at startup (the first current() call). A file that fails
@@ -43,6 +44,7 @@ Rules:
 import hashlib
 import logging
 import os
+import re
 import time
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -255,12 +257,37 @@ class StrippedRequest(_Strict):
     refuse: bool = Field(False, description=STRIPPED_REFUSE_DESCRIPTION)
 
 
+GUARD_PLAYERS_DESCRIPTION = (
+    "The speakers the AI-artist guard watches (work item M58-step2), as media_player entity ids "
+    "of Music Assistant players. Empty: the guard acts on nothing. Its on/off switch is on the "
+    "/ai-artists page, not here. Never list a Shield, a TV or a laptop.")
+_ENTITY_RE = r"^media_player\.[a-z0-9_]{1,100}$"
+
+
+class Guard(_Strict):
+    # The AI-artist guard's allow-list (tool_service/ai_guard.py). The
+    # switch lives in ai_artists.db (criteria B2): /settings copies config
+    # between instances, so no switch is kept in config.
+    players: list[str] = Field(default_factory=list, max_length=20, description=GUARD_PLAYERS_DESCRIPTION)
+
+    @field_validator("players")
+    @classmethod
+    def _players(cls, v):
+        for e in v:
+            if not re.match(_ENTITY_RE, e):
+                raise ValueError(f"{e!r}: not a media_player entity id")
+        if len(set(v)) != len(v):
+            raise ValueError("a player is listed twice")
+        return v
+
+
 class Music(_Strict):
     verify: Verify = Field(default_factory=Verify)
     resolver: Resolver = Field(default_factory=Resolver)
     parser: Parser = Field(default_factory=Parser)
     decision: Decision = Field(default_factory=Decision)
     stripped_request: StrippedRequest = Field(default_factory=StrippedRequest)
+    guard: Guard = Field(default_factory=Guard)
 
 
 @dataclass

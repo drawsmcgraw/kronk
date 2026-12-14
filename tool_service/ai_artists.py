@@ -71,6 +71,16 @@ CREATE TABLE IF NOT EXISTS runs (
     id INTEGER PRIMARY KEY AUTOINCREMENT, started_at REAL NOT NULL, finished_at REAL,
     status TEXT NOT NULL, history_start REAL, history_end REAL,
     stats TEXT NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS guard_switch (
+    id INTEGER PRIMARY KEY CHECK (id = 1), on_ INTEGER NOT NULL, at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS guard_actions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, at REAL NOT NULL, entity TEXT NOT NULL,
+    queue_item_id TEXT NOT NULL, uri TEXT NOT NULL, action TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS guard_actions_at ON guard_actions (at);
+CREATE TABLE IF NOT EXISTS guard_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, at REAL NOT NULL, entity TEXT NOT NULL,
+    speaker TEXT, title TEXT, artist TEXT, track_uri TEXT, queue_item_id TEXT,
+    case_ TEXT NOT NULL, action TEXT NOT NULL, outcome TEXT NOT NULL, why TEXT NOT NULL DEFAULT '');
 """
 
 
@@ -328,6 +338,93 @@ def decide(con: sqlite3.Connection, key: str, action: str, now: float) -> dict:
     con.execute("DELETE FROM queue WHERE key = ?", (key,))
     con.commit()
     return {"key": key, "name": name, "decision": new}
+
+
+# ── the guard's store (work item M58-step2; ai_guard.py) ───────────────────
+# The switch (one row; a missing row is off), the actions counted against
+# the cap (thumb-and-skip or skip-only, one row per track acted on or, on
+# an instance that only logs, that it would have acted on), and the log the
+# page shows. Only set_guard_on writes guard_switch, and only tool_service's
+# POST /ai_artists/guard (the page's toggle) calls it.
+
+GUARD_LOG_KEEP = 500          # rows of guard_log kept
+GUARD_ACTIONS_KEEP_S = 7 * 86400
+
+
+def guard_on(con: sqlite3.Connection) -> bool:
+    row = con.execute("SELECT on_ FROM guard_switch WHERE id = 1").fetchone()
+    return bool(row and row[0])
+
+
+def guard_on_readonly(path: Path | None = None) -> bool:
+    """The switch, read without creating the store or its tables: a missing
+    file, table or row is off."""
+    path = Path(path or AI_ARTISTS_DB)
+    if not path.exists():
+        return False
+    try:
+        con = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
+        try:
+            row = con.execute("SELECT on_ FROM guard_switch WHERE id = 1").fetchone()
+        finally:
+            con.close()
+    except sqlite3.Error as e:
+        if "no such table" not in str(e):
+            logger.warning("ai_artists store %s unreadable; the guard reads off: %s", path, e)
+        return False
+    return bool(row and row[0])
+
+
+def set_guard_on(con: sqlite3.Connection, on: bool, now: float) -> bool:
+    con.execute("INSERT OR REPLACE INTO guard_switch (id, on_, at) VALUES (1, ?, ?)", (1 if on else 0, now))
+    con.commit()
+    return bool(on)
+
+
+def guard_switch_at(con: sqlite3.Connection) -> float | None:
+    row = con.execute("SELECT at FROM guard_switch WHERE id = 1").fetchone()
+    return row[0] if row else None
+
+
+def guard_counts(con: sqlite3.Connection, now: float) -> tuple[int, int]:
+    """(actions in the last hour, actions in the last 24 hours)."""
+    hour = con.execute("SELECT COUNT(*) FROM guard_actions WHERE at > ?", (now - 3600,)).fetchone()[0]
+    day = con.execute("SELECT COUNT(*) FROM guard_actions WHERE at > ?", (now - 86400,)).fetchone()[0]
+    return hour, day
+
+
+def guard_seen(con: sqlite3.Connection, queue_item_id: str, uri: str) -> bool:
+    return con.execute("SELECT 1 FROM guard_actions WHERE queue_item_id = ? AND uri = ? LIMIT 1",
+                       (queue_item_id, uri)).fetchone() is not None
+
+
+def guard_count_action(con: sqlite3.Connection, now: float, entity: str, queue_item_id: str, uri: str,
+                       action: str) -> None:
+    """One action against the cap, written before it is attempted: a
+    failed attempt counts too (criteria R4)."""
+    con.execute("INSERT INTO guard_actions (at, entity, queue_item_id, uri, action) VALUES (?, ?, ?, ?, ?)",
+                (now, entity, queue_item_id, uri, action))
+    con.execute("DELETE FROM guard_actions WHERE at < ?", (now - GUARD_ACTIONS_KEEP_S,))
+    con.commit()
+
+
+def guard_log(con: sqlite3.Connection, now: float, entity: str, speaker: str | None, title: str | None,
+              artist: str | None, track_uri: str | None, queue_item_id: str | None, case: str,
+              action: str, outcome: str, why: str) -> int:
+    cur = con.execute("INSERT INTO guard_log (at, entity, speaker, title, artist, track_uri, queue_item_id, "
+                      "case_, action, outcome, why) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                      (now, entity, speaker, title, artist, track_uri, queue_item_id, case, action, outcome,
+                       why))
+    con.execute("DELETE FROM guard_log WHERE id <= ?", (cur.lastrowid - GUARD_LOG_KEEP,))
+    con.commit()
+    return cur.lastrowid
+
+
+def guard_log_rows(con: sqlite3.Connection, limit: int = 50) -> list[dict]:
+    return [{"at": r["at"], "entity": r["entity"], "speaker": r["speaker"], "title": r["title"],
+             "artist": r["artist"], "track_uri": r["track_uri"], "queue_item_id": r["queue_item_id"],
+             "case": r["case_"], "action": r["action"], "outcome": r["outcome"], "why": r["why"]}
+            for r in con.execute("SELECT * FROM guard_log ORDER BY id DESC LIMIT ?", (limit,))]
 
 
 # ── MusicBrainz ─────────────────────────────────────────────────────────────

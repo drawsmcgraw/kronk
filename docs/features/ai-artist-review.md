@@ -7,8 +7,10 @@ an AI-generated artist. … The end result should only be a list of artists
 that we should not play. The batch job should not actually downvote or
 otherwise post any negative feedback." Criteria, rulings and plumbing:
 `docs/sprint/M58-criteria.md`; design review: `M58-review.md`; build and
-calibration: `M58-build.md`. The guard that skips a blocked artist on a
-station is a separate step, M58-step2.
+calibration: `M58-build.md`. The guard that thumbs down and skips a
+blocked artist on a station or autoplay is M58-step2 (2026-12-13 build;
+`docs/sprint/M58-step2-criteria.md`, `M58-step2-build.md`): "The guard"
+below.
 
 ## What it does
 
@@ -32,10 +34,11 @@ The page also shows the last run in plain words: when, artists read,
 skipped, looked at, no signal, reviewed by the agent, flagged, discarded,
 left for tomorrow, and each failure by name.
 
-**It sends nothing to Music Assistant or any player.** No thumbs, no skip,
-no favourite. The only requests that leave the house carry an artist name:
-MusicBrainz lookups (client name `kronk-music-check/1.0`, no contact or
-personal details) and the SearXNG query (Drew, 2026-12-13).
+**The review sends nothing to Music Assistant or any player.** No thumbs,
+no skip, no favourite. The only requests that leave the house carry an
+artist name: MusicBrainz lookups (client name `kronk-music-check/1.0`, no
+contact or personal details) and the SearXNG query (Drew, 2026-12-13). The
+guard, below, is the one part that sends, and only when switched on.
 
 ## How a night runs
 
@@ -153,6 +156,114 @@ running still delays a household request by up to its own length: p90
 Tempo, 7 days), against the ~2 s local voice budget. At 04:20 that is
 rarely felt.
 
+## The guard
+
+Drew, 2026-12-13: the guard, with an on/off toggle on the page, "default
+off: I want to be able to turn it on when I'm ready"; "a specific ask from
+a user should always override something like this".
+
+**What it does.** While on, it watches the speakers listed in the live
+`music.yaml` under `guard.players` (Music Assistant `media_player`
+entities; empty by default, and then it acts on nothing and the page says
+"no speakers listed"). When a listed speaker starts a track by a blocked
+artist, it reads where the track came from in Music Assistant's queue and
+acts by four cases:
+
+1. **Station.** The queue is dynamic and the item has no origin or came
+   from the dynamic source. A Pandora track (`pandora://track/…`, or a
+   liked one, `library://track/N` mapping only to `pandora`): **thumbs down
+   and skip**. Any other dynamic source (a `radio_playlist://` "endless
+   mix", a dynamic playlist): **skip** only.
+2. **Autoplay.** Not dynamic, the queue has sources, and the item has no
+   origin or one that is not a source (the fill after an album, playlist
+   or artist; similar-artist autoplay): **skip** only.
+3. **Asked for.** The item's origin is one of the queue's sources (a
+   track of the album or playlist someone played): **nothing**.
+4. **Cannot tell.** Not dynamic and no sources: a single track played on
+   its own, and the autoplay after it, read the same. **Nothing.** Stated
+   limit: autoplay after a single-track play is never guarded.
+
+A station named for the blocked artist is an ask for that artist: the
+station's name with a trailing " Radio" removed, folded, equal to the
+artist's key (taste's rule, `taste.py`), or for a `radio_playlist://`
+source its seed (an artist seed whose uri is one of the track's artists,
+or the seed track or album itself playing, or the name before " Endless
+Mix"). On "A Radio", A's tracks play; another blocked artist B on that
+station is acted on.
+
+The artist matches when its key (`music_resolve.fold`) equals the key of
+any entry of the queue item's `media_item.artists`, or of HA's whole
+`media_artist`; HA's string is never split.
+
+**How it watches.** One loop in tool_service, running only while the
+switch is on (an off guard observes nothing: no template call, no MA
+read). Every 5 s, one HA template call over the listed speakers (state,
+title, artist, content id, source, `active_queue`, MA device key). When a
+listed speaker is playing and its title or artist differs from the last
+tick (the first tick it is seen playing included), one
+`player_queues/get` for its queue: `active_queue`, or the MA player id
+when there is none (the Sonos). Nothing else is read. A blocked track can
+play up to about 5 s before the skip. A block takes effect at the next
+track start; nothing acts on the track already playing when the block is
+made. Switching the guard on does act on a blocked track playing at that
+moment (the first tick reads it).
+
+**The cap.** 6 actions in any hour and 30 in any 24 hours, across all
+speakers; an action is one track thumbed down and skipped, or skipped.
+Every attempt counts, a failed one too. Past the cap the guard logs what
+it would have done and the page says the cap is reached. The same track
+is acted on at most once, keyed on the queue item id and the track uri.
+The cap is not about Pandora's bot block: that block is on logins
+(`docs/plans/MA_FORK_STATUS.md`), and the guard sends no login; six is a
+free listener's hourly skips, so it never looks like more than a person.
+
+**What it sends**, only through `thumb_down_and_skip` in
+`tool_service/main.py`, which `rate_music` (the spoken thumbs down) uses
+too: `MUSIC_DRY_RUN` returns first; a thumbs down records taste feedback,
+sends Music Assistant's dislike (`music/favorites/set_item`, favorite
+false) on the queue item's uri, then `media_player.media_next_track`;
+a skip only sends `media_next_track`. The skip is verified by the title
+changing within `music.yaml` `verify.timeout_s`; a skip that does not
+take, or a refused dislike, is logged and never retried. **Side effect:**
+a guard thumb also lowers the artist's learned taste score, as a spoken
+thumbs down does. For a blocked artist that is harmless.
+
+**Who can send.** The executor is chosen once, at startup. The live one
+only when `SETTINGS_INSTANCE` is the literal `production` (set on
+production's tool_service in `docker-compose.yml`, and nowhere else) and
+`MUSIC_DRY_RUN` is off. Every other instance, dev included, and an unset
+variable, holds a log-only executor with no path to Music Assistant or a
+player: the page then shows "would have" and says this instance only
+logs.
+
+**Turning it on and off.** The **Guard** section of `/ai-artists`: the
+switch, the listed speakers, the cap's state, and the log (time, speaker,
+track, artist, case, what it did or would have done, and why not when it
+left a blocked artist alone). The toggle (`POST /api/ai_artists/guard`,
+forwarded to tool_service's `POST /ai_artists/guard`) is the only writer
+of the switch, which lives in `ai_artists.db` (a missing row is off), not
+in config (`/settings` copies config between instances) and not in the
+environment. No restart, deploy or migration turns it on; a restart keeps
+it as it was. When `SETTINGS_PASSPHRASE_HASH` is set the toggle needs the
+`/settings` session (unlock on `/settings`, come back); unset, as on
+production today, it is open, as Block is. Block, Dismiss and Unblock
+stay open. To list speakers, edit `guard.players` in the live
+`music.yaml` on `/settings`.
+
+**Telemetry.** Every decision that touches a blocked artist, and every
+action, is a row in `guard_log` and the root of its own trace,
+`ai_guard.decision` (`ai_guard.entity`, `.case`, `.action`, `.would`,
+`.outcome`, `.live`, `.why`; artist and title as text), with the dislike's
+`ma.command` and the skip's `ha.call_service` under it. The 5 s reads are
+not traced.
+
+**A recorded pair, by hand** (dev only): `docker exec -i
+kronk-tool_service-dev-1 python -m ai_guard feed - < pair.json`, where the
+file holds `{"ha_state": …, "queue": …}` (HA's state and the
+`player_queues/get` result read at one moment). It runs one decision
+through the same executor choice and store as the loop, prints it, and
+refuses on production, writing nothing. No HTTP route feeds a pair.
+
 ## Where things are
 
 | What | Where |
@@ -167,7 +278,10 @@ rarely felt.
 | Tuning | `config/tuning.yaml` `ai_artist_review`, `agent_loop.max_rounds.artist_check` |
 | Timer | `systemd/kronk-ai-artist-review.{service,timer}`, `scripts/ai_artist_review.sh` |
 | nginx | `location ^~ /internal/` and `^~ /dev/internal/` return 404 |
-| Tests | `tests/test_m58_ai_artists.py` |
+| The guard: decision, executors, loop, feed command | `tool_service/ai_guard.py`; `thumb_down_and_skip`, the loop's start and stop and `POST /ai_artists/guard` in `tool_service/main.py` |
+| The guard's store | tables `guard_switch`, `guard_actions` (the cap and the same-track key), `guard_log` in `ai_artists.db` |
+| The guard's speakers | `guard.players` in the live `music.yaml` |
+| Tests | `tests/test_m58_ai_artists.py`, `tests/test_m58_step2_guard.py` |
 
 ## Operations
 
@@ -201,6 +315,12 @@ rarely felt.
   client waits out.
 - **The block list is a fact, not a prompt.** Taste reads it from the store
   at pick time; nothing tells a model "don't play X".
+- **The queue knows who picked the song.** Music Assistant marks each queue
+  item with where it came from; a station's pick and the album someone
+  asked for look the same to Home Assistant and different in the queue.
+- **Dev can't send, by construction.** The guard on dev holds an object
+  with no path to a speaker; no flag to forget, no test that could thumb a
+  real track down.
 - **Fans make AI too.** "AI music video for Awake by Tycho" is a fan's
   video, not a report about Tycho; the search signal had to learn to tell an
   act called AI from AI made near an act.

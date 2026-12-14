@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field
 # registry dir shadowing the ops module on the test sys.path.
 try:
     from . import ai_artists
+    from . import ai_guard
     from . import config_loader
     from . import music_decide
     from . import music_resolve
@@ -43,6 +44,7 @@ try:
     from . import telemetry
 except ImportError:
     import ai_artists
+    import ai_guard
     import config_loader
     import music_decide
     import music_resolve
@@ -168,7 +170,11 @@ async def lifespan(app: FastAPI):
     taste_task = None
     if os.getenv("MUSIC_TASTE_ENABLED", "1") == "1" and MA_TOKEN:
         taste_task = asyncio.create_task(taste.refresh_loop(ma_command))
+    # The AI-artist guard (M58-step2): its executor is chosen here, once;
+    # its loop runs only when the switch in ai_artists.db reads on.
+    guard_startup()
     yield
+    guard_stop()
     if taste_task:
         taste_task.cancel()
     task.cancel()
@@ -3297,34 +3303,24 @@ async def rate_music(req: MusicRateRequest):
         song = attrs.get("media_title") or "that track"
         artist = attrs.get("media_artist")
         what = f"{song} by {artist}" if artist else song
-        if MUSIC_DRY_RUN:
-            return _dry_run_result(f"thumb_{thumb}", label, [entity],
-                                   f"Dry run: would rate {what} thumbs {thumb}. Nothing was sent.",
-                                   song=song, artist=artist)
-        _taste_feedback(artist, FEEDBACK_THUMB if thumb == "up" else -FEEDBACK_THUMB, f"thumb_{thumb}")
         if thumb == "up":
+            if MUSIC_DRY_RUN:
+                return _dry_run_result(f"thumb_{thumb}", label, [entity],
+                                       f"Dry run: would rate {what} thumbs {thumb}. Nothing was sent.",
+                                       song=song, artist=artist)
+            _taste_feedback(artist, FEEDBACK_THUMB, "thumb_up")
             _spawn(like_in_background(content, what))
             return {"status": "up", "player": label, "song": song, "artist": artist, "confirmed": False,
                     "detail": f"Thumbs up for {what}."}
         try:
-            await ma_command("music/favorites/set_item", item=content, favorite=False)
+            out = await thumb_down_and_skip(entity, st, content)
         except MAError as e:
             raise HTTPException(status_code=502, detail=str(e))
-
-        # Thumbs down: skip, and verify the skip (a Pandora station skip is a real
-        # queue advance on MA 2.11; the title must change).
-        before = attrs.get("media_title")
-        skipped = None
-        try:
-            await ha_call_service("media_player", "media_next_track", {}, target={"entity_id": [entity]})
-            deadline = asyncio.get_event_loop().time() + _verify_timeout_s()
-            while asyncio.get_event_loop().time() < deadline:
-                await asyncio.sleep(1)
-                now = (await _state(entity)).get("attributes", {}) or {}
-                if now.get("media_title") and now.get("media_title") != before:
-                    skipped = now; break
-        except HAServiceError as e:
-            logger.warning("thumbs down recorded but skip failed on %s: %s", entity, e)
+        if out["dry_run"]:
+            return _dry_run_result(f"thumb_{thumb}", label, [entity],
+                                   f"Dry run: would rate {what} thumbs {thumb}. Nothing was sent.",
+                                   song=song, artist=artist)
+        skipped = out["next"] if out["skipped"] else None
         # Spoken line stays short on purpose: the next song is already playing
         # under it (operator, 2026-10-06: the full sentence ate ten seconds of
         # the next track). The details ride in the JSON for the trace/UI.
@@ -3332,6 +3328,49 @@ async def rate_music(req: MusicRateRequest):
         return {"status": "down", "player": label, "song": song, "artist": artist,
                 "skipped": bool(skipped), "detail": detail,
                 "next": {"song": skipped.get("media_title"), "artist": skipped.get("media_artist")} if skipped else None}
+
+
+async def thumb_down_and_skip(entity: str, state: dict, uri: str, thumb: bool = True) -> dict:
+    """The one gate for a thumbs down and a skip (M58-step2 criteria R3):
+    rate_music's thumbs down and the AI-artist guard's live executor both
+    call it. MUSIC_DRY_RUN returns first, before any call.
+
+    thumb=True: taste feedback for HA's media_artist, MA's dislike
+    (`music/favorites/set_item`, favorite False) on `uri`, then the skip.
+    A refused dislike raises MAError and nothing is skipped. thumb=False:
+    no MA call and no taste feedback, only the skip. Either way the skip is
+    verified by the title changing within music.yaml verify.timeout_s
+    (tenet 6); a skip that does not take is reported, never retried.
+
+    Returns {"dry_run": True} or {"dry_run": False, "skipped": bool,
+    "next": HA attributes after the skip or None, "skip_error": str|None}."""
+    if MUSIC_DRY_RUN:
+        return {"dry_run": True, "skipped": False, "next": None, "skip_error": None}
+    attrs = state.get("attributes", {}) or {}
+    if thumb:
+        _taste_feedback(attrs.get("media_artist"), -FEEDBACK_THUMB, "thumb_down")
+        await ma_command("music/favorites/set_item", item=uri, favorite=False)
+
+    # The skip, and its check (a Pandora station skip is a real queue
+    # advance on MA 2.11; the title must change).
+    before = attrs.get("media_title")
+    skipped, error = None, None
+    headers = {"Authorization": f"Bearer {HA_TOKEN}", "Content-Type": "application/json"}
+    try:
+        await ha_call_service("media_player", "media_next_track", {}, target={"entity_id": [entity]})
+        async with httpx.AsyncClient(timeout=10) as client:
+            deadline = asyncio.get_event_loop().time() + _verify_timeout_s()
+            while asyncio.get_event_loop().time() < deadline:
+                await asyncio.sleep(1)
+                now = (await _get_state(client, headers, entity)).get("attributes", {}) or {}
+                if now.get("media_title") and now.get("media_title") != before:
+                    skipped = now; break
+    except HAServiceError as e:
+        error = str(e)
+        logger.warning("thumbs down recorded but skip failed on %s: %s", entity, e)
+    if skipped is None and error is None:
+        error = f"the title did not change within {_verify_timeout_s()}s"
+    return {"dry_run": False, "skipped": skipped is not None, "next": skipped, "skip_error": error}
 
 
 # What a speaker plays, from Music Assistant's queue (work item M60). A player
@@ -3525,7 +3564,100 @@ def _ai_con():
 async def ai_artists_page_data():
     con = _ai_con()
     try:
-        return ai_artists.page_data(con, _loved())
+        return {**ai_artists.page_data(con, _loved()), "guard": _guard_page(con)}
+    finally:
+        con.close()
+
+
+# ── the guard (work item M58-step2; ai_guard.py) ─────────────────────────────
+# Off until the page's toggle turns it on. The executor is chosen once, at
+# startup: the live one, which sends through thumb_down_and_skip, only when
+# SETTINGS_INSTANCE is the literal "production" (compose sets it on the
+# production tool_service only) and MUSIC_DRY_RUN is off. Every other
+# instance holds ai_guard.LogOnly, which can send nothing. The loop runs
+# only while the switch reads on (tenet 13: an off guard observes nothing).
+
+_GUARD_EXECUTOR = None
+_GUARD_TASK: asyncio.Task | None = None
+
+
+def guard_executor():
+    """The executor, chosen on first use (at startup) and kept."""
+    global _GUARD_EXECUTOR
+    if _GUARD_EXECUTOR is None:
+        _GUARD_EXECUTOR = ai_guard.choose_executor(os.getenv("SETTINGS_INSTANCE"), MUSIC_DRY_RUN,
+                                                   lambda: thumb_down_and_skip)
+        m = ai_guard.mode(_GUARD_EXECUTOR)
+        logger.info("ai guard: executor %s", "live" if m["live"] else f"log only ({m['why']})")
+    return _GUARD_EXECUTOR
+
+
+async def _guard_read_states(entities: list[str]) -> list[dict]:
+    """One HA template call: each listed player's state (ai_guard.states_template)."""
+    headers = {"Authorization": f"Bearer {HA_TOKEN}", "Content-Type": "application/json"}
+    async with httpx.AsyncClient(timeout=5) as client:
+        resp = await client.post(f"{HA_URL}/api/template", headers=headers,
+                                 json={"template": ai_guard.states_template(entities)})
+    if resp.status_code >= 400:
+        raise RuntimeError(f"Home Assistant answered the guard's template with HTTP {resp.status_code}")
+    return ai_guard.parse_states(resp.text)
+
+
+async def _guard_read_queue(queue_id: str) -> object:
+    return await ma_read("player_queues/get", queue_id=queue_id)
+
+
+def _guard() -> "ai_guard.Guard":
+    return ai_guard.Guard(guard_executor(), read_states=_guard_read_states, read_queue=_guard_read_queue)
+
+
+def guard_running() -> bool:
+    return _GUARD_TASK is not None and not _GUARD_TASK.done()
+
+
+def guard_start() -> None:
+    global _GUARD_TASK
+    if not guard_running():
+        _GUARD_TASK = asyncio.create_task(_guard().run())
+
+
+def guard_stop() -> None:
+    global _GUARD_TASK
+    if _GUARD_TASK is not None:
+        _GUARD_TASK.cancel()
+    _GUARD_TASK = None
+
+
+def guard_startup() -> None:
+    """At startup: choose the executor; start the loop only when the switch
+    reads on. Reads the store read-only and creates nothing."""
+    guard_executor()
+    if ai_artists.guard_on_readonly():
+        guard_start()
+
+
+def _guard_page(con) -> dict:
+    return ai_guard.page_state(con, guard_executor(), list(config_loader.current().music.guard.players),
+                               guard_running(), time.time())
+
+
+class GuardToggle(BaseModel):
+    on: bool
+
+
+@app.post("/ai_artists/guard")
+async def ai_artists_guard(req: GuardToggle):
+    """The page's toggle, the only writer of the guard's switch: writes it,
+    then starts or stops the loop."""
+    con = _ai_con()
+    try:
+        ai_artists.set_guard_on(con, req.on, time.time())
+        if req.on:
+            guard_start()
+        else:
+            guard_stop()
+        logger.info("ai guard: switched %s from the page", "on" if req.on else "off")
+        return _guard_page(con)
     finally:
         con.close()
 

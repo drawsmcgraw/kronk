@@ -110,6 +110,10 @@ services:
       # nothing it decides is played. Off unless set; turned on at M11's
       # promotion (2026-11-17). Comment the next line to turn it off.
       - MUSIC_SHADOW=1
+      # The AI-artist guard (M58-step2, tool_service/ai_guard.py) sends only
+      # when this is the literal "production" and MUSIC_DRY_RUN is off;
+      # unset or anything else, it only logs. tool_service-dev sets "dev".
+      - SETTINGS_INSTANCE=production
       # Operator-only push alerts (e.g. a voice thumbs up that failed after
       # the household already heard "Thumbs up"). Same phone as the scripts.
       - HA_NOTIFY_SERVICE=notify/mobile_app_drew_pixel_11_pro
@@ -396,6 +400,9 @@ services:
       # question of POST /music/say goes to LiteLLM on the host.
       - MUSIC_SHADOW=1
       - MUSIC_MODEL_URL=http://host.docker.internal:8002/v1
+      # The AI-artist guard only logs here, whatever MUSIC_DRY_RUN says
+      # (M58-step2). Overrides .env.dev.
+      - SETTINGS_INSTANCE=dev
       - NEWS_FILE=/shared/news_brief.json
       - NEWS_ENABLED=0
       - HA_NOTIFY_SERVICE=notify/mobile_app_drew_pixel_11_pro

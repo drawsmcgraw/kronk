@@ -24,6 +24,12 @@
   .empty { padding: 0.75rem 1rem; color: var(--text3); font-size: 14px; }
   .line { font-size: 14px; line-height: 1.45; }
   .err { color: #c0504d; font-size: 13px; }
+  .badge.on { border-color: #c0504d; color: #c0504d; }
+  .badge.cap { border-color: #c9a227; color: #c9a227; }
+  .log { font-size: 13px; line-height: 1.4; padding: 0.45rem 0; border-top: 1px solid var(--border); }
+  .log:first-child { border-top: 0; }
+  .log .what { font-weight: 600; }
+  .log .why { color: var(--text3); }
 </style>
 </head>
 <body>
@@ -36,7 +42,12 @@
 
 <p class="meta">Each night Kronk reviews the artists the house played for signs of AI-generated music.
 Blocking keeps an artist out of Kronk's own picks; asking for it by name still plays it.
-Nothing here sends anything to Music Assistant or a speaker.</p>
+Block, Dismiss and Unblock send nothing to Music Assistant or a speaker; only the guard, when on, does.</p>
+
+<h2>Guard</h2>
+<div id="guard" class="card line">loading…</div>
+<div id="guardmsg" class="err"></div>
+<div id="guardlog" class="card" style="display:none"></div>
 
 <h2>For review</h2>
 <div id="review"><div class="empty">loading…</div></div>
@@ -103,6 +114,42 @@ Nothing here sends anything to Music Assistant or a speaker.</p>
     return `${esc(head)} ${esc(st.line || '')}<div class="meta">${d.queued} waiting in the queue · ${d.dismissed} dismissed</div>`;
   }
 
+  const CASE = { station: 'station', autoplay: 'autoplay', asked: 'asked for', cannot_tell: 'cannot tell',
+                 not_listed: 'speaker not listed', not_playing: 'not playing', no_item: 'no item' };
+  const ACT = { thumb_skip: 'thumbs down and skip', skip: 'skip', nothing: 'nothing' };
+  const OUTCOME = { did: 'did', would_have: 'would have', why_not: 'left alone', failed: 'failed',
+                    skip_failed: 'skip did not take' };
+  let GUARD = null, AUTH = null;
+
+  function guardCard(g, auth) {
+    const cap = g.cap || {};
+    let h = `<div class="row"><span class="name">${g.on ? 'On' : 'Off'}</span>
+      ${g.on ? '<span class="badge on">acts on stations and autoplay</span>' : ''}
+      ${cap.reached ? '<span class="badge cap">cap reached</span>' : ''}`;
+    if (auth && auth.passphrase && !auth.unlocked) {
+      h += `<a class="badge" href="settings">unlock on settings to switch</a>`;
+    } else {
+      h += `<button id="guardtoggle" class="${g.on ? '' : 'block'}">${g.on ? 'Turn off' : 'Turn on'}</button>`;
+    }
+    h += '</div>';
+    const players = g.players || [];
+    h += `<div class="meta">Speakers: ${players.length ? players.map(esc).join(', ') : 'no speakers listed'}</div>`;
+    h += `<div class="meta">Cap: ${cap.hour ?? 0} of ${cap.hour_max ?? 6} this hour, ${cap.day ?? 0} of ${cap.day_max ?? 30} in 24 hours`
+      + (cap.reached === 'hour' ? ' · the hourly cap is reached: the guard only logs what it would have done'
+         : cap.reached === 'day' ? ' · the daily cap is reached: the guard only logs what it would have done' : '') + '</div>';
+    if (g.mode && !g.mode.live) h += `<div class="meta">This instance only logs (${esc(g.mode.why)}): nothing is sent.</div>`;
+    if (g.on && !g.loop) h += '<div class="err">The switch is on but the watcher is not running.</div>';
+    if (g.since) h += `<div class="meta">switched ${esc(when(g.since))}</div>`;
+    return h;
+  }
+
+  function logRow(r) {
+    const track = r.title ? `“${esc(r.title)}”` : 'a track';
+    return `<div class="log"><span class="what">${esc(OUTCOME[r.outcome] || r.outcome)}: ${esc(ACT[r.action] || r.action)}</span>
+      · ${track} by ${esc(r.artist || '?')} · ${esc(r.speaker || r.entity)} · ${esc(CASE[r.case] || r.case)}
+      · ${esc(when(r.at))}<div class="why">${esc(r.why)}</div></div>`;
+  }
+
   async function refresh() {
     const updated = document.getElementById('updated');
     try {
@@ -114,6 +161,14 @@ Nothing here sends anything to Music Assistant or a speaker.</p>
       document.getElementById('blocked').innerHTML = d.blocked.length
         ? d.blocked.map(blockedCard).join('') : '<div class="empty">No artist blocked.</div>';
       document.getElementById('lastrun').innerHTML = lastRun(d);
+      GUARD = d.guard || null; AUTH = d.guard_auth || null;
+      if (GUARD) {
+        document.getElementById('guard').innerHTML = guardCard(GUARD, AUTH);
+        const lg = document.getElementById('guardlog');
+        const rows = GUARD.log || [];
+        lg.style.display = 'block';
+        lg.innerHTML = rows.length ? rows.map(logRow).join('') : '<div class="empty" style="padding:0">Nothing logged yet.</div>';
+      }
       updated.textContent = 'updated ' + when(Date.now() / 1000);
     } catch (e) {
       updated.textContent = 'offline';
@@ -121,7 +176,32 @@ Nothing here sends anything to Music Assistant or a speaker.</p>
     }
   }
 
+  async function toggleGuard(b) {
+    b.disabled = true;
+    const msg = document.getElementById('guardmsg');
+    msg.textContent = '';
+    const turnOn = !(GUARD && GUARD.on);
+    if (turnOn && GUARD && GUARD.mode && GUARD.mode.live &&
+        !confirm('Turn the guard on? It sends thumbs down to Pandora and skips tracks.')) {
+      b.disabled = false; return;
+    }
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (AUTH && AUTH.token) headers['X-Settings-Token'] = AUTH.token;
+      const resp = await fetch('api/ai_artists/guard', { method: 'POST', headers, body: JSON.stringify({ on: turnOn }) });
+      if (!resp.ok) {
+        let detail = resp.statusText;
+        try { detail = (await resp.json()).detail || detail; } catch (_) {}
+        throw new Error(detail);
+      }
+    } catch (e) {
+      msg.textContent = 'The guard did not switch: ' + e.message;
+    }
+    await refresh();
+  }
+
   document.addEventListener('click', async ev => {
+    if (ev.target.closest('#guardtoggle')) { await toggleGuard(ev.target.closest('#guardtoggle')); return; }
     const b = ev.target.closest('button[data-act]');
     if (!b) return;
     b.disabled = true;

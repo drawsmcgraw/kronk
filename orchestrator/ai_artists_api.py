@@ -5,6 +5,11 @@ docs/features/ai-artist-review.md). Mounted by main.py with include_router.
 - GET /api/ai_artists, POST /api/ai_artists/block|dismiss|unblock: the
   page's data and actions, forwarded to tool_service's store as
   /api/shopping_list is. Each action writes the store only.
+- POST /api/ai_artists/guard {"on": bool}: the guard's toggle (M58-step2),
+  forwarded to tool_service's POST /ai_artists/guard. A guard that is on
+  sends thumbs down to Pandora, so when SETTINGS_PASSPHRASE_HASH is set the
+  toggle needs the /settings session (cookie and X-Settings-Token, as a
+  settings save does); unset, it is open, as Block is (criteria R5).
 - POST /internal/ai_artists/run: starts the nightly run as a background task
   and answers 202 at once; 409 while one runs. kronk-ai-artist-review.timer
   calls it by `docker exec` into the orchestrator, to its own localhost.
@@ -28,6 +33,7 @@ import ai_artist_review
 import config_loader
 import model_lock
 import pages_api
+import settings_auth
 import tools
 
 logger = logging.getLogger(__name__)
@@ -66,11 +72,34 @@ async def _forward(method: str, path: str, **kw):
     return resp.json()
 
 
+def guard_auth(request: Request) -> dict:
+    """What the page needs to send the toggle: whether a passphrase guards
+    it, and the session's second token when this browser is unlocked.
+    Reads the session without touching its idle clock: the page refreshes
+    every minute and must not keep a /settings session alive."""
+    if not settings_auth.stored_hash():
+        return {"passphrase": False, "unlocked": True, "token": None}
+    s = settings_auth.session_of(request) if settings_auth.hash_problem() is None else None
+    return {"passphrase": True, "unlocked": s is not None, "token": s.token if s else None}
+
+
 @router.get("/api/ai_artists")
-async def ai_artists_data():
+async def ai_artists_data(request: Request):
     data = await _forward("GET", "/ai_artists")
     data["running"] = ai_artist_review.running()
+    data["guard_auth"] = guard_auth(request)
     return data
+
+
+class GuardToggle(BaseModel):
+    on: bool
+
+
+@router.post("/api/ai_artists/guard")
+async def ai_artists_guard(request: Request, req: GuardToggle):
+    if settings_auth.stored_hash():
+        settings_auth.require(request)
+    return await _forward("POST", "/ai_artists/guard", json={"on": req.on})
 
 
 class Decision(BaseModel):
