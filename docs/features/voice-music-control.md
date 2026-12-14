@@ -1106,7 +1106,12 @@ characters; the time message by about 630. The music agent's round-1
 prompt: 2,271 tokens uncached (prompt evaluation 634 ms), against 1,343
 tokens (397 ms) for the uncached row of step 2's after-bench and 1,542 p50
 over its 46 rows: about +730 tokens, about +0.24 s when the cache misses.
-The after-bench's latency figures are the test's (criterion 5).
+On the 47-row bench (M61-step3-e2e.md, criterion 5), rows that play an
+exact match in both runs (n 19) went from 1.35 s to 1.77 s p50, +0.42 s
+(median per-row change +0.38 s): the reads add about 40 ms before round 1,
+a cache miss about 200 ms of prompt evaluation, and the rest is the model
+writing a little more before its call. Round-1 prompt tokens p50 1,542 to
+2,273; cached share 72.1 % to 70.4 %; `music.facts_ms` p50 48 ms.
 
 ## Blog hooks
 
