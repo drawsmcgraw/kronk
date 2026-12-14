@@ -64,6 +64,70 @@ autoplay picked it, and never touches a track someone asked for.
   `SETTINGS_PASSPHRASE_HASH` is set (it sends to Pandora); Block, Dismiss
   and Unblock stay open like the household's other pages.
 
+## Re-read against M58 as built (coordinator, 2026-12-13)
+
+Checked against `item-M58` (3c316a6) and the running system. Each line is
+a decision the build follows.
+
+- **R1. The poll is the guard's own template.** M56's `_fetch_players`
+  (`tool_service/main.py`, `_PLAYERS_TEMPLATE`) returns entity, name,
+  area, state, type and device key; no title, artist, content id,
+  `source` or `active_queue`. The guard makes one `/api/template` call a
+  tick over the allow-listed entities, returning for each: `state`,
+  `media_title`, `media_artist`, `media_content_id`, `source`,
+  `active_queue`, and the MA device key the way `_PLAYERS_TEMPLATE` reads
+  it (the queue id when `active_queue` is absent). One
+  `player_queues/get` (through `ma_read`, already allowed) when a listed
+  player is playing and its title or artist differs from the last tick,
+  including the first tick it is seen playing. Nothing else is read.
+- **R2. The allow-list** is a new key in `music.yaml`, `guard.players`
+  (a list of `media_player.*` entity ids), accepted by every schema that
+  validates `music.yaml` (tool_service's loader, and whatever the
+  orchestrator's `/settings` save checks it against, so a save keeps
+  working). Code default: empty. An empty list means the guard acts on
+  nothing and the page says "no speakers listed". The coordinator sets
+  dev's list before the test (`kronk-config/dev`, `config_reload.sh dev`)
+  and production's at promotion. Live MA players today: three pucks
+  (`home_assistant_voice_0ac919_pe_01`, `home_assistant_voice_0ab117`,
+  `satellite1_d8d1bc`) and the Sonos (`sonos_move_derp_2`, queue
+  `RINCON_F0F6C157FD4801400`): three pucks, not four. The Shields, the
+  Bravia and the MacBooks are never listed.
+- **R3. One gate for both actions.** `thumb_down_and_skip(entity, state,
+  uri, thumb=True)`: `MUSIC_DRY_RUN` returns first, before any call. With
+  `thumb`: taste feedback, `music/favorites/set_item` on `uri`, then the
+  skip. Without (`thumb=False`, the skip-only cases): no MA call, no
+  taste feedback, only `media_next_track`. Both verify the title changed,
+  as `rate_music` does (tenet 6); a skip that does not take is logged as
+  such and not retried. `rate_music`'s checks, replies and existing tests
+  stay as they are.
+- **R4. The store.** The switch, the action log and the cap's counts are
+  new tables in `ai_artists.db`, added by `CREATE TABLE IF NOT EXISTS` in
+  the existing `_SCHEMA` (the store has no other migration). "Migrated
+  from M58's schema" is an M58 store file with its four tables and none
+  of the guard's. Every attempted action counts against the cap, a
+  failed one too.
+- **R5. The toggle** is `POST /api/ai_artists/guard` on the orchestrator,
+  forwarded to tool_service as Block is. When `SETTINGS_PASSPHRASE_HASH`
+  is set it needs the `/settings` session (`settings_auth.session_of` and
+  the `X-Settings-Token` the settings saves use); unset, it is open, as
+  Block is. Production's `.env` has no hash today, so on production the
+  toggle is open; the feature doc says so.
+- **R6. The loop's life.** tool_service runs one uvicorn process
+  (`tool_service/Dockerfile` CMD, no workers flag), so one loop per
+  instance. At startup it starts the loop only when the switch reads on;
+  the toggle starts or cancels it. Production and dev each run their own
+  loop on their own store (`data/` and `data/dev/`).
+- **R7. Feeding a recorded pair on dev** (criterion 2) needs no route: a
+  command in the module, run in the dev container (`docker exec`), that
+  takes a recorded pair from a file and runs one tick through the same
+  executor choice and store the loop uses. It refuses, writing nothing,
+  when the instance is `production`. No HTTP route can feed a pair.
+- **R8. `SETTINGS_INSTANCE`** is added to `tool_service` (`production`)
+  and `tool_service-dev` (`dev`) in `docker-compose.yml`. The deploy
+  rebuilds tool_service; nothing else in compose changes.
+
+No wall-clock waits: no soak, no playback. The suite is the only long run.
+
 ## Scope
 
 1. **The guard decision is a pure function**,
