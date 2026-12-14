@@ -155,6 +155,15 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **Nightly AI-artist review** *(2026-12-13, work item M58)* — each night
+  at 04:20 Kronk reads the artists the house played from HA's history,
+  gathers MusicBrainz and search facts, and a batch-only `artist_check`
+  agent decides the artists with a signal; suspects are listed on
+  `/ai-artists` for Drew to block or dismiss, and a blocked artist is kept
+  out of Kronk's own picks. Sends nothing to Music Assistant. The guard
+  that acts on stations is M58-step2. `docs/features/ai-artist-review.md`,
+  `docs/sprint/M58-promote.md`.
+
 - **"What's playing" is answered from the speakers** *(2026-12-13, work
   item M60)* — every coordinator and home-agent request carries one line
   of what each Music Assistant speaker plays, read once per request; a
