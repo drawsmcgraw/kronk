@@ -200,3 +200,33 @@ entry as M58-step2 is folded into M58's.
 - **6 (learned artists not filtered by never or the AI-artist block)**:
   none applies today (never is empty; the guard is off and nothing is
   blocked in the top 15). A leftover, not a round.
+
+## Rulings on the test (coordinator, 2026-12-14)
+
+`M61-step3-e2e.md` (524c87c): ITEM FAILS on criteria 1 and 5, no blocker,
+no defect found. No fix round is ordered: neither miss has a fix inside
+this step's scope.
+
+- **F1 (criterion 1, misheard-station clause): 2 of 4, bar 3.** The rest of
+  criterion 1 is met: W/X accepted 2 → 6 (bar 6), R/N not accepted 5 → 5,
+  wrong played as success 2 → 2. Rows 39 and 40 moved because the model took
+  "Nujabes" from the facts; 45 and 46 picked Nujabes Radio. Rows 14 and 42
+  end as before: the right station is candidate #1 and on the station list,
+  and the model picks 0, then the not-found names it as closest. More facts
+  will not move that; a code pick or a floor would, and both are Drew's
+  direction (decision #205's options b and c). The bar is the coordinator's
+  own, set for #205, so the choice goes to Drew.
+- **F2 (criterion 5): +0.42 s against +0.4 s**, measured once (n 19,
+  median per-row delta +0.38 s; reads +40 ms, a cache miss +200 ms, the
+  rest decode length). Within M61 ruling 1.1's +0.6 s for the item.
+  Accepted as a stated limit.
+- **F3, F4, F9**: sampling on single rows, within the bars. Noted.
+- **F5** (the coordinator spoke a text tool call, replay row inc-1129, 1 of
+  2 runs; 0 of 278 production voice runs): pre-existing, not this step. A
+  leftover beside #201.
+- **F6** (a recent YouTube Music search play cannot be named back): a
+  leftover; recent plays carry name, type and provider by scope.
+- **F7** (a name with a newline or ending in ":" would distort the layout;
+  none of today's 71): noted, not recorded.
+- **F8** (the doc's latency): the coordinator corrects the figure at
+  promotion (doc only).
