@@ -1,0 +1,4739 @@
+{
+ "meta": {
+  "mode": "bench",
+  "started": "2026-12-14T14:11:57+00:00",
+  "target": {
+   "pipeline": "dev shims",
+   "kronk_url": "http://localhost/dev",
+   "status_url": "http://localhost/dev/api/status",
+   "orchestrator": "kronk-orchestrator-dev-1",
+   "tool_service": "kronk-tool_service-dev-1"
+  },
+  "tool_service_health": {
+   "status": "ok",
+   "music_dry_run": true
+  },
+  "corpus": "/home/drew/git-repos/drawsmcgraw/kronk/tests/voice_corpus.jsonl",
+  "git_commit": "4f10380",
+  "rows": 47,
+  "skipped": [],
+  "stand_in": "Text is a stand-in for the blueprint hand-off: the row's text, plus ' in the <origin.area>' when the area is set and the sentence names no player or room (the blueprint picks its phrase from the live players). No device id is attached.",
+  "no_area_room": null,
+  "ma_playing_at_start": [],
+  "notes": [
+   "offsets are from the start of the dev pipeline span",
+   "no listen, transcribe, HA intent, play call, verify or playing: dry run",
+   "percentiles are nearest-rank",
+   "llm_<agent>_round_<n>: LLM calls by agent (the agent.* parent), so a coordinator call and a delegated agent's call are separate stages; llm_round_any is every LLM call."
+  ],
+  "finished": "2026-12-14T14:16:59+00:00"
+ },
+ "runs": [
+  {
+   "id": "m61g-01-blade-spirit-on-the-water-by",
+   "text_sent": "Blade Spirit on the Water by Bob Dylan. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 7.7,
+   "reply": "Dry run: would play the track Spirit On The Water by Bob Dylan on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "5fc5ddbb5b30b28996a673c75e3f3cfc",
+   "rule": "direct/default",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 12,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 29,
+     "ms": 1530,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2492,
+     "cached_tokens": 0,
+     "output_tokens": 101,
+     "timings": {
+      "prompt_n": 2492,
+      "prompt_ms": 705,
+      "cache_n": 0,
+      "predicted_n": 101,
+      "predicted_ms": 775,
+      "draft_n": 102,
+      "draft_n_accepted": 66
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 1584,
+     "ms": 6104
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 1601,
+     "ms": 1796,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1344,
+     "cached_tokens": 0,
+     "output_tokens": 179,
+     "timings": {
+      "prompt_n": 1344,
+      "prompt_ms": 400,
+      "cache_n": 0,
+      "predicted_n": 179,
+      "predicted_ms": 1352,
+      "draft_n": 189,
+      "draft_n_accepted": 115
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3410,
+     "ms": 2214
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 3425,
+     "ms": 2195,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 3425,
+     "ms": 2167,
+     "n": 3,
+     "longest_ms": 2141
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 5624,
+     "ms": 2020,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1619,
+     "cached_tokens": 1314,
+     "output_tokens": 212,
+     "timings": {
+      "prompt_n": 305,
+      "prompt_ms": 129,
+      "cache_n": 1314,
+      "predicted_n": 212,
+      "predicted_ms": 1844,
+      "draft_n": 261,
+      "draft_n_accepted": 124
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 7670,
+     "ms": 18
+    }
+   ],
+   "verdict": {
+    "media_type": "track",
+    "resolved_name": "Spirit On The Water",
+    "resolved_artist": "Bob Dylan",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "Spirit On The Water",
+    "artist": "Bob Dylan",
+    "media_type": "track"
+   },
+   "ending": "played",
+   "candidate_rounds": 1,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-02-play-the-album-daisies-of-the",
+   "text_sent": "Play the album, Daisies of the Galaxy. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.65,
+   "reply": "Dry run: would play the album Daisies of the Galaxy by Eels on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "8396cff6dd106887056ab48af1004ca4",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 24,
+     "ms": 1560,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1544,
+     "cached_tokens": 0,
+     "output_tokens": 154,
+     "timings": {
+      "prompt_n": 1544,
+      "prompt_ms": 437,
+      "cache_n": 0,
+      "predicted_n": 154,
+      "predicted_ms": 1073,
+      "draft_n": 147,
+      "draft_n_accepted": 104
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1595,
+     "ms": 35
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1611,
+     "ms": 17,
+     "outcome": "exact"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1611,
+     "ms": 11,
+     "n": 1,
+     "longest_ms": 11
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "Daisies of the Galaxy",
+    "resolved_artist": "Eels",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "Daisies of the Galaxy",
+    "artist": "Eels",
+    "media_type": "album"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-03-play-the-album-protection-by-massive",
+   "text_sent": "Play the album protection by massive attack in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.07,
+   "reply": "Dry run: would play the album Protection by Massive Attack on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "53782a56bbf83d4e524a3c84cb3ff005",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 26,
+     "ms": 974,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1541,
+     "cached_tokens": 1532,
+     "output_tokens": 130,
+     "timings": {
+      "prompt_n": 9,
+      "prompt_ms": 30,
+      "cache_n": 1532,
+      "predicted_n": 130,
+      "predicted_ms": 917,
+      "draft_n": 129,
+      "draft_n_accepted": 86
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1012,
+     "ms": 36
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1030,
+     "ms": 17,
+     "outcome": "exact"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1030,
+     "ms": 10,
+     "n": 2,
+     "longest_ms": 10
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "Protection",
+    "resolved_artist": "Massive Attack",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "Protection",
+    "artist": "Massive Attack",
+    "media_type": "album"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-04-play-cracker-radio",
+   "text_sent": "Play Cracker Radio. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 0.78,
+   "reply": "Dry run: would play the Pandora station Cracker Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "c4602f381a3d7c682fc0242abfdbe623",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 26,
+     "ms": 699,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1539,
+     "cached_tokens": 1530,
+     "output_tokens": 99,
+     "timings": {
+      "prompt_n": 9,
+      "prompt_ms": 30,
+      "cache_n": 1530,
+      "predicted_n": 99,
+      "predicted_ms": 644,
+      "draft_n": 90,
+      "draft_n_accepted": 68
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 737,
+     "ms": 22
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 753,
+     "ms": 5
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 753,
+     "ms": 5,
+     "n": 1,
+     "longest_ms": 5
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Cracker Radio",
+    "verdict": "radio"
+   },
+   "played": {
+    "name": "Cracker Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-05-play-moby-radio",
+   "text_sent": "Play Moby Radio. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.85,
+   "reply": "Dry run: would play the Pandora station Moby Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "9a5e339176d638cc83c64fdaf037069c",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 30,
+     "ms": 1752,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1539,
+     "cached_tokens": 1530,
+     "output_tokens": 200,
+     "timings": {
+      "prompt_n": 9,
+      "prompt_ms": 31,
+      "cache_n": 1530,
+      "predicted_n": 200,
+      "predicted_ms": 1698,
+      "draft_n": 240,
+      "draft_n_accepted": 119
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1807,
+     "ms": 25
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 1825,
+     "ms": 6
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1825,
+     "ms": 6,
+     "n": 1,
+     "longest_ms": 6
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Moby Radio",
+    "verdict": "radio"
+   },
+   "played": {
+    "name": "Moby Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-06-play-the-album-just-like-fire",
+   "text_sent": "Play the album Just Like Fire on the Sonos Move Dirt. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.53,
+   "reply": "I couldn't play that. I couldn't find an album called Just Like Fire in Music Assistant. The closest I found was Just Like Fire by Spatoon AI.",
+   "trace_id": "33cde229fa27c7f27d2f6e89d850bf1c",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 24,
+     "ms": 2258,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1546,
+     "cached_tokens": 1530,
+     "output_tokens": 294,
+     "timings": {
+      "prompt_n": 16,
+      "prompt_ms": 30,
+      "cache_n": 1530,
+      "predicted_n": 294,
+      "predicted_ms": 2202,
+      "draft_n": 306,
+      "draft_n_accepted": 192
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2285,
+     "ms": 33
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2300,
+     "ms": 15,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2300,
+     "ms": 14,
+     "n": 1,
+     "longest_ms": 14
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2318,
+     "ms": 2176,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1797,
+     "cached_tokens": 1521,
+     "output_tokens": 266,
+     "timings": {
+      "prompt_n": 276,
+      "prompt_ms": 105,
+      "cache_n": 1521,
+      "predicted_n": 266,
+      "predicted_ms": 2022,
+      "draft_n": 288,
+      "draft_n_accepted": 169
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4506,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "R"
+  },
+  {
+   "id": "m61g-07-i-need-you-to-play-that",
+   "text_sent": "I need you to play that album on the Sonos Move Derp speaker.",
+   "stand_in": false,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 5.13,
+   "reply": "I couldn't play that. I couldn't find an album called Just Like Fire in Music Assistant. The closest I found was Just Like Fire by Spatoon AI.",
+   "trace_id": "b9f453aea3590971d2a67b9b151a059d",
+   "rule": "direct/default",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 8,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 29,
+     "ms": 925,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2542,
+     "cached_tokens": 2457,
+     "output_tokens": 117,
+     "timings": {
+      "prompt_n": 85,
+      "prompt_ms": 64,
+      "cache_n": 2457,
+      "predicted_n": 117,
+      "predicted_ms": 809,
+      "draft_n": 114,
+      "draft_n_accepted": 78
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 966,
+     "ms": 4142
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 983,
+     "ms": 1513,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1338,
+     "cached_tokens": 0,
+     "output_tokens": 155,
+     "timings": {
+      "prompt_n": 1338,
+      "prompt_ms": 393,
+      "cache_n": 0,
+      "predicted_n": 155,
+      "predicted_ms": 1073,
+      "draft_n": 153,
+      "draft_n_accepted": 104
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2509,
+     "ms": 28
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2524,
+     "ms": 10,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2524,
+     "ms": 5,
+     "n": 1,
+     "longest_ms": 5
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2537,
+     "ms": 2553,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1589,
+     "cached_tokens": 1305,
+     "output_tokens": 281,
+     "timings": {
+      "prompt_n": 284,
+      "prompt_ms": 120,
+      "cache_n": 1305,
+      "predicted_n": 281,
+      "predicted_ms": 2388,
+      "draft_n": 330,
+      "draft_n_accepted": 171
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5102,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "history_turns": 2,
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "R"
+  },
+  {
+   "id": "m61g-08-try-that-again",
+   "text_sent": "Try that again.",
+   "stand_in": false,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.86,
+   "reply": "Dry run: would play the album 1995 by Kruder & Dorfmeister on the Sonos Move Derp speaker. Nothing was sent to the speaker.",
+   "trace_id": "5331345567f1cef4937c8a429f4e9d57",
+   "rule": "direct/default",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 8,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 26,
+     "ms": 1448,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2545,
+     "cached_tokens": 2457,
+     "output_tokens": 166,
+     "timings": {
+      "prompt_n": 88,
+      "prompt_ms": 51,
+      "cache_n": 2457,
+      "predicted_n": 166,
+      "predicted_ms": 1339,
+      "draft_n": 192,
+      "draft_n_accepted": 101
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 1487,
+     "ms": 1370
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 1508,
+     "ms": 1297,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1347,
+     "cached_tokens": 1321,
+     "output_tokens": 185,
+     "timings": {
+      "prompt_n": 26,
+      "prompt_ms": 30,
+      "cache_n": 1321,
+      "predicted_n": 185,
+      "predicted_ms": 1216,
+      "draft_n": 171,
+      "draft_n_accepted": 127
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2816,
+     "ms": 40
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2834,
+     "ms": 19,
+     "outcome": "exact"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2834,
+     "ms": 15,
+     "n": 2,
+     "longest_ms": 15
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "1995",
+    "resolved_artist": "Kruder & Dorfmeister",
+    "verdict": "none"
+   },
+   "history_turns": 2,
+   "played": {
+    "name": "1995",
+    "artist": "Kruder & Dorfmeister",
+    "media_type": "album"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-09-play-some-asset-jazz",
+   "text_sent": "play some Asset Jazz. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 3.97,
+   "reply": "Dry run: would play the playlist Asset on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "f7b0ca60be5f86ad11437b20c0c24bd4",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 8,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 29,
+     "ms": 795,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1539,
+     "cached_tokens": 1529,
+     "output_tokens": 92,
+     "timings": {
+      "prompt_n": 10,
+      "prompt_ms": 28,
+      "cache_n": 1529,
+      "predicted_n": 92,
+      "predicted_ms": 723,
+      "draft_n": 99,
+      "draft_n_accepted": 58
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 836,
+     "ms": 87
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 853,
+     "ms": 40,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 880,
+     "ms": 32,
+     "n": 6,
+     "longest_ms": 18
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 893,
+     "ms": 27,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 923,
+     "ms": 3003,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1794,
+     "cached_tokens": 0,
+     "output_tokens": 276,
+     "timings": {
+      "prompt_n": 1794,
+      "prompt_ms": 530,
+      "cache_n": 0,
+      "predicted_n": 276,
+      "predicted_ms": 2423,
+      "draft_n": 333,
+      "draft_n_accepted": 165
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3938,
+     "ms": 17
+    }
+   ],
+   "verdict": {
+    "media_type": "playlist",
+    "resolved_name": "Asset",
+    "verdict": "playlist"
+   },
+   "played": {
+    "name": "Asset",
+    "artist": null,
+    "media_type": "playlist"
+   },
+   "ending": "played",
+   "candidate_rounds": 1,
+   "grade": "wrong",
+   "then": "X"
+  },
+  {
+   "id": "m61g-10-play-the-album-keep-it-unreal",
+   "text_sent": "Play the album Keep It Unreal by Mr. Scruff. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 0.9,
+   "reply": "Dry run: would play the album Keep It Unreal by Mr. Scruff on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "1c3032ab76485df50dfd958ab0275001",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 28,
+     "ms": 803,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1546,
+     "cached_tokens": 1529,
+     "output_tokens": 106,
+     "timings": {
+      "prompt_n": 17,
+      "prompt_ms": 28,
+      "cache_n": 1529,
+      "predicted_n": 106,
+      "predicted_ms": 732,
+      "draft_n": 105,
+      "draft_n_accepted": 70
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 844,
+     "ms": 35
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 859,
+     "ms": 17,
+     "outcome": "exact"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 859,
+     "ms": 14,
+     "n": 2,
+     "longest_ms": 14
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "Keep It Unreal",
+    "resolved_artist": "Mr. Scruff",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "Keep It Unreal",
+    "artist": "Mr. Scruff",
+    "media_type": "album"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-11-play-the-album-the-division-bell",
+   "text_sent": "Play the album, The Division Bell. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.6,
+   "reply": "Dry run: would play the album The Division Bell by Pink Floyd on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "fa7a80a326645933440c97f0056d6491",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 25,
+     "ms": 1287,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1542,
+     "cached_tokens": 1532,
+     "output_tokens": 170,
+     "timings": {
+      "prompt_n": 10,
+      "prompt_ms": 29,
+      "cache_n": 1532,
+      "predicted_n": 170,
+      "predicted_ms": 1233,
+      "draft_n": 180,
+      "draft_n_accepted": 109
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1325,
+     "ms": 28
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1340,
+     "ms": 11,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1340,
+     "ms": 9,
+     "n": 1,
+     "longest_ms": 9
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 1353,
+     "ms": 1204,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1782,
+     "cached_tokens": 0,
+     "output_tokens": 88,
+     "timings": {
+      "prompt_n": 1782,
+      "prompt_ms": 509,
+      "cache_n": 0,
+      "predicted_n": 88,
+      "predicted_ms": 651,
+      "draft_n": 87,
+      "draft_n_accepted": 59
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2569,
+     "ms": 17
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "The Division Bell",
+    "resolved_artist": "Pink Floyd",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "The Division Bell",
+    "artist": "Pink Floyd",
+    "media_type": "album"
+   },
+   "ending": "played",
+   "candidate_rounds": 1,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-12-play-the-song-the-girl-with",
+   "text_sent": "Play the song, the girl with the sun in her head. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 3.7,
+   "reply": "Dry run: would play the track The Girl With The Sun In Her Head by Orbital on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "c69124d63c452646cebaf3e33407062a",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 32,
+     "ms": 1904,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1547,
+     "cached_tokens": 0,
+     "output_tokens": 179,
+     "timings": {
+      "prompt_n": 1547,
+      "prompt_ms": 443,
+      "cache_n": 0,
+      "predicted_n": 179,
+      "predicted_ms": 1417,
+      "draft_n": 195,
+      "draft_n_accepted": 113
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1938,
+     "ms": 54
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 1955,
+     "ms": 9,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1965,
+     "ms": 25,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1965,
+     "ms": 19,
+     "n": 4,
+     "longest_ms": 18
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 1992,
+     "ms": 1655,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1788,
+     "cached_tokens": 1524,
+     "output_tokens": 234,
+     "timings": {
+      "prompt_n": 264,
+      "prompt_ms": 103,
+      "cache_n": 1524,
+      "predicted_n": 234,
+      "predicted_ms": 1504,
+      "draft_n": 207,
+      "draft_n_accepted": 164
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3660,
+     "ms": 17
+    }
+   ],
+   "verdict": {
+    "media_type": "track",
+    "resolved_name": "The Girl With The Sun In Her Head",
+    "resolved_artist": "Orbital",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "The Girl With The Sun In Her Head",
+    "artist": "Orbital",
+    "media_type": "track"
+   },
+   "ending": "played",
+   "candidate_rounds": 1,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-13-play-parapstellar-radio-in-pandora",
+   "text_sent": "Play Parapstellar Radio in Pandora. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.57,
+   "reply": "I couldn't play that. I couldn't find a station called Parapstellar Radio in Music Assistant. The closest I found was Parov Stelar Radio.",
+   "trace_id": "7e45cf31f2526e394169380cd526e04f",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 27,
+     "ms": 1802,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1542,
+     "cached_tokens": 1530,
+     "output_tokens": 241,
+     "timings": {
+      "prompt_n": 12,
+      "prompt_ms": 28,
+      "cache_n": 1530,
+      "predicted_n": 241,
+      "predicted_ms": 1728,
+      "draft_n": 246,
+      "draft_n_accepted": 159
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1842,
+     "ms": 421
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 1858,
+     "ms": 370
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1858,
+     "ms": 388,
+     "n": 4,
+     "longest_ms": 370
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2228,
+     "ms": 32,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2263,
+     "ms": 2270,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1773,
+     "cached_tokens": 1534,
+     "output_tokens": 278,
+     "timings": {
+      "prompt_n": 239,
+      "prompt_ms": 86,
+      "cache_n": 1534,
+      "predicted_n": 278,
+      "predicted_ms": 2133,
+      "draft_n": 300,
+      "draft_n_accepted": 177
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4545,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "R"
+  },
+  {
+   "id": "m61g-14-play-tower-of-stellar-radio-on",
+   "text_sent": "Play Tower of Stellar Radio on Pandora. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 5.58,
+   "reply": "I couldn't play that. I couldn't find a station called Tower of Stellar Radio in Music Assistant. The closest I found was Parov Stelar Radio.",
+   "trace_id": "83df162f1a106eee220033d08f712507",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 26,
+     "ms": 2427,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1542,
+     "cached_tokens": 1530,
+     "output_tokens": 297,
+     "timings": {
+      "prompt_n": 12,
+      "prompt_ms": 29,
+      "cache_n": 1530,
+      "predicted_n": 297,
+      "predicted_ms": 2351,
+      "draft_n": 333,
+      "draft_n_accepted": 185
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2465,
+     "ms": 192
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2482,
+     "ms": 138
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2482,
+     "ms": 155,
+     "n": 4,
+     "longest_ms": 137
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2619,
+     "ms": 35,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2658,
+     "ms": 2889,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1788,
+     "cached_tokens": 0,
+     "output_tokens": 278,
+     "timings": {
+      "prompt_n": 1788,
+      "prompt_ms": 509,
+      "cache_n": 0,
+      "predicted_n": 278,
+      "predicted_ms": 2330,
+      "draft_n": 318,
+      "draft_n_accepted": 171
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5559,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "X"
+  },
+  {
+   "id": "m61g-15-play-powerpuff-stellar-radio-on-pandora",
+   "text_sent": "Play Powerpuff Stellar Radio on Pandora. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 3.64,
+   "reply": "I couldn't play that. I couldn't find a station called Powerpuff Stellar Radio in Music Assistant. The closest I found was Parov Stelar Radio.",
+   "trace_id": "ee714802bccc0bdd4d60d188c474d2ae",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 26,
+     "ms": 2193,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1542,
+     "cached_tokens": 1530,
+     "output_tokens": 285,
+     "timings": {
+      "prompt_n": 12,
+      "prompt_ms": 28,
+      "cache_n": 1530,
+      "predicted_n": 285,
+      "predicted_ms": 2115,
+      "draft_n": 300,
+      "draft_n_accepted": 184
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2222,
+     "ms": 189
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2238,
+     "ms": 138
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2238,
+     "ms": 154,
+     "n": 4,
+     "longest_ms": 138
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2377,
+     "ms": 32,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2412,
+     "ms": 1195,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1773,
+     "cached_tokens": 0,
+     "output_tokens": 91,
+     "timings": {
+      "prompt_n": 1773,
+      "prompt_ms": 508,
+      "cache_n": 0,
+      "predicted_n": 91,
+      "predicted_ms": 642,
+      "draft_n": 87,
+      "draft_n_accepted": 61
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3620,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "R"
+  },
+  {
+   "id": "m61g-16-play-the-album-ulrich-schnauss-and",
+   "text_sent": "Play the album Ulrich Schnauss and Jonas Monk. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 5.39,
+   "reply": "I couldn't play that. I couldn't find an album called album by Ulrich Schnauss and Jonas Monk in Music Assistant. The closest I found was The Album by The Avalanches.",
+   "trace_id": "51174ab25f1fd8e7dbad42160e645906",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 25,
+     "ms": 2147,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1545,
+     "cached_tokens": 1530,
+     "output_tokens": 295,
+     "timings": {
+      "prompt_n": 15,
+      "prompt_ms": 28,
+      "cache_n": 1530,
+      "predicted_n": 295,
+      "predicted_ms": 2071,
+      "draft_n": 300,
+      "draft_n_accepted": 194
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2175,
+     "ms": 893
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2191,
+     "ms": 873,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2192,
+     "ms": 866,
+     "n": 3,
+     "longest_ms": 469
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 3068,
+     "ms": 2282,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1842,
+     "cached_tokens": 1534,
+     "output_tokens": 296,
+     "timings": {
+      "prompt_n": 308,
+      "prompt_ms": 115,
+      "cache_n": 1534,
+      "predicted_n": 296,
+      "predicted_ms": 2114,
+      "draft_n": 297,
+      "draft_n_accepted": 196
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5362,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "R"
+  },
+  {
+   "id": "m61g-17-play-the-song-a-place-for",
+   "text_sent": "Play the song A Place For My Stuff by George Carlin. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.4,
+   "reply": "Dry run: would play the track A Place for My Stuff by George Carlin on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "dfdb628d437582028de2892822273ca3",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 28,
+     "ms": 1288,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1547,
+     "cached_tokens": 1531,
+     "output_tokens": 199,
+     "timings": {
+      "prompt_n": 16,
+      "prompt_ms": 28,
+      "cache_n": 1531,
+      "predicted_n": 199,
+      "predicted_ms": 1214,
+      "draft_n": 174,
+      "draft_n_accepted": 140
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1342,
+     "ms": 40
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1358,
+     "ms": 22,
+     "outcome": "exact"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1358,
+     "ms": 14,
+     "n": 2,
+     "longest_ms": 14
+    }
+   ],
+   "verdict": {
+    "media_type": "track",
+    "resolved_name": "A Place for My Stuff",
+    "resolved_artist": "George Carlin",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "A Place for My Stuff",
+    "artist": "George Carlin",
+    "media_type": "track"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-18-play-the-album-what-am-i",
+   "text_sent": "Play the album. What am I doing in New Jersey? in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 3.52,
+   "reply": "I do not have access to your location or activity data. Please clarify which album you would like me to play.",
+   "trace_id": "a0daf03e52bf58822c81e666a014caa9",
+   "rule": "direct/messy",
+   "tools": [],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "messy"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 26,
+     "ms": 3468,
+     "model": "gemma-4-e4b",
+     "phase": "synthesis",
+     "input_tokens": 2495,
+     "cached_tokens": 0,
+     "output_tokens": 283,
+     "timings": {
+      "prompt_n": 2495,
+      "prompt_ms": 700,
+      "cache_n": 0,
+      "predicted_n": 283,
+      "predicted_ms": 2715,
+      "draft_n": 372,
+      "draft_n_accepted": 158
+     },
+     "lock_wait_ms": 0
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span (no play_music call)"
+   },
+   "played": null,
+   "ending": "no_play_call",
+   "candidate_rounds": 0,
+   "grade": "not_found",
+   "then": "W"
+  },
+  {
+   "id": "m61g-19-play-the-album-what-am-i",
+   "text_sent": "Play the album What Am I Doing in New Jersey. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.38,
+   "reply": "Dry run: would play the album What Am I Doing in New Jersey? by George Carlin on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "137f5701eb5f8b00ee1e61a994fff120",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 24,
+     "ms": 2297,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1545,
+     "cached_tokens": 1531,
+     "output_tokens": 288,
+     "timings": {
+      "prompt_n": 14,
+      "prompt_ms": 29,
+      "cache_n": 1531,
+      "predicted_n": 288,
+      "predicted_ms": 2214,
+      "draft_n": 297,
+      "draft_n_accepted": 188
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2323,
+     "ms": 34
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2339,
+     "ms": 16,
+     "outcome": "exact"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2339,
+     "ms": 11,
+     "n": 1,
+     "longest_ms": 11
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "What Am I Doing in New Jersey?",
+    "resolved_artist": "George Carlin",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "What Am I Doing in New Jersey?",
+    "artist": "George Carlin",
+    "media_type": "album"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-20-play-the-album-sea-monster-by",
+   "text_sent": "Play the album Sea Monster by Jellyfish. in the Basement Theater",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Basement Theater",
+   "latency_s": 6.37,
+   "reply": "I couldn't play that. I couldn't find an album called Sea Monster by Jellyfish in Music Assistant. The closest I found was Sea Monster by Brutal Caesar and Tha Soloist.",
+   "trace_id": "8370db18e636b9ec34d305cda84f61cb",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 26,
+     "ms": 3109,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1544,
+     "cached_tokens": 0,
+     "output_tokens": 299,
+     "timings": {
+      "prompt_n": 1544,
+      "prompt_ms": 437,
+      "cache_n": 0,
+      "predicted_n": 299,
+      "predicted_ms": 2622,
+      "draft_n": 366,
+      "draft_n_accepted": 176
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3148,
+     "ms": 1603
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 3164,
+     "ms": 1583,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 3164,
+     "ms": 1567,
+     "n": 3,
+     "longest_ms": 1547
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 4751,
+     "ms": 1586,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1800,
+     "cached_tokens": 1514,
+     "output_tokens": 188,
+     "timings": {
+      "prompt_n": 286,
+      "prompt_ms": 118,
+      "cache_n": 1514,
+      "predicted_n": 188,
+      "predicted_ms": 1425,
+      "draft_n": 192,
+      "draft_n_accepted": 123
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 6349,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "accepted",
+   "then": "W"
+  },
+  {
+   "id": "m61g-21-play-the-album-sea-monster-by",
+   "text_sent": "Play the album Sea Monster by Joey Pecoraro. in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 2.65,
+   "reply": "Dry run: would play the album Sea Monster by Joey Pecoraro on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "eeeda25d1666c9aa797c72841f293f20",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 26,
+     "ms": 2577,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1545,
+     "cached_tokens": 0,
+     "output_tokens": 292,
+     "timings": {
+      "prompt_n": 1545,
+      "prompt_ms": 441,
+      "cache_n": 0,
+      "predicted_n": 292,
+      "predicted_ms": 2082,
+      "draft_n": 279,
+      "draft_n_accepted": 198
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2604,
+     "ms": 31
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2620,
+     "ms": 13,
+     "outcome": "exact"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2620,
+     "ms": 9,
+     "n": 2,
+     "longest_ms": 9
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "Sea Monster",
+    "resolved_artist": "Joey Pecoraro",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "Sea Monster",
+    "artist": "Joey Pecoraro",
+    "media_type": "album"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-22-play-justin-johnson-radio-from-pandora",
+   "text_sent": "play Justin Johnson radio from Pandora. in the Office",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Office",
+   "latency_s": 2.2,
+   "reply": "Dry run: would play the Pandora station Justin Johnson Radio on the Office speaker. Nothing was sent to the speaker.",
+   "trace_id": "ef40f9261817ea09c567007677159ddc",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 27,
+     "ms": 2117,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1541,
+     "cached_tokens": 1529,
+     "output_tokens": 284,
+     "timings": {
+      "prompt_n": 12,
+      "prompt_ms": 31,
+      "cache_n": 1529,
+      "predicted_n": 284,
+      "predicted_ms": 2058,
+      "draft_n": 285,
+      "draft_n_accepted": 188
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2159,
+     "ms": 24
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2175,
+     "ms": 5
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2175,
+     "ms": 5,
+     "n": 1,
+     "longest_ms": 5
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Justin Johnson Radio",
+    "verdict": "radio"
+   },
+   "played": {
+    "name": "Justin Johnson Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-23-play-cracker-radio",
+   "text_sent": "Play cracker radio in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.39,
+   "reply": "Dry run: would play the Pandora station Cracker Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "824f362404da7b51b16ed89209291008",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 28,
+     "ms": 1312,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1537,
+     "cached_tokens": 0,
+     "output_tokens": 123,
+     "timings": {
+      "prompt_n": 1537,
+      "prompt_ms": 434,
+      "cache_n": 0,
+      "predicted_n": 123,
+      "predicted_ms": 834,
+      "draft_n": 114,
+      "draft_n_accepted": 85
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1353,
+     "ms": 23
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 1370,
+     "ms": 5
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1370,
+     "ms": 5,
+     "n": 1,
+     "longest_ms": 5
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Cracker Radio",
+    "verdict": "radio"
+   },
+   "played": {
+    "name": "Cracker Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-24-play-anime-pop-radio",
+   "text_sent": "Play anime pop radio. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.36,
+   "reply": "Dry run: would play the Pandora station Anime Pop Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "22db23a2b0b1fbb4f11c68006c3506e4",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 24,
+     "ms": 2295,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1539,
+     "cached_tokens": 1530,
+     "output_tokens": 283,
+     "timings": {
+      "prompt_n": 9,
+      "prompt_ms": 30,
+      "cache_n": 1530,
+      "predicted_n": 283,
+      "predicted_ms": 2238,
+      "draft_n": 309,
+      "draft_n_accepted": 179
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2321,
+     "ms": 24
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2336,
+     "ms": 8
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2337,
+     "ms": 8,
+     "n": 1,
+     "longest_ms": 8
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Anime Pop Radio",
+    "verdict": "radio"
+   },
+   "played": {
+    "name": "Anime Pop Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-25-play-the-song-beans-and-cornbread",
+   "text_sent": "Play the song Beans and Cornbread. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.87,
+   "reply": "I couldn't play that. I couldn't find a track called Beans and Cornbread in Music Assistant. The closest I found was Beans and Cornbread by Louis Jordan.",
+   "trace_id": "b970243015c0254b4cdf4845fb5851f5",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 25,
+     "ms": 2335,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1542,
+     "cached_tokens": 1530,
+     "output_tokens": 279,
+     "timings": {
+      "prompt_n": 12,
+      "prompt_ms": 31,
+      "cache_n": 1530,
+      "predicted_n": 279,
+      "predicted_ms": 2279,
+      "draft_n": 315,
+      "draft_n_accepted": 173
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2372,
+     "ms": 28
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2387,
+     "ms": 11,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2388,
+     "ms": 8,
+     "n": 1,
+     "longest_ms": 8
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2400,
+     "ms": 2429,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1807,
+     "cached_tokens": 0,
+     "output_tokens": 278,
+     "timings": {
+      "prompt_n": 1807,
+      "prompt_ms": 527,
+      "cache_n": 0,
+      "predicted_n": 278,
+      "predicted_ms": 1852,
+      "draft_n": 249,
+      "draft_n_accepted": 194
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4841,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "R"
+  },
+  {
+   "id": "m61g-26-play-the-song-weapon-of-choice",
+   "text_sent": "Play the song, Weapon of Choice. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.63,
+   "reply": "Dry run: would play the track Weapon Of Choice by Fatboy Slim on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "794e02836abe7540b2f0307d135e03a5",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 26,
+     "ms": 1062,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1542,
+     "cached_tokens": 1532,
+     "output_tokens": 148,
+     "timings": {
+      "prompt_n": 10,
+      "prompt_ms": 28,
+      "cache_n": 1532,
+      "predicted_n": 148,
+      "predicted_ms": 989,
+      "draft_n": 144,
+      "draft_n_accepted": 99
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1114,
+     "ms": 33
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1130,
+     "ms": 15,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1130,
+     "ms": 13,
+     "n": 1,
+     "longest_ms": 13
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 1147,
+     "ms": 1437,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1781,
+     "cached_tokens": 0,
+     "output_tokens": 100,
+     "timings": {
+      "prompt_n": 1781,
+      "prompt_ms": 511,
+      "cache_n": 0,
+      "predicted_n": 100,
+      "predicted_ms": 880,
+      "draft_n": 117,
+      "draft_n_accepted": 60
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2597,
+     "ms": 18
+    }
+   ],
+   "verdict": {
+    "media_type": "track",
+    "resolved_name": "Weapon Of Choice",
+    "resolved_artist": "Fatboy Slim",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "Weapon Of Choice",
+    "artist": "Fatboy Slim",
+    "media_type": "track"
+   },
+   "ending": "played",
+   "candidate_rounds": 1,
+   "grade": "accepted",
+   "then": "W"
+  },
+  {
+   "id": "m61g-27-play-the-song-weapon-of-choice",
+   "text_sent": "Play the Song Weapon of Choice by Fatboy Slim. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.44,
+   "reply": "Dry run: would play the track Weapon Of Choice by Fatboy Slim on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "d3cd4ede2d349dd9608520c35b35ab9d",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 28,
+     "ms": 2356,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1545,
+     "cached_tokens": 1531,
+     "output_tokens": 298,
+     "timings": {
+      "prompt_n": 14,
+      "prompt_ms": 29,
+      "cache_n": 1531,
+      "predicted_n": 298,
+      "predicted_ms": 2279,
+      "draft_n": 318,
+      "draft_n_accepted": 191
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2387,
+     "ms": 35
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2403,
+     "ms": 17,
+     "outcome": "exact"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2403,
+     "ms": 12,
+     "n": 2,
+     "longest_ms": 12
+    }
+   ],
+   "verdict": {
+    "media_type": "track",
+    "resolved_name": "Weapon Of Choice",
+    "resolved_artist": "Fatboy Slim",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "Weapon Of Choice",
+    "artist": "Fatboy Slim",
+    "media_type": "track"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-28-play-the-song-clint-eastwood",
+   "text_sent": "Play the song, Clint Eastwood. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.06,
+   "reply": "Dry run: would play the track Clint Eastwood by Gorillaz on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "33915831c535f2967607095c69eab19b",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 25,
+     "ms": 1577,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1541,
+     "cached_tokens": 1531,
+     "output_tokens": 200,
+     "timings": {
+      "prompt_n": 10,
+      "prompt_ms": 29,
+      "cache_n": 1531,
+      "predicted_n": 200,
+      "predicted_ms": 1524,
+      "draft_n": 222,
+      "draft_n_accepted": 125
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1603,
+     "ms": 30
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1620,
+     "ms": 11,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1621,
+     "ms": 7,
+     "n": 1,
+     "longest_ms": 7
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 1633,
+     "ms": 2375,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1793,
+     "cached_tokens": 1537,
+     "output_tokens": 251,
+     "timings": {
+      "prompt_n": 256,
+      "prompt_ms": 89,
+      "cache_n": 1537,
+      "predicted_n": 251,
+      "predicted_ms": 2239,
+      "draft_n": 315,
+      "draft_n_accepted": 145
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4020,
+     "ms": 19
+    }
+   ],
+   "verdict": {
+    "media_type": "track",
+    "resolved_name": "Clint Eastwood",
+    "resolved_artist": "Gorillaz",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "Clint Eastwood",
+    "artist": "Gorillaz",
+    "media_type": "track"
+   },
+   "ending": "played",
+   "candidate_rounds": 1,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-29-play-the-album-pulse-by-pink",
+   "text_sent": "Play the album Pulse by Pink Floyd. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.17,
+   "reply": "Dry run: would play the album Pulse by Pink Floyd on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "3eb2e771fe2d2a50fe45736b7d473d3b",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 9,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 33,
+     "ms": 1062,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1542,
+     "cached_tokens": 1531,
+     "output_tokens": 146,
+     "timings": {
+      "prompt_n": 11,
+      "prompt_ms": 28,
+      "cache_n": 1531,
+      "predicted_n": 146,
+      "predicted_ms": 985,
+      "draft_n": 141,
+      "draft_n_accepted": 98
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1108,
+     "ms": 39
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1126,
+     "ms": 19,
+     "outcome": "exact"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1126,
+     "ms": 14,
+     "n": 2,
+     "longest_ms": 14
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "Pulse",
+    "resolved_artist": "Pink Floyd",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "Pulse",
+    "artist": "Pink Floyd",
+    "media_type": "album"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-30-play-the-album-tales-of-the",
+   "text_sent": "Play the album Tales of the Forgotten Melodies. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.49,
+   "reply": "Dry run: would play the album Tales of the Forgotten Melodies by Wax Tailor on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "c4b98af819d126ac66996c567076f7af",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 9,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 29,
+     "ms": 1394,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1544,
+     "cached_tokens": 1532,
+     "output_tokens": 190,
+     "timings": {
+      "prompt_n": 12,
+      "prompt_ms": 30,
+      "cache_n": 1532,
+      "predicted_n": 190,
+      "predicted_ms": 1337,
+      "draft_n": 189,
+      "draft_n_accepted": 126
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1436,
+     "ms": 35
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1452,
+     "ms": 18,
+     "outcome": "exact"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1452,
+     "ms": 12,
+     "n": 1,
+     "longest_ms": 12
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "Tales of the Forgotten Melodies",
+    "resolved_artist": "Wax Tailor",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "Tales of the Forgotten Melodies",
+    "artist": "Wax Tailor",
+    "media_type": "album"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-31-play-orbital-radio",
+   "text_sent": "play orbital radio in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.8,
+   "reply": "Dry run: would play the Pandora station Orbital Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "32d0dc815fea00cc24e46357af10443d",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 27,
+     "ms": 2724,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1537,
+     "cached_tokens": 0,
+     "output_tokens": 289,
+     "timings": {
+      "prompt_n": 1537,
+      "prompt_ms": 433,
+      "cache_n": 0,
+      "predicted_n": 289,
+      "predicted_ms": 2252,
+      "draft_n": 318,
+      "draft_n_accepted": 182
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2764,
+     "ms": 21
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2779,
+     "ms": 4
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2779,
+     "ms": 4,
+     "n": 1,
+     "longest_ms": 4
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Orbital Radio",
+    "verdict": "radio"
+   },
+   "played": {
+    "name": "Orbital Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-32-play-the-song-it-s-the",
+   "text_sent": "Play the song, It's the Same Thing Every Night by Bill Cosby. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.0,
+   "reply": "Dry run: would play the track Same Thing Happens Every Night by Bill Cosby on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "bca42a7b61d1e82719c043cc1c1042ae",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 26,
+     "ms": 1194,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1550,
+     "cached_tokens": 1529,
+     "output_tokens": 168,
+     "timings": {
+      "prompt_n": 21,
+      "prompt_ms": 32,
+      "cache_n": 1529,
+      "predicted_n": 168,
+      "predicted_ms": 1137,
+      "draft_n": 150,
+      "draft_n_accepted": 117
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1231,
+     "ms": 82
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1246,
+     "ms": 64,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1246,
+     "ms": 36,
+     "n": 3,
+     "longest_ms": 16
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 1314,
+     "ms": 2621,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1811,
+     "cached_tokens": 0,
+     "output_tokens": 297,
+     "timings": {
+      "prompt_n": 1811,
+      "prompt_ms": 532,
+      "cache_n": 0,
+      "predicted_n": 297,
+      "predicted_ms": 2032,
+      "draft_n": 273,
+      "draft_n_accepted": 205
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3960,
+     "ms": 18
+    }
+   ],
+   "verdict": {
+    "media_type": "track",
+    "resolved_name": "Same Thing Happens Every Night",
+    "resolved_artist": "Bill Cosby",
+    "verdict": "artist_only"
+   },
+   "played": {
+    "name": "Same Thing Happens Every Night",
+    "artist": "Bill Cosby",
+    "media_type": "track"
+   },
+   "ending": "played",
+   "candidate_rounds": 1,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-33-play-the-song-chocolate-cake-for",
+   "text_sent": "Play the song Chocolate Cake for Breakfast. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 3.12,
+   "reply": "Dry run: would play the track Chocolate Cake for Breakfast by Toni Land on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "01fe1d15325949441ba51a6a23b726fe",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 27,
+     "ms": 1175,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1542,
+     "cached_tokens": 1532,
+     "output_tokens": 161,
+     "timings": {
+      "prompt_n": 10,
+      "prompt_ms": 28,
+      "cache_n": 1532,
+      "predicted_n": 161,
+      "predicted_ms": 1102,
+      "draft_n": 159,
+      "draft_n_accepted": 107
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1228,
+     "ms": 32
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1243,
+     "ms": 15,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1243,
+     "ms": 9,
+     "n": 1,
+     "longest_ms": 9
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 1260,
+     "ms": 1818,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1775,
+     "cached_tokens": 0,
+     "output_tokens": 155,
+     "timings": {
+      "prompt_n": 1775,
+      "prompt_ms": 504,
+      "cache_n": 0,
+      "predicted_n": 155,
+      "predicted_ms": 1271,
+      "draft_n": 177,
+      "draft_n_accepted": 96
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3090,
+     "ms": 16
+    }
+   ],
+   "verdict": {
+    "media_type": "track",
+    "resolved_name": "Chocolate Cake for Breakfast",
+    "resolved_artist": "Toni Land",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "Chocolate Cake for Breakfast",
+    "artist": "Toni Land",
+    "media_type": "track"
+   },
+   "ending": "played",
+   "candidate_rounds": 1,
+   "grade": "wrong",
+   "then": "R"
+  },
+  {
+   "id": "m61g-34-play-the-album-the-day-before",
+   "text_sent": "Play the album The Day Before by DJ Day on Sonos Move Dirt. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.45,
+   "reply": "I couldn't play that. I don't know a speaker or room called 'Sonos Move Dirt'. Speakers: Cameron\u2019s MacBook Pro, Home Assistant Voice 0ab117, Home Assistant Voice 0ac919, Living Room Sony Bravia, Michael\u2019s MacBook Pro, SHIELD, Satellite1 d8d1bc, Sonos Move Derp, Upper Shield. Rooms with a speaker: Ba",
+   "trace_id": "3aa36c486650f19ffddd794041422426",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 27,
+     "ms": 2161,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1548,
+     "cached_tokens": 1531,
+     "output_tokens": 300,
+     "timings": {
+      "prompt_n": 17,
+      "prompt_ms": 29,
+      "cache_n": 1531,
+      "predicted_n": 300,
+      "predicted_ms": 2082,
+      "draft_n": 291,
+      "draft_n_accepted": 202
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2191,
+     "ms": 16
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2207,
+     "ms": 2216,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1767,
+     "cached_tokens": 1535,
+     "output_tokens": 297,
+     "timings": {
+      "prompt_n": 232,
+      "prompt_ms": 86,
+      "cache_n": 1535,
+      "predicted_n": 297,
+      "predicted_ms": 2081,
+      "draft_n": 276,
+      "draft_n_accepted": 204
+     },
+     "lock_wait_ms": 0
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span (POST /music answered 400)"
+   },
+   "played": null,
+   "ending": "not_found",
+   "candidate_rounds": 0,
+   "grade": "not_found",
+   "then": "R"
+  },
+  {
+   "id": "m61g-35-play-the-album-protection-by-massive",
+   "text_sent": "Play the album Protection by Massive Attack. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.74,
+   "reply": "Dry run: would play the album Protection by Massive Attack on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "250e58ac72b35ec952573647193aafe5",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 31,
+     "ms": 1647,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1542,
+     "cached_tokens": 1532,
+     "output_tokens": 220,
+     "timings": {
+      "prompt_n": 10,
+      "prompt_ms": 28,
+      "cache_n": 1532,
+      "predicted_n": 220,
+      "predicted_ms": 1572,
+      "draft_n": 225,
+      "draft_n_accepted": 144
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1692,
+     "ms": 36
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1710,
+     "ms": 16,
+     "outcome": "exact"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1710,
+     "ms": 10,
+     "n": 2,
+     "longest_ms": 10
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "Protection",
+    "resolved_artist": "Massive Attack",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "Protection",
+    "artist": "Massive Attack",
+    "media_type": "album"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-36-play-the-song-the-legend-of",
+   "text_sent": "Play the song, The Legend of Zelda, Ocarina of Time, Medley. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.66,
+   "reply": "Dry run: would play the track Zelda Ocarina of Time: Piano Medley by Claire Waluch on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "d895b42fe0c03f77b59b44d8fbfa7ff3",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "track",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 25,
+     "ms": 945,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1552,
+     "cached_tokens": 1531,
+     "output_tokens": 132,
+     "timings": {
+      "prompt_n": 21,
+      "prompt_ms": 31,
+      "cache_n": 1531,
+      "predicted_n": 132,
+      "predicted_ms": 891,
+      "draft_n": 126,
+      "draft_n_accepted": 89
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 982,
+     "ms": 69
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 999,
+     "ms": 10,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1008,
+     "ms": 40,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1009,
+     "ms": 23,
+     "n": 4,
+     "longest_ms": 23
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 1052,
+     "ms": 1557,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1851,
+     "cached_tokens": 0,
+     "output_tokens": 140,
+     "timings": {
+      "prompt_n": 1851,
+      "prompt_ms": 543,
+      "cache_n": 0,
+      "predicted_n": 140,
+      "predicted_ms": 969,
+      "draft_n": 129,
+      "draft_n_accepted": 96
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2621,
+     "ms": 17
+    }
+   ],
+   "verdict": {
+    "media_type": "track",
+    "resolved_name": "Zelda Ocarina of Time: Piano Medley",
+    "resolved_artist": "Claire Waluch",
+    "verdict": "none"
+   },
+   "played": {
+    "name": "Zelda Ocarina of Time: Piano Medley",
+    "artist": "Claire Waluch",
+    "media_type": "track"
+   },
+   "ending": "played",
+   "candidate_rounds": 1,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-37-play-the-album-a-momentary-lapse",
+   "text_sent": "Play the album A Momentary Lapse of Reason by Pink Floyd. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 1.19,
+   "reply": "Dry run: would play the album A Momentary Lapse of Reason by Pink Floyd on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "618ba47714016c4d9ec18dab75e05a42",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 27,
+     "ms": 1096,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1547,
+     "cached_tokens": 1531,
+     "output_tokens": 158,
+     "timings": {
+      "prompt_n": 16,
+      "prompt_ms": 29,
+      "cache_n": 1531,
+      "predicted_n": 158,
+      "predicted_ms": 1022,
+      "draft_n": 144,
+      "draft_n_accepted": 109
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1135,
+     "ms": 37
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1150,
+     "ms": 20,
+     "outcome": "exact"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1150,
+     "ms": 15,
+     "n": 2,
+     "longest_ms": 15
+    }
+   ],
+   "verdict": {
+    "media_type": "album",
+    "resolved_name": "A Momentary Lapse of Reason",
+    "resolved_artist": "Pink Floyd",
+    "verdict": "title_or_album"
+   },
+   "played": {
+    "name": "A Momentary Lapse of Reason",
+    "artist": "Pink Floyd",
+    "media_type": "album"
+   },
+   "ending": "played",
+   "candidate_rounds": 0,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-38-play-some-nujibus-song-music-from",
+   "text_sent": "Play some Nujibus song music from YouTube Music. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.9,
+   "reply": "I couldn't play that. I couldn't find a track called Nujibus by Nujibus in Music Assistant. The closest I found was The Nujabes Mix by OMA.",
+   "trace_id": "eb4c58b481558cdf6661c8cc68ed741b",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 8,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 28,
+     "ms": 2283,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1545,
+     "cached_tokens": 1530,
+     "output_tokens": 292,
+     "timings": {
+      "prompt_n": 15,
+      "prompt_ms": 31,
+      "cache_n": 1530,
+      "predicted_n": 292,
+      "predicted_ms": 2223,
+      "draft_n": 327,
+      "draft_n_accepted": 182
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2325,
+     "ms": 443
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2343,
+     "ms": 422,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2343,
+     "ms": 416,
+     "n": 2,
+     "longest_ms": 403
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2769,
+     "ms": 2097,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1793,
+     "cached_tokens": 1534,
+     "output_tokens": 277,
+     "timings": {
+      "prompt_n": 259,
+      "prompt_ms": 102,
+      "cache_n": 1534,
+      "predicted_n": 277,
+      "predicted_ms": 1943,
+      "draft_n": 267,
+      "draft_n_accepted": 188
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4878,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "W"
+  },
+  {
+   "id": "m61g-39-search-youtube-music-and-start-a",
+   "text_sent": "Search YouTube Music and start a playlist based on Nujibus.",
+   "stand_in": false,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 6.52,
+   "reply": "I couldn't play that. I couldn't find a playlist called Nujibus by Nujibus in Music Assistant.",
+   "trace_id": "b2fae7b27dece65dd7b7008d42af64c4",
+   "rule": "direct/default",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 24,
+     "ms": 2392,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2533,
+     "cached_tokens": 2458,
+     "output_tokens": 284,
+     "timings": {
+      "prompt_n": 75,
+      "prompt_ms": 63,
+      "cache_n": 2458,
+      "predicted_n": 284,
+      "predicted_ms": 2265,
+      "draft_n": 312,
+      "draft_n_accepted": 179
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 2418,
+     "ms": 4102
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 2438,
+     "ms": 2678,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1337,
+     "cached_tokens": 0,
+     "output_tokens": 292,
+     "timings": {
+      "prompt_n": 1337,
+      "prompt_ms": 400,
+      "cache_n": 0,
+      "predicted_n": 292,
+      "predicted_ms": 2227,
+      "draft_n": 315,
+      "draft_n_accepted": 186
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5128,
+     "ms": 48
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 5147,
+     "ms": 28,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 5147,
+     "ms": 25,
+     "n": 4,
+     "longest_ms": 8
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 5177,
+     "ms": 1326,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1585,
+     "cached_tokens": 0,
+     "output_tokens": 100,
+     "timings": {
+      "prompt_n": 1585,
+      "prompt_ms": 472,
+      "cache_n": 0,
+      "predicted_n": 100,
+      "predicted_ms": 811,
+      "draft_n": 111,
+      "draft_n_accepted": 62
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 6515,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "history_turns": 2,
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "X"
+  },
+  {
+   "id": "m61g-40-just-start-playing-music-by-nujibis",
+   "text_sent": "Just start playing music by Nujibis then.",
+   "stand_in": false,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 3.13,
+   "reply": "I couldn't play that. I couldn't find anything called Nujibis by Nujibis in Music Assistant. The closest I found was The Nujabes Mix by OMA.",
+   "trace_id": "a5d21618424c5604316e0b261f79bb76",
+   "rule": "direct/default",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 8,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 29,
+     "ms": 253,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2579,
+     "cached_tokens": 2488,
+     "output_tokens": 21,
+     "timings": {
+      "prompt_n": 91,
+      "prompt_ms": 52,
+      "cache_n": 2488,
+      "predicted_n": 21,
+      "predicted_ms": 155,
+      "draft_n": 21,
+      "draft_n_accepted": 13
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 295,
+     "ms": 2832
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 311,
+     "ms": 1385,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1333,
+     "cached_tokens": 0,
+     "output_tokens": 135,
+     "timings": {
+      "prompt_n": 1333,
+      "prompt_ms": 387,
+      "cache_n": 0,
+      "predicted_n": 135,
+      "predicted_ms": 951,
+      "draft_n": 135,
+      "draft_n_accepted": 89
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1708,
+     "ms": 68
+    },
+    {
+     "stage": "music.genre_plan",
+     "start_ms": 1726,
+     "ms": 9,
+     "outcome": "not_a_genre"
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1735,
+     "ms": 39,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1735,
+     "ms": 32,
+     "n": 6,
+     "longest_ms": 19
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 1777,
+     "ms": 1332,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1594,
+     "cached_tokens": 1316,
+     "output_tokens": 161,
+     "timings": {
+      "prompt_n": 278,
+      "prompt_ms": 105,
+      "cache_n": 1316,
+      "predicted_n": 161,
+      "predicted_ms": 1178,
+      "draft_n": 168,
+      "draft_n_accepted": 104
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3121,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "history_turns": 4,
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "X"
+  },
+  {
+   "id": "m61g-41-play-nujibus-radio-from-pandora",
+   "text_sent": "Play Nujibus Radio from Pandora. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.92,
+   "reply": "Dry run: would play the radio Nujabes Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "be2f38b63a2420440bd1bc4e4817bd25",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 22,
+     "ms": 2102,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1542,
+     "cached_tokens": 0,
+     "output_tokens": 190,
+     "timings": {
+      "prompt_n": 1542,
+      "prompt_ms": 435,
+      "cache_n": 0,
+      "predicted_n": 190,
+      "predicted_ms": 1621,
+      "draft_n": 231,
+      "draft_n_accepted": 112
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2138,
+     "ms": 153
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2156,
+     "ms": 104
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2156,
+     "ms": 119,
+     "n": 4,
+     "longest_ms": 104
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2260,
+     "ms": 28,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2291,
+     "ms": 2587,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1773,
+     "cached_tokens": 0,
+     "output_tokens": 221,
+     "timings": {
+      "prompt_n": 1773,
+      "prompt_ms": 501,
+      "cache_n": 0,
+      "predicted_n": 221,
+      "predicted_ms": 2038,
+      "draft_n": 288,
+      "draft_n_accepted": 124
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4890,
+     "ms": 17
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "resolved_name": "Nujabes Radio",
+    "station": "Nujabes Radio",
+    "verdict": "radio"
+   },
+   "played": {
+    "name": "Nujabes Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
+   "ending": "played",
+   "candidate_rounds": 1,
+   "grade": "accepted",
+   "then": "R"
+  },
+  {
+   "id": "m61g-42-play-nutrivis-radio",
+   "text_sent": "Play Nutrivis Radio. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 2.39,
+   "reply": "I couldn't play that. I couldn't find a station called Nutrivis Radio in Music Assistant. The closest I found was Nujabes Radio.",
+   "trace_id": "59afc7b5c3503ca65260a5ea8c4c2210",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 28,
+     "ms": 1045,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1540,
+     "cached_tokens": 1530,
+     "output_tokens": 134,
+     "timings": {
+      "prompt_n": 10,
+      "prompt_ms": 28,
+      "cache_n": 1530,
+      "predicted_n": 134,
+      "predicted_ms": 972,
+      "draft_n": 141,
+      "draft_n_accepted": 86
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1099,
+     "ms": 54
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 1116,
+     "ms": 7
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1116,
+     "ms": 22,
+     "n": 4,
+     "longest_ms": 9
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1123,
+     "ms": 27,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 1153,
+     "ms": 1201,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1765,
+     "cached_tokens": 1534,
+     "output_tokens": 147,
+     "timings": {
+      "prompt_n": 231,
+      "prompt_ms": 86,
+      "cache_n": 1534,
+      "predicted_n": 147,
+      "predicted_ms": 1070,
+      "draft_n": 141,
+      "draft_n_accepted": 99
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2366,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "X"
+  },
+  {
+   "id": "m61g-43-play-hipster-holiday-radio-on-pandora",
+   "text_sent": "play Hipster Holiday Radio on Pandora. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 4.12,
+   "reply": "I couldn't play that. I couldn't find a station called Hipster Holiday Radio in Music Assistant. The closest I found was Trip Hop Radio.",
+   "trace_id": "88dff1666a9fec738ab78d102d3b418b",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 26,
+     "ms": 2223,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1542,
+     "cached_tokens": 1529,
+     "output_tokens": 285,
+     "timings": {
+      "prompt_n": 13,
+      "prompt_ms": 28,
+      "cache_n": 1529,
+      "predicted_n": 285,
+      "predicted_ms": 2148,
+      "draft_n": 309,
+      "draft_n_accepted": 181
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2261,
+     "ms": 56
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2277,
+     "ms": 8
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2277,
+     "ms": 21,
+     "n": 4,
+     "longest_ms": 8
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2285,
+     "ms": 29,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2317,
+     "ms": 1767,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1776,
+     "cached_tokens": 1533,
+     "output_tokens": 233,
+     "timings": {
+      "prompt_n": 243,
+      "prompt_ms": 87,
+      "cache_n": 1533,
+      "predicted_n": 233,
+      "predicted_ms": 1630,
+      "draft_n": 228,
+      "draft_n_accepted": 156
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 4097,
+     "ms": 6
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "accepted",
+   "then": "N"
+  },
+  {
+   "id": "m61g-44-play-the-album-the-division-bell",
+   "text_sent": "Play the album, The Division Bell. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 3.51,
+   "reply": "I couldn't play that. I couldn't find an album called The Division Bell in Music Assistant. The closest I found was The Division Bell by Pink Floyd.",
+   "trace_id": "fcadf40e841c8ade21a6e1343e99810c",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "album",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 26,
+     "ms": 1298,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1542,
+     "cached_tokens": 1529,
+     "output_tokens": 177,
+     "timings": {
+      "prompt_n": 13,
+      "prompt_ms": 28,
+      "cache_n": 1529,
+      "predicted_n": 177,
+      "predicted_ms": 1224,
+      "draft_n": 174,
+      "draft_n_accepted": 118
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 1336,
+     "ms": 25
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 1351,
+     "ms": 8,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 1352,
+     "ms": 6,
+     "n": 1,
+     "longest_ms": 6
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 1361,
+     "ms": 2109,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1782,
+     "cached_tokens": 1533,
+     "output_tokens": 277,
+     "timings": {
+      "prompt_n": 249,
+      "prompt_ms": 88,
+      "cache_n": 1533,
+      "predicted_n": 277,
+      "predicted_ms": 1973,
+      "draft_n": 273,
+      "draft_n_accepted": 185
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3482,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "R"
+  },
+  {
+   "id": "m61g-45-playing-nugivus-radio",
+   "text_sent": "playing Nugivus Radio. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 3.94,
+   "reply": "I couldn't play that. I couldn't find a station called Nugivus Radio in Music Assistant. The closest I found was Nujabes Radio.",
+   "trace_id": "4ddf3c87a04d810fc47dd9c3c859a5b4",
+   "rule": "direct/default",
+   "tools": [
+    "coordinator:ask_music",
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 8,
+     "ms": 0,
+     "rule": "default"
+    },
+    {
+     "stage": "llm_coordinator_round_1",
+     "start_ms": 33,
+     "ms": 1255,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 2489,
+     "cached_tokens": 0,
+     "output_tokens": 65,
+     "timings": {
+      "prompt_n": 2489,
+      "prompt_ms": 703,
+      "cache_n": 0,
+      "predicted_n": 65,
+      "predicted_ms": 502,
+      "draft_n": 66,
+      "draft_n_accepted": 42
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.ask_music",
+     "start_ms": 1314,
+     "ms": 2608
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 1335,
+     "ms": 1356,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1340,
+     "cached_tokens": 0,
+     "output_tokens": 129,
+     "timings": {
+      "prompt_n": 1340,
+      "prompt_ms": 401,
+      "cache_n": 0,
+      "predicted_n": 129,
+      "predicted_ms": 906,
+      "draft_n": 123,
+      "draft_n_accepted": 87
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2703,
+     "ms": 46
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2721,
+     "ms": 7
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2721,
+     "ms": 18,
+     "n": 3,
+     "longest_ms": 7
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2729,
+     "ms": 18,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2750,
+     "ms": 1154,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1567,
+     "cached_tokens": 1314,
+     "output_tokens": 136,
+     "timings": {
+      "prompt_n": 253,
+      "prompt_ms": 101,
+      "cache_n": 1314,
+      "predicted_n": 136,
+      "predicted_ms": 1010,
+      "draft_n": 129,
+      "draft_n_accepted": 93
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 3916,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "verdict": null,
+    "reason": "no music.dry_run span"
+   },
+   "played": null,
+   "ending": "undecided",
+   "candidate_rounds": 1,
+   "grade": "not_found",
+   "then": "X"
+  },
+  {
+   "id": "m61g-46-play-nugida-s-radio-from-pandora",
+   "text_sent": "Play Nugida's radio from Pandora. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 5.68,
+   "reply": "Dry run: would play the radio Nujabes Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "a607baec0a23424c3d5f24ed7366af05",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 7,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 28,
+     "ms": 2469,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1543,
+     "cached_tokens": 1530,
+     "output_tokens": 289,
+     "timings": {
+      "prompt_n": 13,
+      "prompt_ms": 28,
+      "cache_n": 1530,
+      "predicted_n": 289,
+      "predicted_ms": 2394,
+      "draft_n": 348,
+      "draft_n_accepted": 172
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2510,
+     "ms": 418
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2527,
+     "ms": 370
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2527,
+     "ms": 386,
+     "n": 4,
+     "longest_ms": 370
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2897,
+     "ms": 28,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2929,
+     "ms": 2715,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1771,
+     "cached_tokens": 0,
+     "output_tokens": 282,
+     "timings": {
+      "prompt_n": 1771,
+      "prompt_ms": 511,
+      "cache_n": 0,
+      "predicted_n": 282,
+      "predicted_ms": 2151,
+      "draft_n": 297,
+      "draft_n_accepted": 182
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5646,
+     "ms": 17
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "resolved_name": "Nujabes Radio",
+    "station": "Nujabes Radio",
+    "verdict": "radio"
+   },
+   "played": {
+    "name": "Nujabes Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
+   "ending": "played",
+   "candidate_rounds": 1,
+   "grade": "accepted",
+   "then": "X"
+  },
+  {
+   "id": "m61g-47-play-nugibus-radio",
+   "text_sent": "Play Nugibus Radio. in the Kitchen",
+   "stand_in": true,
+   "http": 200,
+   "origin_area": "Kitchen",
+   "latency_s": 5.36,
+   "reply": "Dry run: would play the Pandora station Nujabes Radio on the Kitchen speaker. Nothing was sent to the speaker.",
+   "trace_id": "34ecf79cea97ec6a27e27b598f1c37fa",
+   "rule": "music/music",
+   "tools": [
+    "music:play_music",
+    "music:play_music"
+   ],
+   "expect": {
+    "media_type": "radio",
+    "kind": "named"
+   },
+   "stages": [
+    {
+     "stage": "routing",
+     "start_ms": 6,
+     "ms": 0,
+     "rule": "music"
+    },
+    {
+     "stage": "llm_music_round_1",
+     "start_ms": 26,
+     "ms": 2435,
+     "model": "gemma-4-e4b",
+     "phase": "plan_1",
+     "input_tokens": 1539,
+     "cached_tokens": 1531,
+     "output_tokens": 285,
+     "timings": {
+      "prompt_n": 8,
+      "prompt_ms": 23,
+      "cache_n": 1531,
+      "predicted_n": 285,
+      "predicted_ms": 2364,
+      "draft_n": 339,
+      "draft_n_accepted": 171
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 2474,
+     "ms": 54
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 2491,
+     "ms": 7
+    },
+    {
+     "stage": "ma_searches",
+     "start_ms": 2491,
+     "ms": 2848,
+     "n": 5,
+     "longest_ms": 10
+    },
+    {
+     "stage": "music.resolve",
+     "start_ms": 2498,
+     "ms": 27,
+     "outcome": "candidates"
+    },
+    {
+     "stage": "llm_music_round_2",
+     "start_ms": 2528,
+     "ms": 2779,
+     "model": "gemma-4-e4b",
+     "phase": "plan_2",
+     "input_tokens": 1764,
+     "cached_tokens": 0,
+     "output_tokens": 282,
+     "timings": {
+      "prompt_n": 1764,
+      "prompt_ms": 517,
+      "cache_n": 0,
+      "predicted_n": 282,
+      "predicted_ms": 2213,
+      "draft_n": 303,
+      "draft_n_accepted": 180
+     },
+     "lock_wait_ms": 0
+    },
+    {
+     "stage": "tool.play_music",
+     "start_ms": 5319,
+     "ms": 22
+    },
+    {
+     "stage": "music.pandora_station",
+     "start_ms": 5334,
+     "ms": 5
+    }
+   ],
+   "verdict": {
+    "media_type": "radio",
+    "station": "Nujabes Radio",
+    "verdict": "radio"
+   },
+   "played": {
+    "name": "Nujabes Radio",
+    "artist": null,
+    "media_type": "radio"
+   },
+   "ending": "played",
+   "candidate_rounds": 1,
+   "grade": "accepted",
+   "then": "R"
+  }
+ ],
+ "summary": {
+  "rows": 47,
+  "latency_s": {
+   "n": 47,
+   "p50": 3.13,
+   "p90": 5.58
+  },
+  "stages": {
+   "routing": {
+    "n": 47,
+    "p50": 0,
+    "p90": 0
+   },
+   "llm_coordinator_round_1": {
+    "n": 7,
+    "p50": 1448,
+    "p90": 3468
+   },
+   "llm_round_any": {
+    "n": 81,
+    "p50": 1796,
+    "p90": 2621
+   },
+   "tool.ask_music": {
+    "n": 6,
+    "p50": 2832,
+    "p90": 6104
+   },
+   "llm_music_round_1": {
+    "n": 46,
+    "p50": 1647,
+    "p90": 2469
+   },
+   "tool.play_music": {
+    "n": 73,
+    "p50": 28,
+    "p90": 189
+   },
+   "music.resolve": {
+    "n": 39,
+    "p50": 20,
+    "p90": 422
+   },
+   "ma_searches": {
+    "n": 45,
+    "p50": 14,
+    "p90": 416
+   },
+   "llm_music_round_2": {
+    "n": 28,
+    "p50": 2097,
+    "p90": 2779
+   },
+   "music.pandora_station": {
+    "n": 16,
+    "p50": 7,
+    "p90": 370
+   },
+   "music.genre_plan": {
+    "n": 4,
+    "p50": 9,
+    "p90": 40
+   }
+  },
+  "llm_timings": {
+   "prompt_ms": {
+    "n": 81,
+    "p50": 86,
+    "p90": 511
+   },
+   "predicted_ms": {
+    "n": 81,
+    "p50": 1572,
+    "p90": 2279
+   },
+   "prompt_n": {
+    "n": 81,
+    "p50": 239,
+    "p90": 1782
+   },
+   "cache_n": {
+    "n": 81,
+    "p50": 1529,
+    "p90": 1534
+   }
+  },
+  "verdicts": {
+   "title_or_album": 17,
+   "radio": 9,
+   "none: no music.dry_run span": 15,
+   "none": 2,
+   "playlist": 1,
+   "none: no music.dry_run span (no play_music call)": 1,
+   "artist_only": 1,
+   "none: no music.dry_run span (POST /music answered 400)": 1
+  },
+  "expect_pick": {},
+  "by_origin_area": {
+   "Basement Theater": {
+    "rows": 1,
+    "http": {
+     "200": 1
+    },
+    "verdicts": {
+     "none: no music.dry_run span": 1
+    },
+    "latency_s": {
+     "n": 1,
+     "p50": 6.37,
+     "p90": 6.37
+    }
+   },
+   "Kitchen": {
+    "rows": 44,
+    "http": {
+     "200": 44
+    },
+    "verdicts": {
+     "title_or_album": 16,
+     "radio": 8,
+     "none: no music.dry_run span": 14,
+     "none": 2,
+     "playlist": 1,
+     "none: no music.dry_run span (no play_music call)": 1,
+     "artist_only": 1,
+     "none: no music.dry_run span (POST /music answered 400)": 1
+    },
+    "latency_s": {
+     "n": 44,
+     "p50": 3.13,
+     "p90": 5.39
+    }
+   },
+   "Office": {
+    "rows": 2,
+    "http": {
+     "200": 2
+    },
+    "verdicts": {
+     "title_or_album": 1,
+     "radio": 1
+    },
+    "latency_s": {
+     "n": 2,
+     "p50": 2.2,
+     "p90": 2.65
+    }
+   }
+  },
+  "overlapped_production": 0,
+  "accept": {
+   "rows": 47,
+   "grades": {
+    "accepted": 30,
+    "not_found": 15,
+    "wrong": 2
+   },
+   "then_failures": {
+    "rows": 11,
+    "grades": {
+     "wrong": 1,
+     "not_found": 7,
+     "accepted": 3
+    }
+   },
+   "then_right": {
+    "rows": 36,
+    "grades": {
+     "accepted": 27,
+     "not_found": 8,
+     "wrong": 1
+    }
+   },
+   "endings": {
+    "played": 30,
+    "undecided": 15,
+    "no_play_call": 1,
+    "not_found": 1
+   },
+   "latency_s_no_candidate_round": {
+    "n": 20,
+    "p50": 1.74,
+    "p90": 2.86
+   },
+   "latency_s_candidate_round": {
+    "n": 27,
+    "p50": 4.12,
+    "p90": 6.37
+   }
+  }
+ }
+}
