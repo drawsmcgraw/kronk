@@ -155,6 +155,19 @@ Newest first; feature docs in `docs/features/`. A line for a work item
 points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
 `docs/sprint/PROMOTIONS.md`).
 
+- **Code plays only an exact music match** *(2026-12-14, work item
+  M61-step2, step 2 of 4)* — a named play is exact when one item matches
+  the model's query (name, and artist and type when given; radio ignores
+  a trailing "radio"/"station"); anything else goes to the music agent as
+  up to 8 ranked candidates with no score floor, the model told the words
+  were heard by speech recognition and which items the house owns. The
+  fuzzy auto-play, the threshold refusals and the Pandora fallback hit are
+  gone; home plays exact matches only and hands the rest back by code. On
+  the 47 graded production plays: right 34 → 33, wrong played as success
+  4 → 2, honest not-found 9 → 12; the criteria's bar was missed and Drew
+  ordered it promoted, step 3 re-measuring. `docs/features/voice-music-control.md`,
+  `docs/sprint/M61-step2-promote.md`.
+
 - **A delegated agent can hand an ask back** *(2026-12-14, work item M62)* —
   an agent the coordinator delegated to can end its turn with a note that
   its tools cannot do the ask; the coordinator picks again (another agent,
