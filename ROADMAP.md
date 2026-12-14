@@ -177,9 +177,16 @@ points at its checks, `docs/sprint/<item>-promote.md` (items before M34:
   fallback hit are gone; home plays exact matches only and hands the rest
   back by code. On the 47 graded production plays: right 34 → 33, wrong
   played as success 4 → 2, honest not-found 9 → 12; the criteria's bar was
-  missed and Drew ordered it promoted, step 3 re-measuring. Steps 3 and 4
-  (M61-step3, -step4) follow. `docs/features/voice-music-control.md`,
-  `docs/sprint/M61-promote.md`, `docs/sprint/M61-step2-promote.md`.
+  missed and Drew ordered it promoted, step 3 re-measuring. Step 3
+  (M61-step3, 2026-12-14): the music agent gets the house's music as
+  facts with every run (the library's stations and playlists, what each
+  speaker plays, the last 10 asked plays, taste, which services are up),
+  read live in about 50 ms and placed for the prefix cache; on the 47,
+  production failures right 2 → 6 of 11, the rest unchanged; two misheard
+  stations still refused with the right one listed first (Drew: promote
+  as is). Step 4 (M61-step4) follows.
+  `docs/features/voice-music-control.md`, `docs/sprint/M61-promote.md`,
+  `docs/sprint/M61-step2-promote.md`, `docs/sprint/M61-step3-promote.md`.
 
 - **Nightly AI-artist review** *(2026-12-13, work item M58)* — each night
   at 04:20 Kronk reads the artists the house played from HA's history,
