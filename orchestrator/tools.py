@@ -3,7 +3,9 @@ import copy
 import json
 import logging
 import os
+from contextvars import ContextVar
 from dataclasses import dataclass
+from typing import Callable
 
 import httpx
 
@@ -1292,17 +1294,41 @@ VERDICT_CHOICES = ("likely_ai", "unsure", "human")
 VERDICT_RECORDED = "Verdict recorded: "
 
 
+# Set by the nightly AI-artist review (ai_artist_review.run_agent) for the
+# artist in hand: given record_verdict's arguments, a sentence saying why
+# the verdict's evidence is refused, or None. It needs the fact sheet and
+# the run's tool results, which this module does not see. Unset (any other
+# caller): only the shape and URL checks below apply.
+verdict_rule: ContextVar[Callable[[dict], str | None] | None] = ContextVar("kronk_verdict_rule", default=None)
+
+
 def _str_list(v) -> list[str] | None:
     if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
         return None
     return [x.strip() for x in v if x.strip()]
 
 
+def is_url(s: str) -> bool:
+    """One http(s) URL and nothing else: no space, something after the scheme."""
+    s = s.strip()
+    scheme = next((p for p in ("http://", "https://") if s.lower().startswith(p)), None)
+    return scheme is not None and len(s) > len(scheme) and not any(c.isspace() for c in s)
+
+
+def not_urls(sources: list[str]) -> list[str]:
+    """The entries of `sources` that are not a single http(s) URL (M58 fix
+    round 1: the dev night's model wrote prose such as "no MusicBrainz
+    entry" as a source)."""
+    return [s for s in sources if not is_url(s)]
+
+
 async def _tool_record_verdict(client: httpx.AsyncClient, args: dict) -> str | ToolResult:
     """Checks the verdict's shape in code (review B6 point 1) and records
     nothing itself: the nightly run reads the call's arguments from
-    agents.tool_log and runs the verdict check on them. A malformed call
-    goes back to the model for another round."""
+    agents.tool_log and runs the verdict check on them. A malformed call,
+    a source that is not a URL, or (under the nightly run's verdict_rule) a
+    likely_ai verdict with no positive evidence goes back to the model for
+    another round."""
     verdict, reasons, sources = args.get("verdict"), _str_list(args.get("reasons")), _str_list(args.get("sources"))
     problems = []
     if verdict not in VERDICT_CHOICES:
@@ -1311,6 +1337,12 @@ async def _tool_record_verdict(client: httpx.AsyncClient, args: dict) -> str | T
         problems.append("reasons must be a list of one to five strings")
     if sources is None:
         problems.append("sources must be a list of URL strings (empty when none)")
+    elif prose := not_urls(sources):
+        problems.append("every source must be one http(s) URL copied from the fact sheet or a tool result, "
+                        f"not words ({json.dumps(prose[0][:120])}); put what you mean in reasons")
+    if not problems and (rule := verdict_rule.get()) is not None:
+        if problem := rule({"verdict": verdict, "reasons": reasons, "sources": sources}):
+            problems.append(problem)
     if problems:
         return ToolResult(f"[record_verdict refused: {'; '.join(problems)}. Call it again.]",
                           failed=True, continue_turn=True)

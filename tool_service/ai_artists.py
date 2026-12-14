@@ -547,9 +547,35 @@ AI_WORDS = re.compile(
     r"|\bAI[- ]persona\b", re.IGNORECASE)
 
 
+_WORD_RE = re.compile(r"\w+|&")
+
+
 def names_artist(text: str, name: str) -> bool:
-    k = key_of(name)
-    return bool(k) and f" {k} " in f" {key_of(text)} "
+    """Whether `text` names the artist: its folded name occurs as whole
+    words, at least once not running straight on into a capitalised word.
+    "Bitter Sweet Symphony" is a song title, not the duo Bitter:Sweet (the
+    dev night's one flag, M58 fix round 1); "Bitter Sweet is an AI act",
+    "Bitter Sweet: AI band" and "Bitter Sweet." still name it. A headline
+    in title case ("Is Cain Walker Real or AI?") counts only where the
+    title or the snippet also names the act some other way."""
+    want = key_of(name).split()
+    if not want:
+        return False
+    words: list[tuple[str, int]] = []        # (folded word, index of its raw match)
+    raw = list(_WORD_RE.finditer(text))
+    for i, m in enumerate(raw):
+        words += [(w, i) for w in key_of(m.group(0)).split()]      # "&" folds to "and"
+    n = len(want)
+    for j in range(len(words) - n + 1):
+        if [w for w, _ in words[j:j + n]] != want:
+            continue
+        last = words[j + n - 1][1]
+        if last + 1 < len(raw):
+            nxt = raw[last + 1]
+            if not text[raw[last].end():nxt.start()].strip() and nxt.group(0)[0].isupper():
+                continue                     # runs on into a title: "Bitter Sweet Symphony"
+        return True
+    return False
 
 
 async def web_search(client: httpx.AsyncClient, name: str) -> dict:
@@ -576,7 +602,8 @@ async def web_search(client: httpx.AsyncClient, name: str) -> dict:
         title, snippet, url = r.get("title") or "", r.get("content") or "", r.get("url") or ""
         both = f"{title} {snippet}"
         results.append({"title": title, "url": url, "snippet": snippet,
-                        "ai": bool(AI_WORDS.search(both)) and names_artist(both, name)})
+                        "ai": bool(AI_WORDS.search(both)) and (names_artist(title, name)
+                                                               or names_artist(snippet, name))})
     return {"query": q, "results": results, "unresponsive": unresponsive}
 
 

@@ -83,7 +83,10 @@ dates), and the first appearance. Dates are written both as ISO and as
 "Month YYYY". One SearXNG query (`"<artist>" AI generated music`) with its
 snippets and links; a result is marked when it names the artist and calls
 it AI (phrases like "AI band", "is an AI", "fake artist", "made with
-Suno"). Absences: no MusicBrainz entry, no label, no Wikipedia or Wikidata
+Suno"). It names the artist when the title or the snippet holds the folded
+name as whole words at least once not running straight on into a
+capitalised word: "Bitter Sweet Symphony" is a song, not the duo
+Bitter:Sweet (M58 fix round 1). Absences: no MusicBrainz entry, no label, no Wikipedia or Wikidata
 link, no album or EP. A failed source is named on the sheet and the artist
 is left for the next night, never decided on half a sheet.
 
@@ -110,12 +113,22 @@ Every round must call a tool (`tools_required`); nothing it writes is
 shown. It is in `_AGENT_TOOL_EXCLUDE` and no routing rule names it, so no
 chat request reaches it; it shows on `/settings` and `/agents`.
 
-**The verdict check** (`check_verdict`): every URL in `sources` and in
-`reasons` must appear exactly in the fact sheet or a tool result of this
-artist's run; number words one to twenty become digits, and every number in
-the reasons (a date split into its parts) must appear as a number there too;
-a `likely_ai` verdict needs a source or a fact-sheet figure. A failing
-verdict is discarded, logged with the offending token
+**During the run** `record_verdict` refuses, and hands back to the model
+for another round, a source that is not one http(s) URL, and a `likely_ai`
+verdict with no positive evidence: a source URL the sheet marks as an
+AI-naming search result, a URL from one of the agent's own tool results, a
+MusicBrainz AI tag (the signal), or the burst figure in its reasons. An
+absence alone (no MusicBrainz entry, no label, no Wikipedia) is not
+evidence. The run installs that rule for the artist in hand
+(`tools.verdict_rule`, a ContextVar), since only the run holds the sheet.
+
+**The verdict check** (`check_verdict`): every source is one http(s) URL;
+every URL in `sources` and in `reasons` must appear in the fact sheet or a
+tool result of this artist's run, exactly or equal once scheme, a leading
+`www.` and a trailing slash are set aside; number words one to twenty
+become digits, and every number in the reasons (a date split into its
+parts) must appear as a number there too; a `likely_ai` verdict rests on
+positive evidence as above. A failing verdict is discarded, logged with the offending token
 (`ai_artist_verdict_discarded`), counted on the last-run line, and the
 artist retried the next night. When a discard (or a run with no verdict)
 brings the artist's attempts to `max_attempts` (5; the count includes

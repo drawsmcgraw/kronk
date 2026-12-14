@@ -95,12 +95,81 @@ def test_a_tool_result_counts_as_seen():
     assert rv.check_verdict(_v(reasons=reason), SHEET, ["[Page content]\n12 tracks"])[0]
 
 
-def test_likely_ai_needs_a_source_or_a_sheet_figure():
-    ok, bad = rv.check_verdict(_v(reasons=["It sounds generated."], sources=[]), SHEET, [])
-    assert not ok and bad == "likely_ai with no source and no fact-sheet figure"
-    assert rv.check_verdict(_v(reasons=["4 albums in a few weeks."], sources=[]), SHEET, [])[0]
-    # human and unsure need neither
-    assert rv.check_verdict(_v("human", ["A long career."], []), SHEET, [])[0]
+NO_EVIDENCE_TOKEN = "likely_ai with no positive evidence (no AI-naming source, AI tag or burst figure)"
+
+
+def _task(sheet, signals):
+    return rv.TASK_TEXT.format(sheet=sheet, signals="; ".join(signals))
+
+
+def test_likely_ai_needs_positive_evidence():
+    """Fix round 1 (finding 1): an AI-marked search result, a URL from the
+    agent's own tool results, a MusicBrainz AI tag, or the burst figure."""
+    task = _task(SHEET, ["no MusicBrainz entry", "web: 1 search result name the artist and AI generation"])
+    ok, bad = rv.check_verdict(_v(reasons=["It sounds generated."], sources=[]), task, [])
+    assert not ok and bad == NO_EVIDENCE_TOKEN
+    assert rv.check_verdict(_v(), task, [])[0]                                     # the marked result
+    page = "[Page content]\nSee https://tracker.example.net/velvet-fake for the report."
+    assert rv.check_verdict(_v(reasons=["A tracker lists it."], sources=["https://tracker.example.net/velvet-fake"]),
+                            task, [page])[0]                                       # a tool result's URL
+    burst = _task(SHEET, ["burst: 4 albums or EPs in 60 days"])
+    assert rv.check_verdict(_v(reasons=["4 albums in a few weeks."], sources=[]), burst, [])[0]
+    assert not rv.check_verdict(_v(reasons=["2025 debut."], sources=[]), burst, [])[0]   # a figure, not the burst
+    tagged = _task(SHEET, ["MusicBrainz tag: ai"])
+    assert rv.check_verdict(_v(reasons=["Tagged on MusicBrainz."], sources=[]), tagged, [])[0]
+    # human and unsure need none of it
+    assert rv.check_verdict(_v("human", ["A long career."], []), task, [])[0]
+    assert rv.check_verdict(_v("unsure", ["No MusicBrainz entry."], []), task, [])[0]
+
+
+# The dev night's three shapes (M58-e2e.md finding 1), as unit cases.
+ABSENT_SHEET = ('Artist as played: "Brought To You"\n'
+                'MusicBrainz: no artist named exactly "Brought To You" (1 search results, none an exact name '
+                'or alias match).\n'
+                'Absent: no MusicBrainz entry.\n'
+                'Web search for "Brought To You" AI generated music: 1 results (0 name the artist and AI '
+                'generation).\n'
+                '- [AI Blues Fusion playlist](https://music.example.com/ai-blues-fusion)\n')
+ABSENT_TASK = _task(ABSENT_SHEET, ["no MusicBrainz entry"])
+
+
+def test_the_night_prose_sources_are_refused_and_handed_back():
+    for prose in (["no MusicBrainz entry", "Signals code found: no MusicBrainz entry."],
+                  ["[AI Blues Fusion playlist](https://music.example.com/ai-blues-fusion)"],
+                  ['Fact sheet, gathered by code: MusicBrainz: no artist named exactly "Brought To You"']):
+        verdict = {"verdict": "likely_ai", "reasons": ["No MusicBrainz entry."], "sources": prose}
+        ok, bad = rv.check_verdict(verdict, ABSENT_TASK, [])
+        assert not ok and bad == f"source is not a URL: {prose[0]}", bad
+        out = asyncio.run(tools.execute("record_verdict", verdict))
+        assert out.failed and out.continue_turn and "every source must be one http(s) URL" in out.text
+    # an unsure or human verdict with a prose source is refused the same way
+    out = asyncio.run(tools.execute("record_verdict", {"verdict": "unsure", "reasons": ["No entry."],
+                                                       "sources": ["MusicBrainz"]}))
+    assert out.failed and out.continue_turn
+
+
+def test_likely_ai_on_an_absence_alone_is_discarded():
+    verdict = {"verdict": "likely_ai", "reasons": ["No MusicBrainz entry."], "sources": []}
+    assert rv.check_verdict(verdict, ABSENT_TASK, []) == (False, NO_EVIDENCE_TOKEN)
+    # a sheet URL that is not marked as naming AI is not positive evidence either
+    verdict["sources"] = ["https://music.example.com/ai-blues-fusion"]
+    assert rv.check_verdict(verdict, ABSENT_TASK, []) == (False, NO_EVIDENCE_TOKEN)
+    assert rv.evidence_problem(verdict, ABSENT_TASK, []).startswith("a likely_ai verdict needs positive evidence")
+    assert rv.evidence_problem({**verdict, "verdict": "unsure"}, ABSENT_TASK, []) is None
+
+
+def test_a_www_variant_of_a_sheet_url_passes():
+    """The Beatles' discard: the model wrote www. before a sheet URL."""
+    sheet = ("MusicBrainz: 1 exact match for the name; facts below are for MBID b10bbbfc-cf9e-42e0-be17-"
+             "e2c3e1d2600d (Group, GB), https://musicbrainz.org/artist/b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d\n")
+    for cited in ("https://www.musicbrainz.org/artist/b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+                  "http://musicbrainz.org/artist/b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d/"):
+        v = {"verdict": "human", "reasons": ["A long career."], "sources": [cited]}
+        assert rv.check_verdict(v, sheet, []) == (True, None), cited
+    # and a marked result cited with www. still counts as positive evidence
+    assert rv.check_verdict(_v(sources=["https://www.news.example.org/velvet-fake-ai/"]), SHEET, []) == (True, None)
+    v = {"verdict": "human", "reasons": ["A long career."], "sources": ["https://www.musicbrainz.org/artist/other"]}
+    assert rv.check_verdict(v, sheet, [])[1] == "source not seen: https://www.musicbrainz.org/artist/other"
 
 
 # ── criterion 7: the batch lock ───────────────────────────────────────────────
@@ -235,10 +304,32 @@ def test_a_snippet_must_call_the_artist_ai():
     hit = "Velvet Fake is an AI band whose songs were made with Suno."
     assert store.AI_WORDS.search(hit) and store.names_artist(hit, "Velvet Fake")
     # the trackers' and Spotify's own wording (calibration: 19s Soulers)
-    for also in ("Does 19s Soulers Use AI-Generated Music? In our assessment, music released under "
-                 "this name is made fully or partially with generative AI.",
+    # (fix round 1: the SlopTracker case carries its real snippet's first sentence; its title-case
+    # title alone, "Does 19s Soulers Use AI-Generated Music?", no longer names the act, below)
+    for also in ("Does 19s Soulers Use AI-Generated Music? 19s Soulers is listed on SlopTracker. In our "
+                 "assessment, music released under this name is made fully or partially with generative AI.",
                  "Spotify labels 19s Soulers an AI Persona."):
         assert store.AI_WORDS.search(also) and store.names_artist(also, "19s Soulers"), also
+    assert not store.names_artist("Does 19s Soulers Use AI-Generated Music?", "19s Soulers")
+    # a song title that starts with the artist's name is not the artist (fix round 1, finding 2:
+    # the dev night's Bitter:Sweet hits were AI covers of "Bitter Sweet Symphony")
+    for title in ("Bitter Sweet Symphony - But the lyrics are AI generated ...",
+                  "“Bitter Sweet Symphony” by The Verve, reimagined as an unofficial AI-generated walk"):
+        assert not store.names_artist(title, "Bitter:Sweet"), title
+    for named in ("Bitter Sweet is an AI band", "Bitter Sweet: the AI band", "An AI act called Bitter Sweet.",
+                  "BITTER SWEET - AI artist"):
+        assert store.names_artist(named, "Bitter:Sweet"), named
+    # the calibration AI acts' night snippets still name them (a title-case title alone does not)
+    for text, name in (("The Velvet Sundown: The AI Band Controversy Explained", "The Velvet Sundown"),
+                       ("Breaking Rust is an AI-generated country music project", "Breaking Rust"),
+                       ("Xania Monet — an AI-powered R&B singer has cracked billboard", "Xania Monet"),
+                       ("Earlier this week, MBW reported on Aventhis, the outlaw-country “artist”", "Aventhis"),
+                       ("Tag: The Devil Inside - Music Business Worldwide", "The Devil Inside"),
+                       ("Spotify shows a “Likely AI Persona” badge on Cain Walker’s profile", "Cain Walker"),
+                       ("Blank & Jones are an AI act", "Blank & Jones")):
+        assert store.names_artist(text, name), text
+    assert not store.names_artist("Is Cain Walker Real or AI?", "Cain Walker")
+    assert not store.names_artist("Breaking Rusty nails", "Breaking Rust")             # whole words only
     # fans' AI work near a real act is not a report about the act
     for miss in ("AI-generated music video for Awake by Tycho", "Sunny D - Tycho Inspired AI Music Mix"):
         assert not store.AI_WORDS.search(miss), miss
@@ -610,6 +701,22 @@ def test_after_max_attempts_a_discarded_artist_is_written_unsure(house):
 def test_no_verdict_is_a_discard(house):
     st = _night(Model([], [], [], []))
     assert st["discarded"] == 1
+
+
+def test_likely_ai_on_an_absence_is_handed_back_in_the_run():
+    """Fix round 1 (finding 1): record_verdict refuses it during the run and
+    the model answers again; the second call is the verdict."""
+    first = {"verdict": "likely_ai", "reasons": ["No MusicBrainz entry."], "sources": []}
+    then = {"verdict": "unsure", "reasons": ["No MusicBrainz entry."], "sources": []}
+    model = Model(_verdict_call(first, "c1"), _verdict_call(then, "c2"))
+
+    async def go():
+        with patch("agents.llm.stream", new=model), patch("agents.metrics.record"):
+            return await rv.run_agent(ABSENT_SHEET, ["no MusicBrainz entry"])
+    verdict, log = asyncio.run(go())
+    assert model.calls == 2 and verdict == then
+    assert log[0]["failed"] and "needs positive evidence" in log[0]["result"] and not log[1]["failed"]
+    assert tools.verdict_rule.get() is None                      # the rule goes with the run
 
 
 def test_the_cap_leaves_the_rest_for_tomorrow(house):

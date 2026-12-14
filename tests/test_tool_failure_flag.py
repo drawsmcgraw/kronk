@@ -138,6 +138,10 @@ def _args(tool, p):
         # with none offered in the run it is refused, which is not this
         # helper's case.
         args.pop("pick", None)
+    if tool == "record_verdict":
+        # sources are http(s) URLs only (M58 fix round 1); the poison
+        # rides in reasons.
+        args["sources"] = []
     return args
 
 

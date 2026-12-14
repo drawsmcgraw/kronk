@@ -80,6 +80,18 @@ def _clean_url(u: str) -> str:
     return u.rstrip(".,;:!?")
 
 
+def norm_url(u: str) -> str:
+    """A URL for comparison: no scheme, no leading "www.", no trailing slash
+    (the dev night's model cited https://www.musicbrainz.org/… for a sheet's
+    https://musicbrainz.org/…, M58 fix round 1)."""
+    u = re.sub(r"^https?://", "", _clean_url(u.strip()), flags=re.IGNORECASE)
+    return re.sub(r"^www\.", "", u, flags=re.IGNORECASE).rstrip("/")
+
+
+def _url_seen(u: str, seen: str, seen_urls: set[str]) -> bool:
+    return u in seen or norm_url(u) in seen_urls
+
+
 def numbers_in(text: str) -> set[int]:
     return {int(x) for x in re.findall(r"\d+", text)}
 
@@ -92,28 +104,74 @@ def reason_numbers(reasons: list[str]) -> list[int]:
     return [int(x) for x in re.findall(r"\d+", prose)]
 
 
+# A search result the fact sheet marks as naming the artist and AI generation
+# (tool_service ai_artists.render_sheet).
+AI_MARKED_RE = re.compile(r"\]\((https?://\S+?)\) \[names AI generation\]$", re.MULTILINE)
+SIGNALS_RE = re.compile(r"^Signals code found: (.*)$", re.MULTILINE)
+
+NO_EVIDENCE = ("a likely_ai verdict needs positive evidence: a source URL from a search result the fact sheet "
+               "marks [names AI generation], a URL from one of your own tool results, a MusicBrainz AI tag, or "
+               "the burst figure in your reasons. An absence alone (no MusicBrainz entry, no label, no "
+               "Wikipedia) is not evidence that an act is AI: answer unsure or human, or look further with "
+               "your tools")
+
+
+def positive_evidence(verdict: dict, sheet: str, results: list[str]) -> bool:
+    """Whether a verdict rests on something that points to AI (M58 fix
+    round 1): a source the sheet marks as an AI-naming search result, a
+    source from one of the agent's tool results, a MusicBrainz AI tag (the
+    signal code found, from the sheet's tags), or the burst figure the
+    signal code found, quoted in the reasons. `sheet` is the agent's task
+    text: the sheet and the "Signals code found" line."""
+    sources = {norm_url(s) for s in verdict.get("sources") or [] if s.strip()}
+    marked = {norm_url(u) for u in AI_MARKED_RE.findall(sheet)}
+    from_tools = {norm_url(u) for r in results for u in URL_RE.findall(r)}
+    if sources & (marked | from_tools):
+        return True
+    m = SIGNALS_RE.search(sheet)
+    found = m.group(1) if m else ""
+    if "MusicBrainz tag: " in found:
+        return True
+    burst = re.search(r"\bburst: (\d+) ", found)
+    return bool(burst) and int(burst.group(1)) in reason_numbers(verdict.get("reasons") or [])
+
+
+def evidence_problem(verdict: dict, sheet: str, results: list[str]) -> str | None:
+    """record_verdict's hand-back for the nightly run (tools.verdict_rule):
+    the sentence the model reads when a likely_ai verdict has no positive
+    evidence, else None."""
+    if verdict.get("verdict") == "likely_ai" and not positive_evidence(verdict, sheet, results):
+        return NO_EVIDENCE
+    return None
+
+
 def check_verdict(verdict: dict, sheet: str, results: list[str]) -> tuple[bool, str | None]:
     """(passes, the offending token) for a recorded verdict against what the
     agent was shown: the fact sheet and the tool results of this artist's
-    run. Every source and every URL in the reasons appeared exactly in
-    them; every number in the reasons appears as a number in them; a
-    likely_ai verdict cites a source or a figure from the fact sheet."""
+    run. Every source is one http(s) URL; every source and every URL in the
+    reasons appeared in them (exactly, or equal under norm_url); every
+    number in the reasons appears as a number in them; a likely_ai verdict
+    rests on positive evidence (positive_evidence). record_verdict hands
+    the URL and evidence rules back to the model during the run; this is
+    the last check before anything is written."""
     seen = "\n".join([sheet, *results])
-    for s in verdict.get("sources") or []:
-        if s.strip() and s.strip() not in seen:
-            return False, f"source not seen: {s.strip()[:200]}"
+    seen_urls = {norm_url(u) for u in URL_RE.findall(seen)}
+    sources = [s.strip() for s in verdict.get("sources") or [] if s.strip()]
+    for s in tools.not_urls(sources):
+        return False, f"source is not a URL: {s[:200]}"
+    for s in sources:
+        if not _url_seen(s, seen, seen_urls):
+            return False, f"source not seen: {s[:200]}"
     for u in URL_RE.findall(" ".join(verdict.get("reasons") or [])):
-        if _clean_url(u) not in seen:
+        if not _url_seen(_clean_url(u), seen, seen_urls):
             return False, f"URL not seen: {_clean_url(u)[:200]}"
     seen_numbers = numbers_in(seen)
     nums = reason_numbers(verdict.get("reasons") or [])
     for n in nums:
         if n not in seen_numbers:
             return False, f"number not seen: {n}"
-    if verdict.get("verdict") == "likely_ai":
-        sheet_numbers = numbers_in(sheet)
-        if not [s for s in verdict.get("sources") or [] if s.strip()] and not any(n in sheet_numbers for n in nums):
-            return False, "likely_ai with no source and no fact-sheet figure"
+    if verdict.get("verdict") == "likely_ai" and not positive_evidence(verdict, sheet, results):
+        return False, "likely_ai with no positive evidence (no AI-naming source, AI tag or burst figure)"
     return True, None
 
 
@@ -167,18 +225,28 @@ TASK_TEXT = ("Fact sheet, gathered by code:\n\n{sheet}\n\nSignals code found: {s
              "Decide whether this artist makes AI-generated music and call record_verdict.")
 
 
+def tool_results(log: list[dict]) -> list[str]:
+    """The text of every tool result the agent read in this run, its
+    record_verdict calls left out."""
+    return [e["result"] for e in log if e["tool"] != "record_verdict" and isinstance(e["result"], str)]
+
+
 async def run_agent(sheet: str, sig: list[str]) -> tuple[dict | None, list[dict]]:
     """The artist_check agent on one fact sheet: (record_verdict's arguments
     or None, every tool call of the run)."""
     log: list[dict] = []
+    task = TASK_TEXT.format(sheet=sheet, signals="; ".join(sig))
     token = agents.tool_log.set(log)
+    # record_verdict hands a likely_ai verdict with no positive evidence back
+    # to the model, judged on this task and the tool results so far.
+    rule = tools.verdict_rule.set(lambda v: evidence_problem(v, task, tool_results(log)))
     try:
-        task = TASK_TEXT.format(sheet=sheet, signals="; ".join(sig))
         async with aclosing(agents.run_stream(agents.AGENTS[AGENT], task, [],
                                               error_style=errors.DEBUG)) as run:
             async for _ in run:
                 pass
     finally:
+        tools.verdict_rule.reset(rule)
         agents.tool_log.reset(token)
     recorded = [e for e in log if e["tool"] == "record_verdict" and not e["failed"]]
     return (recorded[-1]["args"] if recorded else None), log
@@ -198,6 +266,7 @@ class Outcome:
     tool_calls: int = 0
     summary: str | None = None    # the figures, for calibration and the log
     gave_up: bool = False         # discarded max_attempts times: written unsure
+    handed_back: int = 0          # record_verdict calls refused and handed back to the model
 
 
 async def _discarded(name: str, cfg, detail: str, sig: list, stored: dict, write: bool) -> bool:
@@ -266,17 +335,19 @@ async def _review_one(name, cfg, pacer, write, force_agent) -> Outcome:
                 "name": name, "verdict": "no_signal", "facts": stored, "review_days": cfg.review_days})
         return Outcome(name, "no_signal", [], facts_ms=facts_ms, summary=summary)
     t1 = time.monotonic()
-    verdict, log = await run_agent(facts["sheet"], sig or ["none (calibration run)"])
+    task_sig = sig or ["none (calibration run)"]
+    verdict, log = await run_agent(facts["sheet"], task_sig)
     model_ms = round((time.monotonic() - t1) * 1000)
     tool_calls = len(log)
+    handed_back = sum(1 for e in log if e["tool"] == "record_verdict" and e["failed"])
     if verdict is None:
         detail = "the agent ended without record_verdict"
         logger.warning("ai_artists: %s discarded: %s", name, detail)
         gave_up = await _discarded(name, cfg, detail, sig, stored, write)
         return Outcome(name, "discarded", sig, detail=detail, facts_ms=facts_ms, model_ms=model_ms, tool_calls=tool_calls,
-                       summary=summary, gave_up=gave_up)
-    results = [e["result"] for e in log if e["tool"] != "record_verdict" and isinstance(e["result"], str)]
-    ok, bad = check_verdict(verdict, TASK_TEXT.format(sheet=facts["sheet"], signals="; ".join(sig)), results)
+                       summary=summary, gave_up=gave_up, handed_back=handed_back)
+    ok, bad = check_verdict(verdict, TASK_TEXT.format(sheet=facts["sheet"], signals="; ".join(task_sig)),
+                            tool_results(log))
     reasons, sources = list(verdict.get("reasons") or []), list(verdict.get("sources") or [])
     if not ok:
         logger.warning("ai_artists: %s verdict %s discarded by the verdict check: %s",
@@ -284,14 +355,15 @@ async def _review_one(name, cfg, pacer, write, force_agent) -> Outcome:
         emit("ai_artist_verdict_discarded", artist=name, verdict=verdict.get("verdict"), token=bad)
         gave_up = await _discarded(name, cfg, bad, sig, stored, write)
         return Outcome(name, "discarded", sig, reasons, sources, detail=bad, facts_ms=facts_ms,
-                       model_ms=model_ms, tool_calls=tool_calls, summary=summary, gave_up=gave_up)
+                       model_ms=model_ms, tool_calls=tool_calls, summary=summary, gave_up=gave_up,
+                       handed_back=handed_back)
     v = verdict["verdict"]
     if write:
         await ts("POST", "/ai_artists/verdict", json={
             "name": name, "verdict": v, "reasons": reasons, "sources": sources, "facts": stored,
             "signal": sig, "review_days": cfg.unsure_review_days if v == "unsure" else cfg.review_days})
     return Outcome(name, v, sig, reasons, sources, facts_ms=facts_ms, model_ms=model_ms, tool_calls=tool_calls,
-                   summary=summary)
+                   summary=summary, handed_back=handed_back)
 
 
 def _stored_facts(f: dict) -> dict:

@@ -185,9 +185,11 @@ PROMPTS["artist_check"] = (
     "record_verdict: reasons are one to five short sentences, each quoting a figure, date or "
     "report exactly as the fact sheet or a tool result gives it (write numbers as digits). "
     "sources are the URLs your reasons rest on, copied exactly from the fact sheet or a tool "
-    "result; never write a URL you were not shown. A likely_ai verdict needs at least one source "
-    "or one figure from the fact sheet. Kronk checks every number and URL against what you were "
-    "shown and throws away a verdict that cites anything else."
+    "result; never write a URL you were not shown. A source is a URL only, never words. A likely_ai "
+    "verdict needs a source that names the act as AI (a search result marked [names AI generation], "
+    "or a page your tools returned), a MusicBrainz AI tag, or the burst figure; an absence alone (no "
+    "MusicBrainz entry, no label, no Wikipedia) is not enough. Kronk checks every number and URL "
+    "against what you were shown and throws away a verdict that cites anything else."
 )
 
 # The header comment of a shipped prompt file a live directory may lack (M43:
