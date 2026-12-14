@@ -215,3 +215,25 @@ skipped, 34 xfailed`.
   call; a repeat in ordinary use is a finding that happens (WORKFLOW.md,
   "What a test is for"), and the fix round would exempt the no-argument
   tool from the duplicate rule. Absent from the asks, it is a leftover.
+
+## Rulings on the test (coordinator, 2026-12-14)
+
+`M61-step4-e2e.md` (b21d414): ITEM FAILS on criterion 1's window clause.
+No blocker. Criteria 2 to 6 and 8 pass: the 47 at W/X 7 of 11, R/N not
+accepted 3 of 36, wrong played as success 1; exact rows +0.08 s p50.
+
+- **F1 (the music agent never calls the tool, 0 in 86 dev requests, "refresh
+  my Pandora stations and then play …" included): graded fail, and a
+  design gap, not sampling.** The music prompt says "Answer by calling
+  play_music", so round 1 is always a search; pick 0 is terminal
+  (`music_pick_none`), so no round follows in which a refresh could come.
+  Ruling 2.4 ("refresh once, then the not-found naming the closest")
+  cannot happen through the model as built. The fix decides who triggers
+  a refresh, which moves the item's shape (Drew's order gave the agent
+  the ability); decision #214 to Drew. No fix round until he answers.
+- **F2**: open until a fix makes the tool run.
+- **F3** (the doc's latency is the estimate): corrected with whatever
+  the fix round measures, or by the coordinator at promotion.
+- **F4** (an off-list playlist plays a YouTube Music look-alike, named):
+  pre-existing, same family as #211. Noted.
+- **F5**: sampling inside the bars. Noted.
